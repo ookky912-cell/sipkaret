@@ -15,8 +15,8 @@
                 <span class="text-base sm:text-xl font-black tracking-tight text-white leading-tight">
                     SIP<span class="text-accent">Karet</span>
                 </span>
-                <span class="text-[8px] sm:text-[9px] font-bold text-emerald-200/75 tracking-[0.2em] uppercase">
-                    Petani &amp; Pembeli
+                <span class="text-[8px] sm:text-[9px] font-bold text-emerald-200/75 tracking-[0.1em] sm:tracking-[0.14em] uppercase whitespace-nowrap">
+                    Platform Petani &amp; Pembeli Karet
                 </span>
             </div>
         </a>
@@ -62,9 +62,8 @@
                 <a href="{{ route('login') }}" id="tour-btn-masuk" class="text-xs font-bold text-emerald-100 hover:text-white px-3 sm:px-4 py-2 rounded-xl border border-white/15 hover:bg-white/10 transition-colors">
                     Masuk
                 </a>
-                <a href="{{ route('register') }}" id="tour-btn-daftar" class="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all group">
+                <a href="{{ route('register') }}" id="tour-btn-daftar" class="inline-flex items-center justify-center px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all">
                     <span>Daftar</span>
-                    <i class="fa-solid fa-arrow-right text-[10px] text-slate-900 group-hover:translate-x-0.5 transition-transform"></i>
                 </a>
             @endauth
 
