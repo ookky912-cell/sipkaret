@@ -1157,15 +1157,19 @@
             const middle = document.createElement('div');
             middle.className = 'flex-1 min-w-0 space-y-1.5';
 
-            // Bar gelombang sederhana yang bisa diklik untuk melompat ke detik tertentu
+            // Bar progres akurat (60fps sinkron 1:1 dengan audio, bisa diklik untuk melompat)
             const trackWrap = document.createElement('div');
             trackWrap.className = 'relative h-4 flex items-center cursor-pointer';
             const trackBg = document.createElement('div');
             trackBg.className = 'w-full h-1.5 rounded-full overflow-hidden ' + (isMine ? 'bg-white/25' : 'bg-slate-200');
             const trackFill = document.createElement('div');
-            trackFill.className = 'h-full w-0 rounded-full transition-[width] duration-75 ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
+            trackFill.className = 'h-full w-0 rounded-full ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
             trackBg.appendChild(trackFill);
+            const trackDot = document.createElement('span');
+            trackDot.className = 'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-xs pointer-events-none ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
+            trackDot.style.left = '0%';
             trackWrap.appendChild(trackBg);
+            trackWrap.appendChild(trackDot);
 
             const metaRow = document.createElement('div');
             metaRow.className = 'flex items-center justify-between gap-2 text-[11px] leading-none ' + (isMine ? 'text-emerald-100/90' : 'text-slate-500');
@@ -1197,12 +1201,37 @@
             middle.appendChild(trackWrap);
             middle.appendChild(metaRow);
 
+            let resolvedDuration = 0;
+            let rafId = null;
+            let resolvingWebmDuration = false;
+
+            function getExactDuration() {
+                if (isFinite(audio.duration) && audio.duration > 0) {
+                    resolvedDuration = audio.duration;
+                    return resolvedDuration;
+                }
+                if (audio.seekable && audio.seekable.length > 0) {
+                    const seekEnd = audio.seekable.end(audio.seekable.length - 1);
+                    if (isFinite(seekEnd) && seekEnd > 0) {
+                        resolvedDuration = seekEnd;
+                        return resolvedDuration;
+                    }
+                }
+                return resolvedDuration;
+            }
+
+            function setBarPercent(pct) {
+                const clamped = Math.min(100, Math.max(0, pct));
+                trackFill.style.width = clamped + '%';
+                trackDot.style.left = clamped + '%';
+            }
+
             function syncProgress() {
-                const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+                if (resolvingWebmDuration) return;
+                const dur = getExactDuration();
                 const cur = audio.currentTime || 0;
                 if (dur > 0) {
-                    const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-                    trackFill.style.width = pct + '%';
+                    setBarPercent((cur / dur) * 100);
                 }
                 if (timeText) {
                     timeText.textContent = audio.paused && cur === 0 && dur > 0
@@ -1211,18 +1240,66 @@
                 }
             }
 
-            audio.addEventListener('loadedmetadata', syncProgress);
+            function tickFrame() {
+                syncProgress();
+                if (!audio.paused && !audio.ended) {
+                    rafId = window.requestAnimationFrame(tickFrame);
+                } else {
+                    rafId = null;
+                }
+            }
+
+            function stopFrame() {
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+            }
+
+            // Perbaiki bug durasi Infinity pada file WebM hasil MediaRecorder Chrome/Android
+            audio.addEventListener('loadedmetadata', function() {
+                if (!isFinite(audio.duration) || audio.duration === Infinity) {
+                    resolvingWebmDuration = true;
+                    const finishResolve = function() {
+                        audio.removeEventListener('timeupdate', finishResolve);
+                        audio.removeEventListener('seeked', finishResolve);
+                        getExactDuration();
+                        audio.currentTime = 0;
+                        resolvingWebmDuration = false;
+                        setBarPercent(0);
+                        syncProgress();
+                    };
+                    audio.addEventListener('seeked', finishResolve, { once: true });
+                    audio.addEventListener('timeupdate', finishResolve, { once: true });
+                    try {
+                        audio.currentTime = 1e7;
+                    } catch (err) {
+                        resolvingWebmDuration = false;
+                        syncProgress();
+                    }
+                } else {
+                    syncProgress();
+                }
+            });
             audio.addEventListener('durationchange', syncProgress);
             audio.addEventListener('timeupdate', syncProgress);
             audio.addEventListener('play', function() {
                 playBtn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+                stopFrame();
+                rafId = window.requestAnimationFrame(tickFrame);
             });
             audio.addEventListener('pause', function() {
+                stopFrame();
                 playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+                syncProgress();
             });
             audio.addEventListener('ended', function() {
+                stopFrame();
+                if (audio.currentTime > resolvedDuration) {
+                    resolvedDuration = audio.currentTime;
+                }
+                setBarPercent(0);
                 audio.currentTime = 0;
-                trackFill.style.width = '0%';
                 playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
                 syncProgress();
             });
@@ -1242,11 +1319,12 @@
 
             trackWrap.addEventListener('click', function(ev) {
                 ev.stopPropagation();
-                const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+                const dur = getExactDuration();
                 if (dur <= 0) return;
                 const rect = trackWrap.getBoundingClientRect();
                 const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
                 audio.currentTime = ratio * dur;
+                setBarPercent(ratio * 100);
                 syncProgress();
             });
 
