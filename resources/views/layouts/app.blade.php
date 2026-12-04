@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'SIPKaret') - Sistem Informasi & Tata Niaga Karet Indonesia</title>
+
+    <!-- Favicon / Logo SIPKaret Tab Browser (Identik 100% dengan Logo Navbar) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sipkaret-logo-grad%22%20x1%3D%220%25%22%20y1%3D%22100%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23A1B307%22%20%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23B5C70B%22%20%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22170%22%20fill%3D%22url%28%23sipkaret-logo-grad%29%22%20%2F%3E%3Cg%20transform%3D%22translate%28144%2C%20156%29%20scale%280.388889%29%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M546.2%209.7c-5.6-12.5-21.6-13-28.3-1.2C486.9%2062.4%20431.4%2096%20368%2096h-80C182%2096%2096%20182%2096%20288c0%207%20.8%2013.7%201.5%2020.5C161.3%20262.8%20253.4%20224%20384%20224c8.8%200%2016%207.2%2016%2016s-7.2%2016-16%2016C132.6%20256%2026%20410.1%202.4%20468c-6.6%2016.3%201.2%2034.9%2017.5%2041.6%2016.4%206.8%2035-1.1%2041.8-17.3%201.5-3.6%2020.9-47.9%2071.9-90.6%2032.4%2043.9%2094%2085.8%20174.9%2077.2C465.5%20467.5%20573.6%20295.8%20576%2046.8c.7-6.8-2.1-13.6-7.8-17.1z%22%20%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/sipkaret-icon.svg') }}?v={{ time() }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/sipkaret-icon-32.png') }}?v={{ time() }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/sipkaret-icon-16.png') }}?v={{ time() }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/sipkaret-icon-192.png') }}?v={{ time() }}">
+    <link rel="shortcut icon" href="{{ asset('images/sipkaret-icon.ico') }}?v={{ time() }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/sipkaret-icon-192.png') }}?v={{ time() }}">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS CDN with Custom Theme Config -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1A5A54',
+                        'primary-dark': '#134540',
+                        'primary-light': '#23736B',
+                        accent: '#A1B307',
+                        'accent-hover': '#8c9c06',
+                        secondary: '#1495D3',
+                        'bg-soft': '#F3F5F5',
+                        'slate-dark': '#1F2937',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js (Interaktif ringan, defer agar tidak memblokir render) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Driver.js (Defer agar tidak memblokir First Paint di HP & jaringan lambat) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" media="print" onload="this.media='all'"/>
+    <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+
+    <!-- Adaptive Performance Engine: Otomatis menyesuaikan efek visual dengan jaringan (2G/3G/Save-Data) & prosesor/RAM perangkat -->
+    <script>
+        (function () {
+            try {
+                var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                var saveData = !!(conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g'));
+                var slowNet = !!(conn && (saveData || conn.effectiveType === '3g'));
+                var lowCpu = !!(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+                var lowRam = !!(navigator.deviceMemory && navigator.deviceMemory <= 2);
+                var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (saveData) document.documentElement.classList.add('save-data');
+                if (slowNet || lowCpu || lowRam || reducedMotion) document.documentElement.classList.add('lite-mode');
+            } catch (e) {}
+        })();
+    </script>
+
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: clip;
+        }
+        /* Motif Batik Daun Karet Halus (Kawung & Daun Hevea) untuk Header, Sidebar, Footer & Hero */
+        .bg-batik-daun::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-size: 64px 64px;
+            background-repeat: repeat;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23A1B307' stroke-opacity='0.14' stroke-width='1.1'%3E%3Cpath d='M32 6 C38 14 38 24 32 32 C26 24 26 14 32 6 Z'/%3E%3Cpath d='M32 58 C38 50 38 40 32 32 C26 40 26 50 32 58 Z'/%3E%3Cpath d='M6 32 C14 26 24 26 32 32 C24 38 14 38 6 32 Z'/%3E%3Cpath d='M58 32 C50 26 40 26 32 32 C40 38 50 38 58 32 Z'/%3E%3Cpath d='M32 10 L32 28 M32 36 L32 54 M10 32 L28 32 M36 32 L54 32' stroke-opacity='0.09'/%3E%3C/g%3E%3Cg fill='%23D9EF1A' fill-opacity='0.14'%3E%3Ccircle cx='32' cy='32' r='2'/%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='64' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='64' r='1.8'/%3E%3Ccircle cx='64' cy='64' r='1.8'/%3E%3C/g%3E%3Cg fill='none' stroke='%236EE7B7' stroke-opacity='0.10' stroke-width='1'%3E%3Cpath d='M0 0 C8 8 16 8 22 0 M64 0 C56 8 48 8 42 0 M0 64 C8 56 16 56 22 64 M64 64 C56 56 48 56 42 64'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .bg-batik-daun > *,
+        .bg-batik-daun-light > * {
+            position: relative;
+            z-index: 1;
+        }
+        /* Varian Batik Daun Karet Putih/Rose untuk kartu peringatan merah (cuaca hujan) */
+        .bg-batik-daun-light::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-size: 64px 64px;
+            background-repeat: repeat;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='0.14' stroke-width='1.1'%3E%3Cpath d='M32 6 C38 14 38 24 32 32 C26 24 26 14 32 6 Z'/%3E%3Cpath d='M32 58 C38 50 38 40 32 32 C26 40 26 50 32 58 Z'/%3E%3Cpath d='M6 32 C14 26 24 26 32 32 C24 38 14 38 6 32 Z'/%3E%3Cpath d='M58 32 C50 26 40 26 32 32 C40 38 50 38 58 32 Z'/%3E%3Cpath d='M32 10 L32 28 M32 36 L32 54 M10 32 L28 32 M36 32 L54 32' stroke-opacity='0.09'/%3E%3C/g%3E%3Cg fill='%23FECDD3' fill-opacity='0.18'%3E%3Ccircle cx='32' cy='32' r='2'/%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='64' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='64' r='1.8'/%3E%3Ccircle cx='64' cy='64' r='1.8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23FDA4AF' stroke-opacity='0.12' stroke-width='1'%3E%3Cpath d='M0 0 C8 8 16 8 22 0 M64 0 C56 8 48 8 42 0 M0 64 C8 56 16 56 22 64 M64 64 C56 56 48 56 42 64'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        /* Adaptive Lite Mode: matikan blur berat & animasi kontinu pada HP low-end / jaringan lambat */
+        html.lite-mode *,
+        html.lite-mode *::before,
+        html.lite-mode *::after {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        html.lite-mode .blur-3xl,
+        html.lite-mode .blur-2xl {
+            display: none !important;
+        }
+        html.lite-mode .animate-pulse {
+            animation: none !important;
+        }
+        html.save-data img[src*="kebun-karet"] {
+            display: none !important;
+        }
+        html {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background-color: #F8FAFA;
+            color: #1F2937;
+        }
+        img {
+            image-rendering: -webkit-optimize-contrast;
+        }
+        /* Sembunyikan icon mata native browser agar tidak ganda */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+        }
+        /* Driver.js Custom Styling (Menyesuaikan Brand SIPKaret: Hijau Tua & Aksen Lime) */
+        .driver-popover.sipkaret-tour-popover {
+            background-color: #ffffff !important;
+            color: #1f2937 !important;
+            border-radius: 1.25rem !important;
+            padding: 1.35rem !important;
+            box-shadow: 0 25px 50px -12px rgba(13, 46, 43, 0.35) !important;
+            border: 1.5px solid #cbd5e1 !important;
+            max-width: 360px !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-title {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 1.05rem !important;
+            font-weight: 800 !important;
+            color: #0D2E2B !important;
+            margin-bottom: 0.45rem !important;
+            padding-right: 1.5rem !important;
+            text-shadow: none !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-description {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 0.875rem !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+            line-height: 1.6 !important;
+            text-shadow: none !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-footer {
+            margin-top: 1.1rem !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 0.5rem !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-progress-text {
+            font-size: 0.75rem !important;
+            font-weight: 700 !important;
+            color: #475569 !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-prev-btn,
+        .driver-popover.sipkaret-tour-popover .driver-popover-next-btn {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 0.78rem !important;
+            font-weight: 700 !important;
+            padding: 0.45rem 0.95rem !important;
+            border-radius: 0.65rem !important;
+            text-shadow: none !important;
+            transition: all 0.2s ease !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-next-btn {
+            background-color: #134540 !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-next-btn:hover {
+            background-color: #0D2E2B !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-prev-btn {
+            background-color: #f1f5f9 !important;
+            color: #1e293b !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-close-btn {
+            color: #475569 !important;
+            font-size: 1.15rem !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-close-btn:hover {
+            color: #1f2937 !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-arrow-side-top {
+            border-bottom-color: #ffffff !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-arrow-side-bottom {
+            border-top-color: #ffffff !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-arrow-side-left {
+            border-right-color: #ffffff !important;
+        }
+        .driver-popover.sipkaret-tour-popover .driver-popover-arrow-side-right {
+            border-left-color: #ffffff !important;
+        }
+    </style>
+
+    <!-- ===== Animasi Minimalis & Efek Interaktif ===== -->
+    <style>
+        html:has(body.bg-\[\#134E48\]), html.auth-page {
+            background-color: #134E48 !important;
+        }
+        @keyframes sipFadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sipSlideInRight {
+            from { opacity: 0; transform: translateX(18px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes sipPopIn {
+            from { opacity: 0; transform: scale(0.97) translateY(6px); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes sipFloatSoft {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .sip-enter {
+            animation: sipFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .sip-msg-in {
+            animation: sipPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .sip-float-soft {
+            animation: sipFloatSoft 6s ease-in-out infinite;
+        }
+
+        /* Muncul bertahap minimalis saat masuk layar */
+        .reveal { opacity: 0; }
+        .reveal.is-visible {
+            animation: sipFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-delay: var(--d, 0ms);
+        }
+        .reveal.revealed { opacity: 1; animation: none; }
+
+        /* Kartu naik halus saat disentuh/hover */
+        .rounded-2xl.border:not(:has(table)):not([data-static-card]) {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .rounded-2xl.border:not(:has(table)):not([data-static-card]):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px -12px rgba(20, 72, 66, 0.18);
+            border-color: rgba(26, 90, 84, 0.32);
+        }
+
+        /* Tabel: sorot baris halus */
+        tbody tr { transition: background-color 0.16s ease; }
+        tbody tr:hover { background-color: #f1f7f6; }
+
+        /* Tombol & link terasa responsif */
+        button, a.rounded-xl, .sip-btn {
+            transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        button:active, .sip-btn:active { transform: scale(0.97); }
+
+        /* Menu sidebar bergeser halus */
+        #main-sidebar a, #main-sidebar button {
+            transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+        #main-sidebar a:hover { transform: translateX(3px); }
+
+        /* Scroll Progress Indicator */
+        @supports (animation-timeline: scroll()) {
+            @keyframes growScrollProgress {
+                from { width: 0%; }
+                to { width: 100%; }
+            }
+            #scroll-progress-bar {
+                animation: growScrollProgress auto linear !important;
+                animation-timeline: scroll() !important;
+            }
+        }
+
+        /* Input fokus halus */
+        input, select, textarea { transition: box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease; }
+
+        /* Toast & pesan chat */
+        #flash-toast, #error-toast { animation: sipSlideInRight 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+        /* Lite mode & hormati pengaturan "kurangi gerakan" */
+        html.lite-mode .sip-enter,
+        html.lite-mode .sip-msg-in,
+        html.lite-mode .sip-float-soft,
+        html.lite-mode .reveal {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+            .reveal, .sip-enter, .sip-msg-in { opacity: 1 !important; transform: none !important; }
+        }
+    </style>
+    @stack('styles')
+</head>
+<body class="@yield('body_class', 'bg-[#F8FAFA]') text-slate-800 antialiased min-h-screen flex flex-col">
+    @yield('content')
+
+    <!-- Flash message toasts (terangkat di atas nav bawah pada mobile) -->
+    @if(session('success'))
+        <div id="flash-toast" class="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-3 bg-emerald-800 text-white px-4 sm:px-5 py-3.5 rounded-xl shadow-2xl max-w-[calc(100vw-2rem)] transition-all duration-300 transform translate-y-0">
+            <i class="fa-solid fa-circle-check text-emerald-300 text-lg shrink-0"></i>
+            <span class="text-xs sm:text-sm font-medium">{{ session('success') }}</span>
+            <button onclick="document.getElementById('flash-toast').remove()" class="text-emerald-200 hover:text-white ml-1 shrink-0" aria-label="Tutup notifikasi">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <script>
+            setTimeout(() => {
+                const toast = document.getElementById('flash-toast');
+                if (toast) {
+                    toast.classList.add('opacity-0', 'translate-y-4');
+                    setTimeout(() => toast.remove(), 400);
+                }
+            }, 4500);
+        </script>
+    @endif
+
+    @if(session('error') || $errors->any())
+        <div id="error-toast" class="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex items-center gap-3 bg-rose-800 text-white px-4 sm:px-5 py-3.5 rounded-xl shadow-2xl max-w-[calc(100vw-2rem)] transition-all duration-300">
+            <i class="fa-solid fa-triangle-exclamation text-rose-300 text-lg shrink-0"></i>
+            <div class="text-xs sm:text-sm font-medium">
+                @if(session('error'))
+                    {{ session('error') }}
+                @else
+                    {{ $errors->first() }}
+                @endif
+            </div>
+            <button onclick="document.getElementById('error-toast').remove()" class="text-rose-200 hover:text-white ml-1 shrink-0" aria-label="Tutup peringatan">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <script>
+            setTimeout(() => {
+                const toast = document.getElementById('error-toast');
+                if (toast) {
+                    toast.classList.add('opacity-0', 'translate-y-4');
+                    setTimeout(() => toast.remove(), 400);
+                }
+            }, 5000);
+        </script>
+    @endif
+
+    <!-- ===== Animasi adaptif: otomatis dilewati di HP low-end / jaringan lambat (lite-mode) ===== -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.documentElement.classList.contains('lite-mode')) {
+            return;
+        }
+
+        // 1) Muncul bertahap minimalis saat masuk layar (kecuali modal, x-cloak, atau menu drop-up)
+        const targets = document.querySelectorAll('main .rounded-2xl.border, main .rounded-2xl.shadow-lg, form.space-y-5 > div');
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (!e.isIntersecting) return;
+                e.target.classList.add('is-visible');
+                io.unobserve(e.target);
+            });
+        }, { threshold: 0.05 });
+
+        targets.forEach(el => {
+            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, .hidden')) return;
+            if (el.parentElement && el.parentElement.closest('.reveal')) return;
+            const idx = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
+            el.style.setProperty('--d', Math.min(idx * 45, 200) + 'ms');
+            el.classList.add('reveal');
+            el.addEventListener('animationend', () => {
+                el.classList.remove('is-visible');
+                el.classList.add('revealed');
+            }, { once: true });
+            io.observe(el);
+        });
+
+        // Pengaman: pastikan semua elemen tetap tampil meski observer tidak terpicu
+        setTimeout(() => {
+            document.querySelectorAll('.reveal:not(.revealed)').forEach(el => {
+                el.classList.add('revealed');
+                el.classList.remove('is-visible');
+            });
+        }, 700);
+
+        // 2) Angka berhitung naik halus (Rp 12.500, 31,5, dst.)
+        document.querySelectorAll('.text-2xl.font-extrabold, .text-3xl.font-extrabold').forEach(el => {
+            const node = el.firstChild;
+            if (!node || node.nodeType !== 3) return;
+            const m = node.nodeValue.match(/^(\s*Rp\s*)?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?(\s*)$/);
+            if (!m) return;
+            const dec = m[3] ? m[3].length : 0;
+            const end = parseFloat(m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+            if (!isFinite(end) || end === 0) return;
+
+            const fmt = v => (m[1] || '') +
+                v.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (m[4] || '');
+            const dur = 650, t0 = performance.now();
+            const tick = now => {
+                const p = Math.min((now - t0) / dur, 1);
+                node.nodeValue = fmt(end * (1 - Math.pow(1 - p, 3)));
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            node.nodeValue = fmt(0);
+            requestAnimationFrame(tick);
+        });
+    });
+    </script>
+
+    @stack('scripts')
+</body>
+</html>

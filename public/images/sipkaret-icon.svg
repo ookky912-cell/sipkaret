@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Gradien identik dengan navbar: bg-gradient-to-tr from-accent (#A1B307) to-[#b5c70b] -->
+    <linearGradient id="sipkaret-logo-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A1B307" />
+      <stop offset="100%" stop-color="#B5C70B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Kotak rounded-xl proporsional (w-9 h-9 rounded-xl di navbar = rx 12/36 * 512 = 170.67) -->
+  <rect width="512" height="512" rx="170" fill="url(#sipkaret-logo-grad)" />
+
+  <!-- Ikon resmi FontAwesome 6 fa-solid fa-leaf (skala dan posisi persis fa-leaf text-sm di dalam w-9 h-9 flex items-center justify-center) -->
+  <g transform="translate(144, 156) scale(0.388889)">
+    <path fill="#ffffff" d="M546.2 9.7c-5.6-12.5-21.6-13-28.3-1.2C486.9 62.4 431.4 96 368 96h-80C182 96 96 182 96 288c0 7 .8 13.7 1.5 20.5C161.3 262.8 253.4 224 384 224c8.8 0 16 7.2 16 16s-7.2 16-16 16C132.6 256 26 410.1 2.4 468c-6.6 16.3 1.2 34.9 17.5 41.6 16.4 6.8 35-1.1 41.8-17.3 1.5-3.6 20.9-47.9 71.9-90.6 32.4 43.9 94 85.8 174.9 77.2C465.5 467.5 573.6 295.8 576 46.8c.7-6.8-2.1-13.6-7.8-17.1z" />
+  </g>
+</svg>

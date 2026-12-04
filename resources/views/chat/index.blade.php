@@ -1,0 +1,2197 @@
+@extends('layouts.dashboard')
+
+@php
+    $isPengepulUser = $user->isPengepul();
+    $isAdminUser = $user->isAdmin();
+    $hasActive = $activeConversation !== null && $counterpart !== null;
+    $lastMessageId = $messages->last()?->id_message ?? 0;
+@endphp
+
+@section('title', 'Pesan Chat')
+@section('header_title', $isAdminUser ? 'Pesan Chat Petani & Pembeli' : ($isPengepulUser ? 'Pesan Chat Petani' : 'Pesan Chat Pembeli'))
+
+@section('subcontent')
+
+<div class="space-y-4">
+    @if($errors->has('chat') || $errors->has('body'))
+        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
+            <span>{{ $errors->first('chat') ?: $errors->first('body') }}</span>
+        </div>
+    @endif
+
+    <!-- Container Utama Chat (2 Panel Responsif: Daftar Percakapan + Ruang Obrolan Real-Time) -->
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-152px)] min-h-[460px] lg:h-[calc(100vh-148px)]">
+
+        <!-- PANEL KIRI: Daftar Percakapan & Mulai Chat Baru -->
+        <aside class="{{ $hasActive ? 'hidden lg:flex' : 'flex' }} lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex-col min-h-0 bg-slate-50/40" x-data="{ cari: '', showBaru: false }">
+            <div class="p-4 border-b border-slate-200/70 bg-white space-y-3 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Kotak Pesan</h2>
+                        <p class="text-xs text-slate-600">
+                            {{ $isPengepulUser ? 'Terhubung dengan petani karet' : 'Terhubung dengan pembeli getah' }}
+                        </p>
+                    </div>
+                    <button type="button" @click="showBaru = !showBaru"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-primary text-primary hover:text-white border border-emerald-200 hover:border-primary text-xs font-bold transition-all">
+                        <i class="fa-solid" :class="showBaru ? 'fa-xmark' : 'fa-plus'"></i>
+                        <span x-text="showBaru ? 'Tutup' : 'Chat Baru'">Chat Baru</span>
+                    </button>
+                </div>
+
+                <!-- Pencarian Percakapan -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="search" x-model="cari" placeholder="Cari nama percakapan..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary">
+                </div>
+
+                <!-- Drawer Mulai Chat Baru -->
+                <div x-show="showBaru" x-cloak class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2 max-h-56 overflow-y-auto">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-900">
+                        {{ $isPengepulUser ? 'Pilih Petani untuk Memulai Chat' : 'Pilih Pembeli' }}
+                    </p>
+                    @forelse($kontakTersedia as $kontak)
+                        <form action="{{ route('chat.start') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="target_user_id" value="{{ $kontak->id_user }}">
+                            <button type="submit" class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-200/70 transition-colors">
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">{{ $kontak->displayName() }}</p>
+                                    <p class="text-xs text-slate-600 truncate">
+                                        {{ $kontak->kabupaten ?: 'Wilayah belum diisi' }}
+                                        @if($kontak->isPengepul() && $kontak->harga_beli_per_kg)
+                                            &bull; Rp {{ number_format($kontak->harga_beli_per_kg, 0, ',', '.') }}/Kg
+                                        @endif
+                                    </p>
+                                </div>
+                                <span class="text-xs font-extrabold text-primary shrink-0">Chat &rarr;</span>
+                            </button>
+                        </form>
+                    @empty
+                        <p class="text-xs text-slate-600">Belum ada kontak tersedia.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <!-- Daftar Percakapan -->
+            <div id="chat-inbox-list" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                @forelse($conversations as $conv)
+                    @php
+                        $other = $conv->counterpartFor((int) $user->id_user);
+                        $isSelected = $hasActive && (int) $activeConversation->id_conversation === (int) $conv->id_conversation;
+                        $otherName = $other?->displayName() ?? 'Pengguna';
+                        $unread = (int) ($conv->unread_count ?? 0);
+                    @endphp
+                    <a href="{{ route('chat.show', $conv->id_conversation) }}"
+                       data-conversation-item="{{ $conv->id_conversation }}"
+                       data-conv-peer-key="{{ $other?->e2ee_public_key ?? '' }}"
+                       data-conv-last-e2ee="{{ $conv->latestMessage?->is_e2ee ? '1' : '0' }}"
+                       data-conv-last-cipher="{{ $conv->latestMessage?->is_e2ee ? $conv->latestMessage->body : '' }}"
+                       data-conv-last-has-attachment="{{ $conv->latestMessage?->hasAttachment() ? '1' : '0' }}"
+                       x-show="cari.trim() === '' || {{ Js::from(mb_strtolower($otherName.' '.($other?->kabupaten ?? ''))) }}.includes(cari.trim().toLowerCase())"
+                       class="flex items-start gap-3 p-3.5 transition-all {{ $isSelected ? 'bg-emerald-50/90 border-l-4 border-primary' : 'hover:bg-white' }}">
+                        <div class="w-10 h-10 rounded-xl {{ $other?->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
+                            @if($other?->isPengepul())
+                                <i class="fa-solid fa-store text-xs"></i>
+                            @else
+                                {{ strtoupper(substr($otherName, 0, 1)) }}
+                            @endif
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-sm font-extrabold text-slate-900 truncate">{{ $otherName }}</p>
+                                <span data-conv-time class="text-[11px] font-medium text-slate-600 shrink-0">
+                                    {{ $conv->latestMessage?->created_at?->timezone('Asia/Jakarta')->format('H:i') ?? '' }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-emerald-800 font-semibold truncate">
+                                @if($other?->isPengepul())
+                                    {{ $other->harga_beli_per_kg ? 'Rp '.number_format($other->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Pembeli' }}
+                                    @if($other->kabupaten) &bull; {{ $other->kabupaten }} @endif
+                                @else
+                                    Petani{{ $other?->kabupaten ? ' • '.$other->kabupaten : '' }}
+                                @endif
+                            </p>
+                            <div class="flex items-center justify-between gap-2 mt-1">
+                                <p data-conv-preview class="text-xs text-slate-600 truncate">
+                                    {{ $conv->latestMessage ? $conv->latestMessage->previewText(56) : 'Mulai percakapan...' }}
+                                </p>
+                                <span data-conv-unread class="{{ $unread > 0 ? 'inline-flex' : 'hidden' }} items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-extrabold shrink-0">
+                                    {{ $unread }}
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                @empty
+                    <div class="p-8 text-center space-y-2.5">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-primary flex items-center justify-center mx-auto text-lg">
+                            <i class="fa-regular fa-comments"></i>
+                        </div>
+                        <p class="text-sm font-extrabold text-slate-800">Belum Ada Percakapan</p>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Tekan tombol <strong>Chat Baru</strong> di atas untuk langsung menghubungi {{ $isPengepulUser ? 'petani karet' : 'pembeli getah' }}.
+                        </p>
+                    </div>
+                @endforelse
+            </div>
+        </aside>
+
+        <!-- PANEL KANAN: Ruang Obrolan Aktif -->
+        <section class="{{ $hasActive ? 'flex' : 'hidden lg:flex' }} lg:col-span-8 flex-col min-h-0 bg-[#F4F8F7]">
+            @if($hasActive)
+                <!-- Header Ruang Chat -->
+                <div class="px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <a href="{{ route('chat.index', ['inbox' => 1]) }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
+                            <i class="fa-solid fa-arrow-left text-xs"></i>
+                        </a>
+                        <div class="w-10 h-10 rounded-xl {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
+                            @if($counterpart->isPengepul())
+                                <i class="fa-solid fa-store text-sm"></i>
+                            @else
+                                {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
+                            @endif
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $counterpart->displayName() }}</h3>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $counterpart->isPengepul() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200' }} shrink-0">
+                                    {{ $counterpart->isPengepul() ? 'Pembeli' : 'Petani' }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-600 truncate">
+                                @if($counterpart->isPengepul())
+                                    {{ $counterpart->nama_lengkap }}
+                                    @if($counterpart->kabupaten) &bull; {{ $counterpart->kabupaten }} @endif
+                                    @if($counterpart->harga_beli_per_kg)
+                                        &bull; <strong class="text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</strong>
+                                    @endif
+                                @else
+                                    {{ $counterpart->kabupaten ?: 'Wilayah belum diisi' }}
+                                    @if($counterpart->privacy_profil_privat ?? true)
+                                        &bull; <i class="fa-solid fa-lock text-[10px]"></i> Kontak Privat
+                                    @elseif($counterpart->luas_lahan)
+                                        &bull; Lahan {{ number_format((float) $counterpart->luas_lahan, 1) }} Ha
+                                    @endif
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" id="chat-e2ee-badge"
+                                class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors"
+                                title="Lihat status Enkripsi End-to-End & Cadangan PIN">
+                            <i id="chat-e2ee-badge-icon" class="fa-solid fa-lock text-[11px]"></i>
+                            <span id="chat-e2ee-badge-text">Menyiapkan E2EE...</span>
+                        </button>
+                        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="chat-live-status">Terhubung</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area Pesan Scrollable -->
+                <div id="chat-messages-box" role="log" aria-live="polite" aria-label="Riwayat pesan chat"
+                     class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 custom-scroll">
+                    <!-- Banner Pemberitahuan E2EE ala WhatsApp -->
+                    <div id="chat-e2ee-banner" class="mx-auto max-w-lg px-3.5 py-2 rounded-2xl bg-emerald-50/90 border border-emerald-200/80 text-center text-[11px] sm:text-xs text-emerald-950 shadow-2xs flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-lock text-primary shrink-0"></i>
+                        <span id="chat-e2ee-banner-text">
+                            Pesan, foto, dan file dilindungi <strong>Enkripsi End-to-End (E2EE)</strong>. Hanya Anda dan <strong>{{ $counterpart->displayName() }}</strong> yang dapat membacanya.
+                        </span>
+                    </div>
+
+                    @if($messages->isEmpty())
+                        <div id="chat-empty-state" class="my-10 max-w-sm mx-auto text-center p-5 rounded-2xl bg-white/95 border border-slate-200 shadow-2xs space-y-2">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-primary flex items-center justify-center mx-auto">
+                                <i class="fa-solid fa-handshake"></i>
+                            </div>
+                            <p class="text-sm font-extrabold text-slate-900">Ruang Chat Siap Dipakai</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Tulis pesan pertama untuk membicarakan harga getah, perkiraan berat timbangan, atau jadwal antar/jemput. Anda juga dapat menekan tombol <strong>Tawaran</strong> di bawah.
+                            </p>
+                        </div>
+                    @endif
+
+                    @php $lastDateLabel = null; @endphp
+                    @foreach($messages as $msg)
+                        @php
+                            $payload = $msg->toChatPayload();
+                            $isMine = (int) $msg->sender_id === (int) $user->id_user;
+                        @endphp
+
+                        @if($lastDateLabel !== $payload['date_label'])
+                            @php $lastDateLabel = $payload['date_label']; @endphp
+                            <div class="flex justify-center my-2" data-date-separator="{{ $lastDateLabel }}">
+                                <span class="px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">
+                                    {{ $lastDateLabel }}
+                                </span>
+                            </div>
+                        @endif
+
+                        <div class="flex {{ $isMine ? 'justify-end' : 'justify-start' }}"
+                             data-message-id="{{ $payload['id'] }}"
+                             data-sender-id="{{ $payload['sender_id'] }}"
+                             data-is-e2ee="{{ $payload['is_e2ee'] ? '1' : '0' }}"
+                             data-cipher-body="{{ $payload['is_e2ee'] ? $payload['body'] : '' }}"
+                             data-message-body="{{ $payload['is_e2ee'] ? '' : $payload['body'] }}"
+                             data-has-attachment="{{ $payload['has_attachment'] ? '1' : '0' }}"
+                             data-attachment-url="{{ $payload['attachment_url'] ?? '' }}"
+                             data-attachment-meta-encrypted="{{ $payload['attachment_meta_encrypted'] ?? '' }}"
+                             data-edit-url="{{ $payload['edit_url'] }}"
+                             data-delete-url="{{ $payload['delete_url'] }}">
+                            <div class="relative group max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
+                                 @if($isMine) data-chat-bubble="mine" title="Klik pesan untuk ubah atau hapus" @endif>
+                                @if($isMine)
+                                    <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp -->
+                                    <button type="button" data-action="toggle-msg-menu" aria-label="Opsi pesan" aria-haspopup="menu" aria-expanded="false"
+                                            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#0F3632]/85 hover:bg-[#0B2825] text-emerald-100 hover:text-white flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10">
+                                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                                    </button>
+
+                                    <!-- Menu Melayang ala WhatsApp (Muncul saat pesan diklik) -->
+                                    <div data-msg-menu role="menu"
+                                         class="hidden absolute right-0 top-full mt-1.5 w-40 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30">
+                                        <button type="button" data-action="edit-message" role="menuitem"
+                                                class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
+                                            <i class="fa-solid fa-pen text-[11px] text-primary w-3.5 text-center"></i>
+                                            <span>Ubah Pesan</span>
+                                        </button>
+                                        <div class="my-1 border-t border-slate-100"></div>
+                                        <button type="button" data-action="delete-message" role="menuitem"
+                                                class="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
+                                            <i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i>
+                                            <span>Hapus Pesan</span>
+                                        </button>
+                                    </div>
+                                @endif
+                                @if($payload['offer_kg'] !== null || $payload['offer_price'] !== null)
+                                    <div class="mb-2 p-2.5 rounded-xl text-xs {{ $isMine ? 'bg-white/10 border border-white/20 text-emerald-50' : 'bg-emerald-50 border border-emerald-200 text-emerald-950' }}">
+                                        <div class="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }} mb-1">
+                                            <i class="fa-solid fa-scale-balanced"></i>
+                                            <span>Rincian Tawaran Getah</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold">
+                                            @if($payload['offer_kg'] !== null)
+                                                <span>Berat: {{ number_format($payload['offer_kg'], 1, ',', '.') }} Kg</span>
+                                            @endif
+                                            @if($payload['offer_price'] !== null)
+                                                <span>Harga: Rp {{ number_format($payload['offer_price'], 0, ',', '.') }}/Kg</span>
+                                            @endif
+                                        </div>
+                                        @if($payload['offer_total'] !== null)
+                                            <div class="mt-1 pt-1 border-t {{ $isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary' }} font-extrabold">
+                                                Perkiraan Total: Rp {{ number_format($payload['offer_total'], 0, ',', '.') }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                @if($payload['has_attachment'])
+                                    @if($payload['is_e2ee'])
+                                        <div class="mb-2" data-e2ee-attachment>
+                                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border {{ $isMine ? 'bg-white/10 border-white/20 text-emerald-100' : 'bg-slate-50 border-slate-200 text-slate-700' }} text-xs">
+                                                <i class="fa-solid fa-lock text-xs shrink-0"></i>
+                                                <span>Mendekripsi lampiran terenkripsi...</span>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <div class="mb-2">
+                                            @if($payload['is_image'])
+                                                <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
+                                                   class="block overflow-hidden rounded-xl border {{ $isMine ? 'border-white/20 bg-black/15' : 'border-slate-200 bg-slate-100' }} group">
+                                                    <img src="{{ $payload['attachment_url'] }}" alt="{{ $payload['attachment_name'] }}" loading="lazy"
+                                                         class="max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity">
+                                                </a>
+                                                <div class="mt-1 flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
+                                                    <span class="truncate">{{ $payload['attachment_name'] }}</span>
+                                                    <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
+                                                </div>
+                                            @else
+                                                <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
+                                                   class="flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors {{ $isMine ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900' }}">
+                                                    <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 {{ $isMine ? 'bg-white/15 text-[#D9EF1A]' : 'bg-emerald-100 text-primary' }}">
+                                                        <i class="fa-solid fa-file-arrow-down text-sm"></i>
+                                                    </span>
+                                                    <span class="min-w-0 flex-1">
+                                                        <span class="block text-xs font-bold truncate">{{ $payload['attachment_name'] }}</span>
+                                                        <span class="block text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">{{ $payload['attachment_size_label'] }} &middot; Ketuk untuk unduh</span>
+                                                    </span>
+                                                    <i class="fa-solid fa-download text-xs shrink-0 {{ $isMine ? 'text-emerald-100' : 'text-primary' }}"></i>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    @endif
+                                @endif
+
+                                @if($payload['body'] !== '')
+                                    <p data-message-body class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words {{ $payload['is_e2ee'] ? 'italic opacity-80' : '' }}">{{ $payload['is_e2ee'] ? '🔒 Mendekripsi pesan...' : $payload['body'] }}</p>
+                                @endif
+
+                                <div data-message-footer class="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
+                                    @if($payload['is_edited'])
+                                        <span data-edited-badge class="italic opacity-85">Diedit &middot;</span>
+                                    @endif
+                                    <span>{{ $payload['time_label'] }} WIB</span>
+                                    @if($isMine)
+                                        <span data-read-receipt="{{ $payload['id'] }}" title="{{ $payload['is_read'] ? 'Sudah dibaca' : 'Terkirim' }}">
+                                            @if($payload['is_read'])
+                                                <i class="fa-solid fa-check-double text-[#D9EF1A]"></i>
+                                            @else
+                                                <i class="fa-solid fa-check"></i>
+                                            @endif
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <!-- Form Pengirim Pesan + Foto / File + Kartu Tawaran -->
+                <div class="p-3 sm:p-4 bg-white border-t border-slate-200/80 shrink-0" x-data="{ showOffer: false, kg: '', harga: '{{ $counterpart->isPengepul() && $counterpart->harga_beli_per_kg ? (int) $counterpart->harga_beli_per_kg : ($user->isPengepul() && $user->harga_beli_per_kg ? (int) $user->harga_beli_per_kg : '') }}' }">
+                    <form id="chat-send-form" action="{{ route('chat.send', $activeConversation->id_conversation) }}" method="POST" enctype="multipart/form-data" class="space-y-2.5">
+                        @csrf
+
+                        <!-- Input File Tersembunyi untuk Foto / Dokumen -->
+                        <input type="file" id="chat-attachment-input" name="attachment" class="hidden"
+                               accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip">
+
+                        <!-- Pratinjau Foto / File Terpilih Sebelum Dikirim -->
+                        <div id="chat-attachment-preview" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img id="chat-attachment-thumb" src="" alt="Pratinjau foto" class="hidden w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                                <div id="chat-attachment-icon" class="w-10 h-10 rounded-xl bg-emerald-100 text-primary flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-paperclip text-sm"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p id="chat-attachment-name" class="text-xs font-bold text-slate-900 truncate"></p>
+                                    <p id="chat-attachment-size" class="text-[11px] text-slate-600"></p>
+                                </div>
+                            </div>
+                            <button type="button" id="chat-attachment-clear" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-bold shrink-0 transition-colors" title="Batalkan lampiran">
+                                <i class="fa-solid fa-xmark"></i> Hapus
+                            </button>
+                        </div>
+
+                        <!-- Panel Opsional Kartu Tawaran Getah (input dinonaktifkan saat ditutup agar tidak ikut terkirim) -->
+                        <div x-show="showOffer" x-cloak class="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                            <div>
+                                <label for="offer_kg" class="block text-xs font-bold text-emerald-950 mb-1">Perkiraan Berat (Kg)</label>
+                                <input type="number" step="0.5" min="0.5" id="offer_kg" name="offer_kg" x-model="kg" :disabled="!showOffer" placeholder="Contoh: 30"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <div>
+                                <label for="offer_price" class="block text-xs font-bold text-emerald-950 mb-1">Harga Tawaran (Rp/Kg)</label>
+                                <input type="number" step="100" min="1000" id="offer_price" name="offer_price" x-model="harga" :disabled="!showOffer" placeholder="Masukkan harga"
+                                    class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                            </div>
+                            <div class="flex items-center justify-between sm:block">
+                                <span class="block text-xs font-bold text-emerald-900">Perkiraan Total</span>
+                                <span class="text-sm font-extrabold text-primary" x-text="(Number(kg) > 0 && Number(harga) > 0) ? ('Rp ' + Math.round(Number(kg) * Number(harga)).toLocaleString('id-ID')) : '-'">-</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-end gap-2">
+                            <button type="button" id="chat-attach-btn" onclick="document.getElementById('chat-attachment-input').click()"
+                                class="h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-primary text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
+                                title="Kirim Foto atau File (Maks. 5 MB)">
+                                <i class="fa-solid fa-paperclip text-sm"></i>
+                                <span class="hidden sm:inline">Foto / File</span>
+                            </button>
+
+                            <button type="button" id="chat-offer-toggle-btn" @click="showOffer = !showOffer"
+                                class="h-11 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
+                                :class="showOffer ? 'bg-primary text-white border-primary' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-primary border-slate-300'"
+                                title="Sisipkan tawaran berat dan harga getah">
+                                <i class="fa-solid fa-scale-balanced text-xs"></i>
+                                <span class="hidden md:inline">Tawaran</span>
+                            </button>
+
+                            <div class="flex-1">
+                                <label for="chat-body-input" class="sr-only">Tulis pesan</label>
+                                <textarea id="chat-body-input" name="body" rows="1" maxlength="1000"
+                                    placeholder="Tulis pesan ke {{ $counterpart->displayName() }}..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none max-h-28"></textarea>
+                            </div>
+
+                            <button type="submit" id="chat-send-btn"
+                                class="h-11 px-4 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-all shrink-0 inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-paper-plane text-xs"></i>
+                                <span class="hidden sm:inline">Kirim</span>
+                            </button>
+                        </div>
+                        <p id="chat-send-error" class="hidden text-xs font-semibold text-rose-600"></p>
+                    </form>
+                </div>
+            @else
+                <!-- Empty State Panel Kanan (Desktop) -->
+                <div class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+                    <div class="w-16 h-16 rounded-3xl bg-white border border-slate-200 shadow-xs text-primary flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+                        {{ $isAdminUser ? 'Ruang Chat Petani & Pembeli' : ($isPengepulUser ? 'Ruang Chat dengan Petani' : 'Ruang Chat dengan Pembeli') }}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-md leading-relaxed">
+                        Pilih salah satu nama di sebelah kiri atau tekan <strong>Chat Baru</strong> untuk membicarakan harga getah dan jadwal timbang.
+                    </p>
+                    <a href="{{ $isPengepulUser ? route('pengepul.petani') : route('petani.pengepul') }}"
+                       class="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                        <i class="fa-solid {{ $isPengepulUser ? 'fa-people-group' : 'fa-store' }}"></i>
+                        <span>{{ $isPengepulUser ? 'Lihat Daftar Petani' : 'Bandingkan Harga Pembeli' }}</span>
+                    </a>
+                </div>
+            @endif
+        </section>
+    </div>
+</div>
+
+@if($hasActive)
+<!-- Modal Ubah Pesan Chat -->
+<div id="chat-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-edit-modal-title">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-primary border border-emerald-200 flex items-center justify-center">
+                    <i class="fa-solid fa-pen text-sm"></i>
+                </span>
+                <div>
+                    <h3 id="chat-edit-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Ubah Pesan</h3>
+                    <p class="text-xs text-slate-600">Perbarui teks pesan Anda agar tampil akurat.</p>
+                </div>
+            </div>
+            <button type="button" id="chat-edit-close-btn" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors" aria-label="Tutup">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <form id="chat-edit-form" class="space-y-3">
+            <div>
+                <label for="chat-edit-textarea" class="block text-xs font-bold text-slate-700 mb-1.5">Isi Pesan</label>
+                <textarea id="chat-edit-textarea" rows="4" maxlength="1000"
+                    class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-y"></textarea>
+                <p id="chat-edit-hint" class="mt-1 text-[11px] text-slate-500">Maksimal 1.000 karakter.</p>
+            </div>
+            <p id="chat-edit-error" class="hidden text-xs font-semibold text-rose-600"></p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" id="chat-edit-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-colors">
+                    Batal
+                </button>
+                <button type="submit" id="chat-edit-save-btn" class="px-4 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Pesan Chat -->
+<div id="chat-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-delete-modal-title">
+    <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start gap-3">
+            <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-trash-can text-sm"></i>
+            </span>
+            <div>
+                <h3 id="chat-delete-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Hapus Pesan?</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pesan dan lampirannya (jika ada) akan dihapus permanen dari ruang chat ini.</p>
+            </div>
+        </div>
+
+        <div id="chat-delete-preview" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 line-clamp-3 break-words"></div>
+        <p id="chat-delete-error" class="hidden text-xs font-semibold text-rose-600"></p>
+
+        <div class="flex items-center justify-end gap-2">
+            <button type="button" id="chat-delete-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-colors">
+                Batal
+            </button>
+            <button type="button" id="chat-delete-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
+                Ya, Hapus
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Info Keamanan & Cadangan Kunci E2EE -->
+<div id="chat-e2ee-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-modal-title">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200 flex items-center justify-center">
+                    <i class="fa-solid fa-shield-halved text-base"></i>
+                </span>
+                <div>
+                    <h3 id="chat-e2ee-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Enkripsi End-to-End (E2EE)</h3>
+                    <p class="text-xs text-slate-600">ECDH P-256 &bull; HKDF-SHA256 &bull; AES-256-GCM</p>
+                </div>
+            </div>
+            <button type="button" id="chat-e2ee-close-btn" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors" aria-label="Tutup">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div id="chat-e2ee-modal-status" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 leading-relaxed">
+            Memeriksa status kunci enkripsi...
+        </div>
+
+        <div id="chat-e2ee-safety-wrap" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Kode Keamanan Percakapan</p>
+            <p id="chat-e2ee-safety-code" class="font-mono text-sm font-extrabold tracking-widest text-slate-900 break-words"></p>
+            <p class="text-[11px] text-slate-500">Cocokkan kode ini dengan lawan bicara Anda untuk memverifikasi enkripsi ujung-ke-ujung.</p>
+        </div>
+
+        <!-- Form Cadangan Kunci Pemulihan dengan PIN (Zero-Knowledge) -->
+        <form id="chat-e2ee-backup-form" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Cadangan Kunci Lintas Perangkat (PIN)</h4>
+                <p id="chat-e2ee-backup-desc" class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                    Kunci privat Anda disimpan di perangkat ini. Buat <strong>PIN Pemulihan</strong> (min. 6 karakter) agar pesan terenkripsi tetap bisa dibuka jika Anda login di HP/PC lain. Server tidak mengetahui PIN Anda.
+                </p>
+            </div>
+            <div>
+                <label for="chat-e2ee-pin" class="block text-xs font-bold text-slate-700 mb-1">PIN Pemulihan E2EE</label>
+                <input type="password" id="chat-e2ee-pin" minlength="6" maxlength="64" required
+                       placeholder="Minimal 6 angka atau huruf"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <p id="chat-e2ee-backup-msg" class="hidden text-xs font-semibold"></p>
+            <button type="submit" id="chat-e2ee-backup-btn" class="w-full py-2.5 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+                Simpan Cadangan Terenkripsi
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Pulihkan Kunci Chat E2EE di Perangkat Baru -->
+<div id="chat-e2ee-unlock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-unlock-title">
+    <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start gap-3">
+            <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-key text-sm"></i>
+            </span>
+            <div>
+                <h3 id="chat-e2ee-unlock-title" class="text-sm sm:text-base font-extrabold text-slate-900">Buka Kunci Chat Terenkripsi</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Masukkan <strong>PIN Pemulihan E2EE</strong> Anda untuk membuka riwayat pesan dan lampiran terenkripsi di perangkat ini.</p>
+            </div>
+        </div>
+
+        <form id="chat-e2ee-unlock-form" class="space-y-3">
+            <div>
+                <label for="chat-e2ee-unlock-pin" class="block text-xs font-bold text-slate-700 mb-1">PIN Pemulihan E2EE</label>
+                <input type="password" id="chat-e2ee-unlock-pin" minlength="6" maxlength="64" required
+                       placeholder="Masukkan PIN Anda"
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <p id="chat-e2ee-unlock-error" class="hidden text-xs font-semibold text-rose-600"></p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" id="chat-e2ee-unlock-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                    Nanti Saja
+                </button>
+                <button type="submit" id="chat-e2ee-unlock-submit-btn" class="px-4 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold shadow-xs">
+                    Buka Kunci
+                </button>
+            </div>
+        </form>
+
+        <div class="pt-2 border-t border-slate-100 text-center">
+            <button type="button" id="chat-e2ee-reset-key-btn" class="text-[11px] font-semibold text-rose-600 hover:underline">
+                Lupa PIN? Buat kunci baru (pesan E2EE lama tidak bisa didekripsi)
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ asset('js/sipkaret-e2ee.js') }}?v=1"></script>
+
+<script>
+    (function initLiveChat() {
+        const currentUserId = {{ (int) $user->id_user }};
+        const conversationId = {{ (int) $activeConversation->id_conversation }};
+        const sendUrl = @json(route('chat.send', $activeConversation->id_conversation));
+        const pollUrl = @json(route('chat.poll', $activeConversation->id_conversation));
+        const e2eeSaveKeyUrl = @json(route('chat.e2ee.key'));
+        const e2eeBackupUrl = @json(route('chat.e2ee.backup'));
+        let counterpartPublicKey = @json($counterpart->e2ee_public_key);
+        let serverUserPublicKey = @json($user->e2ee_public_key);
+        let serverHasBackup = {{ $user->hasE2eeBackup() ? 'true' : 'false' }};
+
+        const box = document.getElementById('chat-messages-box');
+        const form = document.getElementById('chat-send-form');
+        const textarea = document.getElementById('chat-body-input');
+        const sendBtn = document.getElementById('chat-send-btn');
+        const errEl = document.getElementById('chat-send-error');
+        const statusEl = document.getElementById('chat-live-status');
+
+        const e2eeBadge = document.getElementById('chat-e2ee-badge');
+        const e2eeBadgeIcon = document.getElementById('chat-e2ee-badge-icon');
+        const e2eeBadgeText = document.getElementById('chat-e2ee-badge-text');
+        const e2eeBannerText = document.getElementById('chat-e2ee-banner-text');
+        const e2eeModal = document.getElementById('chat-e2ee-modal');
+        const e2eeModalCloseBtn = document.getElementById('chat-e2ee-close-btn');
+        const e2eeModalStatus = document.getElementById('chat-e2ee-modal-status');
+        const e2eeSafetyWrap = document.getElementById('chat-e2ee-safety-wrap');
+        const e2eeSafetyCode = document.getElementById('chat-e2ee-safety-code');
+        const e2eeBackupForm = document.getElementById('chat-e2ee-backup-form');
+        const e2eeBackupPin = document.getElementById('chat-e2ee-pin');
+        const e2eeBackupMsg = document.getElementById('chat-e2ee-backup-msg');
+        const e2eeBackupBtn = document.getElementById('chat-e2ee-backup-btn');
+        const e2eeUnlockModal = document.getElementById('chat-e2ee-unlock-modal');
+        const e2eeUnlockForm = document.getElementById('chat-e2ee-unlock-form');
+        const e2eeUnlockPin = document.getElementById('chat-e2ee-unlock-pin');
+        const e2eeUnlockError = document.getElementById('chat-e2ee-unlock-error');
+        const e2eeUnlockCancelBtn = document.getElementById('chat-e2ee-unlock-cancel-btn');
+        const e2eeResetKeyBtn = document.getElementById('chat-e2ee-reset-key-btn');
+
+        let myPrivateKey = null;
+        let myPrivateJwk = null;
+        let myPublicJwk = null;
+        let sharedKey = null;
+        let e2eeNeedsUnlock = false;
+        let cachedBackupPayload = null;
+        const inboxKeyCache = new Map();
+
+        let lastId = {{ (int) $lastMessageId }};
+        let lastDateLabel = @json($lastDateLabel);
+        let isPolling = false;
+        let isSending = false;
+
+        function getCsrfToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        }
+
+        function setE2eeUiState(mode, safetyCode) {
+            if (!e2eeBadge || !e2eeBadgeText || !e2eeBadgeIcon) return;
+            if (mode === 'active') {
+                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition-colors';
+                e2eeBadgeIcon.className = 'fa-solid fa-lock text-[11px] text-primary';
+                e2eeBadgeText.textContent = 'Terenkripsi E2EE';
+                if (e2eeBannerText) {
+                    e2eeBannerText.innerHTML = 'Pesan, foto, dan file dilindungi <strong>Enkripsi End-to-End (ECDH P-256 &amp; AES-256-GCM)</strong>. Server tidak dapat membaca isi obrolan Anda.';
+                }
+                if (e2eeModalStatus) {
+                    e2eeModalStatus.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 leading-relaxed';
+                    e2eeModalStatus.innerHTML = '<strong>Aktif:</strong> Seluruh pesan teks, editan, foto, dan file dienkripsi langsung di browser Anda sebelum dikirim ke server.' + (serverHasBackup ? ' Cadangan PIN pemulihan sudah aktif.' : ' Disarankan membuat PIN Pemulihan di bawah agar chat dapat dibuka di perangkat lain.');
+                }
+                if (e2eeSafetyWrap && e2eeSafetyCode && safetyCode) {
+                    e2eeSafetyCode.textContent = safetyCode;
+                    e2eeSafetyWrap.classList.remove('hidden');
+                }
+            } else if (mode === 'unlock') {
+                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-colors';
+                e2eeBadgeIcon.className = 'fa-solid fa-key text-[11px]';
+                e2eeBadgeText.textContent = 'Buka Kunci E2EE';
+                if (e2eeModalStatus) {
+                    e2eeModalStatus.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed';
+                    e2eeModalStatus.textContent = 'Kunci privat Anda belum ada di perangkat ini. Masukkan PIN Pemulihan E2EE untuk membuka pesan terenkripsi.';
+                }
+            } else if (mode === 'waiting_peer') {
+                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors';
+                e2eeBadgeIcon.className = 'fa-solid fa-shield-halved text-[11px]';
+                e2eeBadgeText.textContent = 'Menunggu Kunci Lawan';
+                if (e2eeBannerText) {
+                    e2eeBannerText.innerHTML = 'Kunci E2EE Anda siap. E2EE penuh aktif otomatis begitu <strong>{{ e($counterpart->displayName()) }}</strong> membuka halaman Chat (sementara pesan tetap dienkripsi AES-256 di database).';
+                }
+                if (e2eeModalStatus) {
+                    e2eeModalStatus.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed';
+                    e2eeModalStatus.textContent = 'Kunci E2EE perangkat Anda sudah aktif. Enkripsi End-to-End penuh akan aktif otomatis begitu lawan bicara membuka halaman Chat sekali saja. Sementara ini pesan tetap terenkripsi AES-256 di database server.';
+                }
+                if (e2eeSafetyWrap) e2eeSafetyWrap.classList.add('hidden');
+            } else {
+                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold';
+                e2eeBadgeIcon.className = 'fa-solid fa-shield text-[11px]';
+                e2eeBadgeText.textContent = 'Enkripsi Server';
+            }
+        }
+
+        async function uploadPublicKeyToServer(publicJwk, backupPayload, resetBackup) {
+            const payload = Object.assign(
+                { public_key: JSON.stringify(publicJwk), reset_backup: Boolean(resetBackup) },
+                backupPayload || {}
+            );
+            const res = await fetch(e2eeSaveKeyUrl, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken()
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal menyimpan kunci E2EE.');
+            }
+            serverUserPublicKey = data.public_key;
+            serverHasBackup = Boolean(data.has_backup);
+            return data;
+        }
+
+        async function refreshConversationKey(newPeerPubKey) {
+            if (typeof newPeerPubKey === 'string' && newPeerPubKey !== '') {
+                counterpartPublicKey = newPeerPubKey;
+            }
+            if (!myPrivateKey || !myPublicJwk) {
+                if (e2eeNeedsUnlock) setE2eeUiState('unlock');
+                return;
+            }
+            if (!counterpartPublicKey) {
+                sharedKey = null;
+                setE2eeUiState('waiting_peer');
+                return;
+            }
+            try {
+                sharedKey = await window.SipkaretE2EE.deriveConversationKey(myPrivateKey, counterpartPublicKey, conversationId);
+                const code = await window.SipkaretE2EE.computeSafetyCode(myPublicJwk, counterpartPublicKey);
+                setE2eeUiState('active', code);
+                await decryptAllVisibleMessages();
+            } catch (err) {
+                sharedKey = null;
+                setE2eeUiState('waiting_peer');
+            }
+        }
+
+        async function renderDecryptedAttachment(row, isMine) {
+            const container = row.querySelector('[data-e2ee-attachment]');
+            if (!container || container.getAttribute('data-decrypted') === '1' || !sharedKey) return;
+
+            const encMeta = row.getAttribute('data-attachment-meta-encrypted') || '';
+            const attUrl = row.getAttribute('data-attachment-url') || '';
+            if (!attUrl) return;
+
+            container.setAttribute('data-decrypted', 'loading');
+            try {
+                let meta = { name: 'lampiran', mime: 'application/octet-stream', size: 0, is_image: false };
+                if (encMeta && encMeta.startsWith(window.SipkaretE2EE.PREFIX)) {
+                    const plainMetaJson = await window.SipkaretE2EE.decryptText(sharedKey, encMeta);
+                    meta = Object.assign(meta, JSON.parse(plainMetaJson));
+                }
+
+                const res = await fetch(attUrl, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Lampiran tidak tersedia.');
+                const encBuf = await res.arrayBuffer();
+                const plainBlob = await window.SipkaretE2EE.decryptFileBytes(sharedKey, encBuf, meta.mime);
+                const blobUrl = URL.createObjectURL(plainBlob);
+                const sizeLabel = formatFileSizeLabel(meta.size || plainBlob.size || 0);
+
+                container.innerHTML = '';
+                if (meta.is_image) {
+                    const imgLink = document.createElement('a');
+                    imgLink.href = blobUrl;
+                    imgLink.target = '_blank';
+                    imgLink.rel = 'noopener noreferrer';
+                    imgLink.className = 'block overflow-hidden rounded-xl border group ' + (isMine
+                        ? 'border-white/20 bg-black/15'
+                        : 'border-slate-200 bg-slate-100');
+
+                    const imgEl = document.createElement('img');
+                    imgEl.src = blobUrl;
+                    imgEl.alt = meta.name || 'Foto terenkripsi';
+                    imgEl.className = 'max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity';
+                    imgEl.addEventListener('load', () => scrollToBottom(false));
+                    imgLink.appendChild(imgEl);
+                    container.appendChild(imgLink);
+
+                    const imgCap = document.createElement('div');
+                    imgCap.className = 'mt-1 flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'truncate';
+                    nameSpan.textContent = meta.name || 'Foto';
+                    const sizeSpan = document.createElement('span');
+                    sizeSpan.className = 'shrink-0';
+                    sizeSpan.textContent = sizeLabel;
+                    imgCap.appendChild(nameSpan);
+                    imgCap.appendChild(sizeSpan);
+                    container.appendChild(imgCap);
+                } else {
+                    const fileLink = document.createElement('a');
+                    fileLink.href = blobUrl;
+                    fileLink.download = meta.name || 'lampiran';
+                    fileLink.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors ' + (isMine
+                        ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+                        : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900');
+
+                    const iconWrap = document.createElement('span');
+                    iconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ' + (isMine
+                        ? 'bg-white/15 text-[#D9EF1A]'
+                        : 'bg-emerald-100 text-primary');
+                    const fileIcon = document.createElement('i');
+                    fileIcon.className = 'fa-solid fa-file-shield text-sm';
+                    iconWrap.appendChild(fileIcon);
+
+                    const infoWrap = document.createElement('span');
+                    infoWrap.className = 'min-w-0 flex-1';
+                    const fileTitle = document.createElement('span');
+                    fileTitle.className = 'block text-xs font-bold truncate';
+                    fileTitle.textContent = meta.name || 'Lampiran';
+                    const fileMeta = document.createElement('span');
+                    fileMeta.className = 'block text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    fileMeta.textContent = sizeLabel + ' · Terenkripsi E2EE · Ketuk untuk unduh';
+                    infoWrap.appendChild(fileTitle);
+                    infoWrap.appendChild(fileMeta);
+
+                    const dlIcon = document.createElement('i');
+                    dlIcon.className = 'fa-solid fa-download text-xs shrink-0 ' + (isMine ? 'text-emerald-100' : 'text-primary');
+
+                    fileLink.appendChild(iconWrap);
+                    fileLink.appendChild(infoWrap);
+                    fileLink.appendChild(dlIcon);
+                    container.appendChild(fileLink);
+                }
+                container.setAttribute('data-decrypted', '1');
+            } catch (err) {
+                container.setAttribute('data-decrypted', 'err');
+                container.innerHTML = '<div class="flex items-center gap-2 p-2.5 rounded-xl border border-amber-300/60 bg-amber-50/20 text-xs"><i class="fa-solid fa-lock"></i><span>Lampiran terenkripsi tidak dapat didekripsi dengan kunci perangkat ini.</span></div>';
+            }
+        }
+
+        async function decryptRowInPlace(row) {
+            if (!row || row.getAttribute('data-is-e2ee') !== '1') return;
+            const bubble = row.firstElementChild;
+            if (!bubble) return;
+            const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
+            const cipherBody = row.getAttribute('data-cipher-body') || '';
+            const bodyEl = bubble.querySelector('[data-message-body]');
+
+            if (!sharedKey) {
+                if (bodyEl && cipherBody) {
+                    bodyEl.textContent = e2eeNeedsUnlock
+                        ? '🔑 Masukkan PIN Pemulihan E2EE untuk membaca pesan ini.'
+                        : '🔒 Pesan terenkripsi E2EE (menunggu kunci).';
+                    bodyEl.classList.add('italic', 'opacity-80');
+                }
+                const attContainer = row.querySelector('[data-e2ee-attachment]');
+                if (attContainer && attContainer.getAttribute('data-decrypted') !== '1') {
+                    const attSpan = attContainer.querySelector('span');
+                    if (attSpan) {
+                        attSpan.textContent = e2eeNeedsUnlock
+                            ? 'Masukkan PIN Pemulihan E2EE untuk membuka lampiran.'
+                            : 'Lampiran terenkripsi E2EE (menunggu kunci).';
+                    }
+                }
+                return;
+            }
+
+            if (cipherBody && cipherBody.startsWith(window.SipkaretE2EE.PREFIX)) {
+                try {
+                    const plain = await window.SipkaretE2EE.decryptText(sharedKey, cipherBody);
+                    row.setAttribute('data-message-body', plain);
+                    row.setAttribute('data-decrypted-cipher', cipherBody);
+                    if (bodyEl) {
+                        bodyEl.textContent = plain;
+                        bodyEl.classList.remove('italic', 'opacity-80');
+                    }
+                } catch (err) {
+                    row.removeAttribute('data-decrypted-cipher');
+                    if (bodyEl) {
+                        bodyEl.textContent = '🔒 Pesan ini dienkripsi dengan kunci E2EE berbeda.';
+                        bodyEl.classList.add('italic', 'opacity-80');
+                    }
+                }
+            }
+
+            if (row.getAttribute('data-has-attachment') === '1') {
+                await renderDecryptedAttachment(row, isMine);
+            }
+        }
+
+        async function decryptAllVisibleMessages() {
+            if (!box) return;
+            const rows = Array.from(box.querySelectorAll('[data-message-id][data-is-e2ee="1"]'));
+            for (const row of rows) {
+                await decryptRowInPlace(row);
+            }
+        }
+
+        async function getInboxConversationKey(convId, peerPubKey) {
+            if (!myPrivateKey || !peerPubKey || !window.SipkaretE2EE) return null;
+            if (Number(convId) === conversationId && sharedKey && peerPubKey === counterpartPublicKey) {
+                return sharedKey;
+            }
+            const cacheKey = String(convId) + '|' + String(peerPubKey);
+            if (inboxKeyCache.has(cacheKey)) {
+                return inboxKeyCache.get(cacheKey);
+            }
+            try {
+                const derived = await window.SipkaretE2EE.deriveConversationKey(myPrivateKey, peerPubKey, convId);
+                inboxKeyCache.set(cacheKey, derived);
+                return derived;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function decryptInboxPreview(convId, peerPubKey, lastCipher, hasAttachment, previewEl) {
+            if (!previewEl) return;
+            if (!lastCipher || !String(lastCipher).startsWith(window.SipkaretE2EE?.PREFIX || 'e2ee:v1:')) {
+                if (hasAttachment) {
+                    previewEl.textContent = '🔒 Lampiran terenkripsi';
+                }
+                return;
+            }
+            const key = await getInboxConversationKey(convId, peerPubKey);
+            if (!key) return;
+            try {
+                const plain = (await window.SipkaretE2EE.decryptText(key, lastCipher)).replace(/\s+/g, ' ').trim();
+                if (plain !== '') {
+                    previewEl.textContent = plain.length > 56 ? plain.slice(0, 53) + '...' : plain;
+                } else if (hasAttachment) {
+                    previewEl.textContent = '🔒 Lampiran terenkripsi';
+                }
+            } catch (err) {
+                // Biarkan label aman default dari server
+            }
+        }
+
+        async function decryptAllInboxPreviews() {
+            if (!myPrivateKey || !window.SipkaretE2EE) return;
+            const items = Array.from(document.querySelectorAll('[data-conversation-item][data-conv-last-e2ee="1"]'));
+            for (const item of items) {
+                const convId = Number(item.getAttribute('data-conversation-item'));
+                const peerKey = item.getAttribute('data-conv-peer-key') || '';
+                const cipher = item.getAttribute('data-conv-last-cipher') || '';
+                const hasAtt = item.getAttribute('data-conv-last-has-attachment') === '1';
+                const previewEl = item.querySelector('[data-conv-preview]');
+                await decryptInboxPreview(convId, peerKey, cipher, hasAtt, previewEl);
+            }
+        }
+
+        async function bootstrapE2EE() {
+            if (!window.SipkaretE2EE || !window.SipkaretE2EE.isSupported()) {
+                setE2eeUiState('unsupported');
+                return;
+            }
+            try {
+                const localRecord = await window.SipkaretE2EE.getStoredKeyRecord(currentUserId);
+                const serverFp = serverUserPublicKey ? window.SipkaretE2EE.publicKeyFingerprintInput(serverUserPublicKey) : null;
+                const localFp = localRecord?.publicJwk ? window.SipkaretE2EE.publicKeyFingerprintInput(localRecord.publicJwk) : null;
+
+                if (localRecord && localRecord.privateJwk && localRecord.publicJwk && (!serverFp || serverFp === localFp)) {
+                    myPrivateJwk = localRecord.privateJwk;
+                    myPublicJwk = localRecord.publicJwk;
+                    myPrivateKey = await window.SipkaretE2EE.importPrivateKey(myPrivateJwk);
+                    if (!serverFp) {
+                        await uploadPublicKeyToServer(myPublicJwk);
+                    }
+                    await refreshConversationKey(counterpartPublicKey);
+                    await decryptAllInboxPreviews();
+                    return;
+                }
+
+                if (serverHasBackup) {
+                    e2eeNeedsUnlock = true;
+                    setE2eeUiState('unlock');
+                    const backupRes = await fetch(e2eeBackupUrl, { headers: { 'Accept': 'application/json' } });
+                    const backupData = await backupRes.json();
+                    if (backupRes.ok && backupData.ok && backupData.has_backup) {
+                        cachedBackupPayload = backupData;
+                        if (e2eeUnlockModal) e2eeUnlockModal.classList.remove('hidden');
+                    }
+                    await decryptAllVisibleMessages();
+                    return;
+                }
+
+                // Belum punya kunci lokal maupun cadangan server: buat kunci ECDH P-256 otomatis (zero-friction seperti WhatsApp)
+                const fresh = await window.SipkaretE2EE.generateKeyPair();
+                await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
+                myPrivateJwk = fresh.privateJwk;
+                myPublicJwk = fresh.publicJwk;
+                myPrivateKey = fresh.privateKey;
+                await uploadPublicKeyToServer(myPublicJwk);
+                await refreshConversationKey(counterpartPublicKey);
+                await decryptAllInboxPreviews();
+            } catch (err) {
+                setE2eeUiState('unsupported');
+            }
+        }
+
+        function scrollToBottom(force) {
+            if (!box) return;
+            const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 120;
+            if (force || nearBottom) {
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(Number(num)).toLocaleString('id-ID');
+        }
+
+        function formatKg(num) {
+            return Number(num).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        }
+
+        function appendMessageBubble(msg) {
+            if (!box || document.querySelector('[data-message-id="' + msg.id + '"]')) {
+                return;
+            }
+
+            const emptyState = document.getElementById('chat-empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            if (msg.date_label && msg.date_label !== lastDateLabel) {
+                lastDateLabel = msg.date_label;
+                const sep = document.createElement('div');
+                sep.className = 'flex justify-center my-2';
+                sep.setAttribute('data-date-separator', msg.date_label);
+                const pill = document.createElement('span');
+                pill.className = 'px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold';
+                pill.textContent = msg.date_label;
+                sep.appendChild(pill);
+                box.appendChild(sep);
+            }
+
+            const isMine = Number(msg.sender_id) === currentUserId;
+            const isE2ee = Boolean(msg.is_e2ee);
+
+            const row = document.createElement('div');
+            row.className = 'flex sip-msg-in ' + (isMine ? 'justify-end' : 'justify-start');
+            row.setAttribute('data-message-id', String(msg.id));
+            row.setAttribute('data-sender-id', String(msg.sender_id));
+            row.setAttribute('data-is-e2ee', isE2ee ? '1' : '0');
+            row.setAttribute('data-message-body', isE2ee ? '' : String(msg.body || ''));
+            row.setAttribute('data-cipher-body', isE2ee ? String(msg.body || '') : '');
+            row.setAttribute('data-has-attachment', msg.has_attachment ? '1' : '0');
+            if (msg.attachment_url) row.setAttribute('data-attachment-url', String(msg.attachment_url));
+            if (msg.attachment_meta_encrypted) row.setAttribute('data-attachment-meta-encrypted', String(msg.attachment_meta_encrypted));
+            if (msg.edit_url) row.setAttribute('data-edit-url', String(msg.edit_url));
+            if (msg.delete_url) row.setAttribute('data-delete-url', String(msg.delete_url));
+
+            const bubble = document.createElement('div');
+            bubble.className = 'relative group max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-2xs ' + (isMine
+                ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text'
+                : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm');
+
+            if (isMine) {
+                bubble.setAttribute('data-chat-bubble', 'mine');
+                bubble.title = 'Klik pesan untuk ubah atau hapus';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.setAttribute('data-action', 'toggle-msg-menu');
+                toggleBtn.setAttribute('aria-label', 'Opsi pesan');
+                toggleBtn.setAttribute('aria-haspopup', 'menu');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.className = 'absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#0F3632]/85 hover:bg-[#0B2825] text-emerald-100 hover:text-white flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10';
+                const chev = document.createElement('i');
+                chev.className = 'fa-solid fa-chevron-down text-[10px]';
+                toggleBtn.appendChild(chev);
+                bubble.appendChild(toggleBtn);
+
+                const menu = document.createElement('div');
+                menu.setAttribute('data-msg-menu', '');
+                menu.setAttribute('role', 'menu');
+                menu.className = 'hidden absolute right-0 top-full mt-1.5 w-40 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.setAttribute('data-action', 'edit-message');
+                editBtn.setAttribute('role', 'menuitem');
+                editBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+                const editIcon = document.createElement('i');
+                editIcon.className = 'fa-solid fa-pen text-[11px] text-primary w-3.5 text-center';
+                const editText = document.createElement('span');
+                editText.textContent = 'Ubah Pesan';
+                editBtn.appendChild(editIcon);
+                editBtn.appendChild(editText);
+
+                const divider = document.createElement('div');
+                divider.className = 'my-1 border-t border-slate-100';
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.setAttribute('data-action', 'delete-message');
+                delBtn.setAttribute('role', 'menuitem');
+                delBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors';
+                const delIcon = document.createElement('i');
+                delIcon.className = 'fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center';
+                const delText = document.createElement('span');
+                delText.textContent = 'Hapus Pesan';
+                delBtn.appendChild(delIcon);
+                delBtn.appendChild(delText);
+
+                menu.appendChild(editBtn);
+                menu.appendChild(divider);
+                menu.appendChild(delBtn);
+                bubble.appendChild(menu);
+            }
+
+            if (msg.offer_kg !== null || msg.offer_price !== null) {
+                const offerBox = document.createElement('div');
+                offerBox.className = 'mb-2 p-2.5 rounded-xl text-xs ' + (isMine
+                    ? 'bg-white/10 border border-white/20 text-emerald-50'
+                    : 'bg-emerald-50 border border-emerald-200 text-emerald-950');
+
+                const offerHead = document.createElement('div');
+                offerHead.className = 'flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] mb-1 ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-scale-balanced';
+                const headText = document.createElement('span');
+                headText.textContent = 'Rincian Tawaran Getah';
+                offerHead.appendChild(icon);
+                offerHead.appendChild(headText);
+                offerBox.appendChild(offerHead);
+
+                const detail = document.createElement('div');
+                detail.className = 'flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold';
+                if (msg.offer_kg !== null) {
+                    const kgSpan = document.createElement('span');
+                    kgSpan.textContent = 'Berat: ' + formatKg(msg.offer_kg) + ' Kg';
+                    detail.appendChild(kgSpan);
+                }
+                if (msg.offer_price !== null) {
+                    const priceSpan = document.createElement('span');
+                    priceSpan.textContent = 'Harga: ' + formatRupiah(msg.offer_price) + '/Kg';
+                    detail.appendChild(priceSpan);
+                }
+                offerBox.appendChild(detail);
+
+                if (msg.offer_total !== null) {
+                    const totalEl = document.createElement('div');
+                    totalEl.className = 'mt-1 pt-1 border-t font-extrabold ' + (isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary');
+                    totalEl.textContent = 'Perkiraan Total: ' + formatRupiah(msg.offer_total);
+                    offerBox.appendChild(totalEl);
+                }
+                bubble.appendChild(offerBox);
+            }
+
+            if (msg.has_attachment && msg.attachment_url) {
+                const attWrap = document.createElement('div');
+                attWrap.className = 'mb-2';
+
+                if (isE2ee) {
+                    attWrap.setAttribute('data-e2ee-attachment', '1');
+                    const loadingBox = document.createElement('div');
+                    loadingBox.className = 'flex items-center gap-2 p-2.5 rounded-xl border text-xs ' + (isMine
+                        ? 'bg-white/10 border-white/20 text-emerald-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-600');
+                    const lockIcon = document.createElement('i');
+                    lockIcon.className = 'fa-solid fa-lock text-xs';
+                    const loadingText = document.createElement('span');
+                    loadingText.textContent = 'Mendekripsi lampiran terenkripsi...';
+                    loadingBox.appendChild(lockIcon);
+                    loadingBox.appendChild(loadingText);
+                    attWrap.appendChild(loadingBox);
+                } else if (msg.is_image) {
+                    const imgLink = document.createElement('a');
+                    imgLink.href = msg.attachment_url;
+                    imgLink.target = '_blank';
+                    imgLink.rel = 'noopener noreferrer';
+                    imgLink.className = 'block overflow-hidden rounded-xl border group ' + (isMine
+                        ? 'border-white/20 bg-black/15'
+                        : 'border-slate-200 bg-slate-100');
+
+                    const imgEl = document.createElement('img');
+                    imgEl.src = msg.attachment_url;
+                    imgEl.alt = msg.attachment_name || 'Foto lampiran';
+                    imgEl.className = 'max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity';
+                    imgEl.addEventListener('load', () => scrollToBottom(false));
+                    imgLink.appendChild(imgEl);
+                    attWrap.appendChild(imgLink);
+
+                    const imgCap = document.createElement('div');
+                    imgCap.className = 'mt-1 flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'truncate';
+                    nameSpan.textContent = msg.attachment_name || 'Foto';
+                    const sizeSpan = document.createElement('span');
+                    sizeSpan.className = 'shrink-0';
+                    sizeSpan.textContent = msg.attachment_size_label || '';
+                    imgCap.appendChild(nameSpan);
+                    imgCap.appendChild(sizeSpan);
+                    attWrap.appendChild(imgCap);
+                } else {
+                    const fileLink = document.createElement('a');
+                    fileLink.href = msg.attachment_url;
+                    fileLink.target = '_blank';
+                    fileLink.rel = 'noopener noreferrer';
+                    fileLink.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors ' + (isMine
+                        ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+                        : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900');
+
+                    const iconWrap = document.createElement('span');
+                    iconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ' + (isMine
+                        ? 'bg-white/15 text-[#D9EF1A]'
+                        : 'bg-emerald-100 text-primary');
+                    const fileIcon = document.createElement('i');
+                    fileIcon.className = 'fa-solid fa-file-arrow-down text-sm';
+                    iconWrap.appendChild(fileIcon);
+
+                    const infoWrap = document.createElement('span');
+                    infoWrap.className = 'min-w-0 flex-1';
+                    const fileTitle = document.createElement('span');
+                    fileTitle.className = 'block text-xs font-bold truncate';
+                    fileTitle.textContent = msg.attachment_name || 'Lampiran';
+                    const fileMeta = document.createElement('span');
+                    fileMeta.className = 'block text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    fileMeta.textContent = (msg.attachment_size_label || '') + ' · Ketuk untuk unduh';
+                    infoWrap.appendChild(fileTitle);
+                    infoWrap.appendChild(fileMeta);
+
+                    const dlIcon = document.createElement('i');
+                    dlIcon.className = 'fa-solid fa-download text-xs shrink-0 ' + (isMine ? 'text-emerald-100' : 'text-primary');
+
+                    fileLink.appendChild(iconWrap);
+                    fileLink.appendChild(infoWrap);
+                    fileLink.appendChild(dlIcon);
+                    attWrap.appendChild(fileLink);
+                }
+
+                bubble.appendChild(attWrap);
+            }
+
+            if (msg.body && String(msg.body).trim() !== '') {
+                const bodyP = document.createElement('p');
+                bodyP.setAttribute('data-message-body', '');
+                bodyP.className = 'text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words' + (isE2ee ? ' italic opacity-80' : '');
+                bodyP.textContent = isE2ee ? '🔒 Mendekripsi pesan...' : msg.body;
+                bubble.appendChild(bodyP);
+            }
+
+            const meta = document.createElement('div');
+            meta.setAttribute('data-message-footer', '');
+            meta.className = 'mt-1.5 flex items-center justify-end gap-1.5 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+
+            if (msg.is_edited) {
+                const editedBadge = document.createElement('span');
+                editedBadge.setAttribute('data-edited-badge', '');
+                editedBadge.className = 'italic opacity-85';
+                editedBadge.textContent = 'Diedit ·';
+                meta.appendChild(editedBadge);
+            }
+
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = (msg.time_label || '') + ' WIB';
+            meta.appendChild(timeSpan);
+
+            if (isMine) {
+                const receipt = document.createElement('span');
+                receipt.setAttribute('data-read-receipt', String(msg.id));
+                receipt.title = msg.is_read ? 'Sudah dibaca' : 'Terkirim';
+                const checkIcon = document.createElement('i');
+                checkIcon.className = msg.is_read ? 'fa-solid fa-check-double text-[#D9EF1A]' : 'fa-solid fa-check';
+                receipt.appendChild(checkIcon);
+                meta.appendChild(receipt);
+            }
+
+            bubble.appendChild(meta);
+            row.appendChild(bubble);
+            box.appendChild(row);
+
+            if (Number(msg.id) > lastId) {
+                lastId = Number(msg.id);
+            }
+
+            if (isE2ee) {
+                decryptRowInPlace(row);
+            }
+        }
+
+        function syncMessageBodyAndEditedState(row, msg) {
+            if (!row || !msg) return;
+            const bubble = row.firstElementChild;
+            if (!bubble) return;
+
+            const isE2ee = Boolean(msg.is_e2ee);
+            const rawBody = String(msg.body || '');
+            const newBody = rawBody.trim();
+            const prevCipher = row.getAttribute('data-cipher-body') || '';
+
+            row.setAttribute('data-is-e2ee', isE2ee ? '1' : '0');
+            if (isE2ee) {
+                row.setAttribute('data-cipher-body', rawBody);
+            } else {
+                row.setAttribute('data-message-body', rawBody);
+                row.setAttribute('data-cipher-body', '');
+                row.removeAttribute('data-decrypted-cipher');
+            }
+
+            let bodyEl = bubble.querySelector('[data-message-body]');
+            const footerEl = bubble.querySelector('[data-message-footer]');
+
+            if (newBody !== '') {
+                if (!bodyEl) {
+                    bodyEl = document.createElement('p');
+                    bodyEl.setAttribute('data-message-body', '');
+                    bodyEl.className = 'text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words';
+                    if (footerEl) {
+                        bubble.insertBefore(bodyEl, footerEl);
+                    } else {
+                        bubble.appendChild(bodyEl);
+                    }
+                }
+                if (isE2ee) {
+                    if (prevCipher !== rawBody || row.getAttribute('data-decrypted-cipher') !== rawBody) {
+                        decryptRowInPlace(row);
+                    }
+                } else if (bodyEl.textContent !== msg.body) {
+                    bodyEl.textContent = msg.body;
+                    bodyEl.classList.remove('italic', 'opacity-80');
+                }
+            } else if (bodyEl) {
+                bodyEl.remove();
+            }
+
+            if (msg.is_edited && footerEl) {
+                let badge = footerEl.querySelector('[data-edited-badge]');
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.setAttribute('data-edited-badge', '');
+                    badge.className = 'italic opacity-85';
+                    badge.textContent = 'Diedit ·';
+                    footerEl.insertBefore(badge, footerEl.firstChild);
+                }
+            }
+        }
+
+        function ensureEmptyStateIfNoMessages() {
+            if (!box || box.querySelector('[data-message-id]')) return;
+            box.querySelectorAll('[data-date-separator]').forEach((el) => el.remove());
+            lastDateLabel = null;
+            if (!document.getElementById('chat-empty-state')) {
+                const empty = document.createElement('div');
+                empty.id = 'chat-empty-state';
+                empty.className = 'my-10 max-w-sm mx-auto text-center p-5 rounded-2xl bg-white/95 border border-slate-200 shadow-2xs space-y-2';
+
+                const iconBox = document.createElement('div');
+                iconBox.className = 'w-11 h-11 rounded-xl bg-emerald-50 text-primary flex items-center justify-center mx-auto';
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-handshake';
+                iconBox.appendChild(icon);
+
+                const title = document.createElement('p');
+                title.className = 'text-sm font-extrabold text-slate-900';
+                title.textContent = 'Ruang Chat Siap Dipakai';
+
+                const desc = document.createElement('p');
+                desc.className = 'text-xs text-slate-600 leading-relaxed';
+                desc.textContent = 'Belum ada pesan tersisa di percakapan ini. Tulis pesan baru di bawah.';
+
+                empty.appendChild(iconBox);
+                empty.appendChild(title);
+                empty.appendChild(desc);
+                box.appendChild(empty);
+            }
+        }
+
+        function cleanupOrphanedSeparators() {
+            if (!box) return;
+            const children = Array.from(box.children);
+            children.forEach((child, idx) => {
+                if (!child.hasAttribute('data-date-separator')) return;
+                let hasMessageAfter = false;
+                for (let j = idx + 1; j < children.length; j++) {
+                    if (children[j].hasAttribute('data-date-separator')) break;
+                    if (children[j].hasAttribute('data-message-id')) {
+                        hasMessageAfter = true;
+                        break;
+                    }
+                }
+                if (!hasMessageAfter) {
+                    child.remove();
+                }
+            });
+            const remainingSeps = box.querySelectorAll('[data-date-separator]');
+            lastDateLabel = remainingSeps.length > 0
+                ? remainingSeps[remainingSeps.length - 1].getAttribute('data-date-separator')
+                : null;
+        }
+
+        function removeMessageRow(row) {
+            if (!row) return;
+            row.remove();
+            cleanupOrphanedSeparators();
+            ensureEmptyStateIfNoMessages();
+        }
+
+        function updateReadReceipts(readIds) {
+            if (!Array.isArray(readIds)) return;
+            readIds.forEach(function(id) {
+                const el = document.querySelector('[data-read-receipt="' + id + '"]');
+                if (!el) return;
+                el.title = 'Sudah dibaca';
+                const icon = el.querySelector('i');
+                if (icon) {
+                    icon.className = 'fa-solid fa-check-double text-[#D9EF1A]';
+                }
+            });
+        }
+
+        function updateInboxMeta(inboxMeta) {
+            if (!Array.isArray(inboxMeta)) return;
+            inboxMeta.forEach(function(meta) {
+                const item = document.querySelector('[data-conversation-item="' + meta.id + '"]');
+                if (!item) return;
+                const previewEl = item.querySelector('[data-conv-preview]');
+                const timeEl = item.querySelector('[data-conv-time]');
+                const unreadEl = item.querySelector('[data-conv-unread]');
+                if (meta.counterpart_public_key) {
+                    item.setAttribute('data-conv-peer-key', meta.counterpart_public_key);
+                }
+                item.setAttribute('data-conv-last-e2ee', meta.last_is_e2ee ? '1' : '0');
+                item.setAttribute('data-conv-last-cipher', meta.last_body_cipher || '');
+                item.setAttribute('data-conv-last-has-attachment', meta.last_has_attachment ? '1' : '0');
+                if (previewEl) {
+                    if (meta.last_is_e2ee && myPrivateKey && meta.counterpart_public_key) {
+                        decryptInboxPreview(meta.id, meta.counterpart_public_key, meta.last_body_cipher, Boolean(meta.last_has_attachment), previewEl);
+                    } else {
+                        previewEl.textContent = meta.last_preview;
+                    }
+                }
+                if (timeEl) timeEl.textContent = meta.last_time;
+                if (unreadEl) {
+                    if (meta.unread_count > 0 && Number(meta.id) !== conversationId) {
+                        unreadEl.textContent = String(meta.unread_count);
+                        unreadEl.classList.remove('hidden');
+                        unreadEl.classList.add('inline-flex');
+                    } else {
+                        unreadEl.classList.add('hidden');
+                        unreadEl.classList.remove('inline-flex');
+                    }
+                }
+            });
+        }
+
+        function reconcileEditedMessages(editedMessages) {
+            if (!Array.isArray(editedMessages) || !box) return;
+            editedMessages.forEach(function(msg) {
+                const row = box.querySelector('[data-message-id="' + msg.id + '"]');
+                if (row) {
+                    syncMessageBodyAndEditedState(row, msg);
+                }
+            });
+        }
+
+        function reconcileDeletedMessages(existingIds) {
+            if (!Array.isArray(existingIds) || !box) return;
+            const activeSet = new Set(existingIds.map(Number));
+            const rows = Array.from(box.querySelectorAll('[data-message-id]'));
+            let removedAny = false;
+            rows.forEach(function(row) {
+                const msgId = Number(row.getAttribute('data-message-id'));
+                if (msgId > 0 && msgId <= lastId && !activeSet.has(msgId)) {
+                    row.remove();
+                    removedAny = true;
+                }
+            });
+            if (removedAny) {
+                cleanupOrphanedSeparators();
+                ensureEmptyStateIfNoMessages();
+            }
+        }
+
+        async function pollMessages() {
+            if (isPolling || document.hidden) return;
+            isPolling = true;
+            try {
+                const res = await fetch(pollUrl + '?after_id=' + encodeURIComponent(lastId), {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.ok) {
+                    if (data.counterpart_public_key && (data.counterpart_public_key !== counterpartPublicKey || (!sharedKey && myPrivateKey))) {
+                        await refreshConversationKey(data.counterpart_public_key);
+                    }
+                    if (Array.isArray(data.messages) && data.messages.length > 0) {
+                        data.messages.forEach(appendMessageBubble);
+                        scrollToBottom(false);
+                    }
+                    reconcileEditedMessages(data.edited_messages);
+                    reconcileDeletedMessages(data.existing_message_ids);
+                    updateReadReceipts(data.read_message_ids);
+                    updateInboxMeta(data.inbox_meta);
+                    if (typeof window.updateSipkaretChatBadges === 'function' && typeof data.total_unread === 'number') {
+                        window.updateSipkaretChatBadges(data.total_unread);
+                    }
+                    if (statusEl) {
+                        statusEl.textContent = 'Terhubung';
+                    }
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.textContent = 'Menyambung ulang...';
+                }
+            } finally {
+                isPolling = false;
+            }
+        }
+
+        // Kelola Ubah & Hapus Pesan via Modal & Delegasi Klik
+        const editModal = document.getElementById('chat-edit-modal');
+        const editForm = document.getElementById('chat-edit-form');
+        const editTextarea = document.getElementById('chat-edit-textarea');
+        const editHint = document.getElementById('chat-edit-hint');
+        const editError = document.getElementById('chat-edit-error');
+        const editSaveBtn = document.getElementById('chat-edit-save-btn');
+        const editCloseBtn = document.getElementById('chat-edit-close-btn');
+        const editCancelBtn = document.getElementById('chat-edit-cancel-btn');
+
+        const deleteModal = document.getElementById('chat-delete-modal');
+        const deletePreview = document.getElementById('chat-delete-preview');
+        const deleteError = document.getElementById('chat-delete-error');
+        const deleteConfirmBtn = document.getElementById('chat-delete-confirm-btn');
+        const deleteCancelBtn = document.getElementById('chat-delete-cancel-btn');
+
+        let activeEditRow = null;
+        let activeDeleteRow = null;
+
+        function closeEditModal() {
+            if (editModal) editModal.classList.add('hidden');
+            activeEditRow = null;
+            if (editError) {
+                editError.textContent = '';
+                editError.classList.add('hidden');
+            }
+        }
+
+        function closeDeleteModal() {
+            if (deleteModal) deleteModal.classList.add('hidden');
+            activeDeleteRow = null;
+            if (deleteError) {
+                deleteError.textContent = '';
+                deleteError.classList.add('hidden');
+            }
+        }
+
+        function closeAllMessageMenus(exceptMenu) {
+            if (!box) return;
+            box.querySelectorAll('[data-msg-menu]').forEach(function(menu) {
+                if (menu === exceptMenu) return;
+                menu.classList.add('hidden');
+                const btn = menu.parentElement?.querySelector('[data-action="toggle-msg-menu"]');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        function toggleMessageMenu(bubble) {
+            if (!bubble) return;
+            const menu = bubble.querySelector('[data-msg-menu]');
+            const btn = bubble.querySelector('[data-action="toggle-msg-menu"]');
+            if (!menu) return;
+
+            const willOpen = menu.classList.contains('hidden');
+            closeAllMessageMenus(willOpen ? menu : null);
+
+            if (willOpen) {
+                const boxRect = box.getBoundingClientRect();
+                const bubbleRect = bubble.getBoundingClientRect();
+                const openUpward = (boxRect.bottom - bubbleRect.bottom) < 120;
+                menu.classList.toggle('top-full', !openUpward);
+                menu.classList.toggle('mt-1.5', !openUpward);
+                menu.classList.toggle('bottom-full', openUpward);
+                menu.classList.toggle('mb-1.5', openUpward);
+                menu.classList.remove('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            } else {
+                menu.classList.add('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+
+        if (box) {
+            box.addEventListener('click', function(e) {
+                const editBtn = e.target.closest('[data-action="edit-message"]');
+                if (editBtn) {
+                    closeAllMessageMenus(null);
+                    const row = editBtn.closest('[data-message-id]');
+                    if (!row || !editModal || !editTextarea) return;
+                    const rowIsE2ee = row.getAttribute('data-is-e2ee') === '1';
+                    const rowHasCipher = Boolean(row.getAttribute('data-cipher-body'));
+                    if (rowIsE2ee && rowHasCipher && !row.getAttribute('data-decrypted-cipher')) {
+                        if (e2eeNeedsUnlock && cachedBackupPayload && e2eeUnlockModal) {
+                            e2eeUnlockModal.classList.remove('hidden');
+                        } else if (errEl) {
+                            errEl.textContent = 'Pesan terenkripsi E2EE belum dapat didekripsi dengan kunci perangkat ini sehingga tidak dapat diubah.';
+                            errEl.classList.remove('hidden');
+                        }
+                        return;
+                    }
+                    activeEditRow = row;
+                    editTextarea.value = row.getAttribute('data-message-body') || '';
+                    const hasAttachment = row.getAttribute('data-has-attachment') === '1';
+                    if (editHint) {
+                        editHint.textContent = hasAttachment
+                            ? 'Maksimal 1.000 karakter. Boleh dikosongkan karena pesan memiliki lampiran.'
+                            : 'Maksimal 1.000 karakter. Isi pesan teks wajib diisi.';
+                    }
+                    if (editError) editError.classList.add('hidden');
+                    editModal.classList.remove('hidden');
+                    setTimeout(() => {
+                        editTextarea.focus();
+                        editTextarea.setSelectionRange(editTextarea.value.length, editTextarea.value.length);
+                    }, 30);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest('[data-action="delete-message"]');
+                if (deleteBtn) {
+                    closeAllMessageMenus(null);
+                    const row = deleteBtn.closest('[data-message-id]');
+                    if (!row || !deleteModal) return;
+                    activeDeleteRow = row;
+                    const msgText = (row.getAttribute('data-message-body') || '').trim();
+                    const hasAttachment = row.getAttribute('data-has-attachment') === '1';
+                    const rowIsE2ee = row.getAttribute('data-is-e2ee') === '1';
+                    if (deletePreview) {
+                        if (msgText !== '') {
+                            deletePreview.textContent = msgText;
+                        } else if (rowIsE2ee && row.getAttribute('data-cipher-body')) {
+                            deletePreview.textContent = '[Pesan terenkripsi E2EE]';
+                        } else if (hasAttachment) {
+                            deletePreview.textContent = '[Lampiran foto / file]';
+                        } else {
+                            deletePreview.textContent = '[Pesan tawaran]';
+                        }
+                    }
+                    if (deleteError) deleteError.classList.add('hidden');
+                    deleteModal.classList.remove('hidden');
+                    return;
+                }
+
+                const toggleBtn = e.target.closest('[data-action="toggle-msg-menu"]');
+                if (toggleBtn) {
+                    e.stopPropagation();
+                    toggleMessageMenu(toggleBtn.closest('[data-chat-bubble="mine"]'));
+                    return;
+                }
+
+                // Klik langsung gelembung pesan sendiri (seperti WhatsApp), abaikan klik tautan lampiran atau seleksi teks
+                if (e.target.closest('a, [data-msg-menu]')) return;
+                const selection = window.getSelection ? window.getSelection().toString() : '';
+                if (selection && selection.length > 0) return;
+
+                const myBubble = e.target.closest('[data-chat-bubble="mine"]');
+                if (myBubble) {
+                    toggleMessageMenu(myBubble);
+                } else {
+                    closeAllMessageMenus(null);
+                }
+            });
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('[data-chat-bubble="mine"]')) {
+                closeAllMessageMenus(null);
+            }
+        });
+
+        if (editCloseBtn) editCloseBtn.addEventListener('click', closeEditModal);
+        if (editCancelBtn) editCancelBtn.addEventListener('click', closeEditModal);
+        if (deleteCancelBtn) deleteCancelBtn.addEventListener('click', closeDeleteModal);
+        if (editModal) {
+            editModal.addEventListener('click', (e) => {
+                if (e.target === editModal) closeEditModal();
+            });
+        }
+        if (deleteModal) {
+            deleteModal.addEventListener('click', (e) => {
+                if (e.target === deleteModal) closeDeleteModal();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAllMessageMenus(null);
+                if (editModal && !editModal.classList.contains('hidden')) closeEditModal();
+                if (deleteModal && !deleteModal.classList.contains('hidden')) closeDeleteModal();
+                if (e2eeModal && !e2eeModal.classList.contains('hidden')) e2eeModal.classList.add('hidden');
+                if (e2eeUnlockModal && !e2eeUnlockModal.classList.contains('hidden')) e2eeUnlockModal.classList.add('hidden');
+            }
+        });
+
+        if (editForm && editTextarea) {
+            editForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                if (!activeEditRow) return;
+                const editUrl = activeEditRow.getAttribute('data-edit-url');
+                if (!editUrl) return;
+
+                const newBody = editTextarea.value.trim();
+                const hasAttachment = activeEditRow.getAttribute('data-has-attachment') === '1';
+                if (!newBody && !hasAttachment) {
+                    if (editError) {
+                        editError.textContent = 'Isi pesan tidak boleh kosong.';
+                        editError.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (editSaveBtn) editSaveBtn.disabled = true;
+                if (editError) editError.classList.add('hidden');
+
+                try {
+                    const rowIsE2ee = activeEditRow.getAttribute('data-is-e2ee') === '1';
+                    const useE2ee = Boolean(sharedKey && window.SipkaretE2EE);
+                    if (rowIsE2ee && !useE2ee) {
+                        throw new Error('Kunci E2EE belum aktif di perangkat ini. Buka kunci E2EE terlebih dahulu.');
+                    }
+
+                    let payloadBody = newBody;
+                    if (newBody !== '' && useE2ee) {
+                        payloadBody = await window.SipkaretE2EE.encryptText(sharedKey, newBody);
+                    }
+
+                    const csrfToken = getCsrfToken();
+                    const res = await fetch(editUrl, {
+                        method: 'PATCH',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            body: payloadBody,
+                            is_e2ee: useE2ee
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        throw new Error(data.message || 'Gagal mengubah pesan.');
+                    }
+                    syncMessageBodyAndEditedState(activeEditRow, data.message);
+                    closeEditModal();
+                    pollMessages();
+                } catch (err) {
+                    if (editError) {
+                        editError.textContent = err.message || 'Gagal mengubah pesan.';
+                        editError.classList.remove('hidden');
+                    }
+                } finally {
+                    if (editSaveBtn) editSaveBtn.disabled = false;
+                }
+            });
+        }
+
+        if (deleteConfirmBtn) {
+            deleteConfirmBtn.addEventListener('click', async function() {
+                if (!activeDeleteRow) return;
+                const deleteUrl = activeDeleteRow.getAttribute('data-delete-url');
+                if (!deleteUrl) return;
+
+                deleteConfirmBtn.disabled = true;
+                if (deleteError) deleteError.classList.add('hidden');
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const res = await fetch(deleteUrl, {
+                        method: 'DELETE',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        }
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        throw new Error(data.message || 'Gagal menghapus pesan.');
+                    }
+                    removeMessageRow(activeDeleteRow);
+                    closeDeleteModal();
+                    pollMessages();
+                } catch (err) {
+                    if (deleteError) {
+                        deleteError.textContent = err.message || 'Gagal menghapus pesan.';
+                        deleteError.classList.remove('hidden');
+                    }
+                } finally {
+                    deleteConfirmBtn.disabled = false;
+                }
+            });
+        }
+
+        const fileInput = document.getElementById('chat-attachment-input');
+        const previewBox = document.getElementById('chat-attachment-preview');
+        const previewThumb = document.getElementById('chat-attachment-thumb');
+        const previewIcon = document.getElementById('chat-attachment-icon');
+        const previewName = document.getElementById('chat-attachment-name');
+        const previewSize = document.getElementById('chat-attachment-size');
+        const previewClear = document.getElementById('chat-attachment-clear');
+
+        function formatFileSizeLabel(bytes) {
+            if (bytes >= 1048576) {
+                return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
+            }
+            return Math.max(1, Math.ceil(bytes / 1024)) + ' KB';
+        }
+
+        function clearAttachmentSelection() {
+            if (fileInput) fileInput.value = '';
+            if (previewBox) previewBox.classList.add('hidden');
+            if (previewThumb) {
+                previewThumb.src = '';
+                previewThumb.classList.add('hidden');
+            }
+            if (previewIcon) previewIcon.classList.remove('hidden');
+        }
+
+        function showAttachmentSelection(file) {
+            if (!file || !previewBox) return;
+            if (file.size > 5 * 1024 * 1024) {
+                clearAttachmentSelection();
+                if (errEl) {
+                    errEl.textContent = 'Ukuran foto atau file maksimal 5 MB.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+            if (errEl) errEl.classList.add('hidden');
+            if (previewName) previewName.textContent = file.name || 'Lampiran';
+            if (previewSize) previewSize.textContent = formatFileSizeLabel(file.size || 0);
+            previewBox.classList.remove('hidden');
+
+            if (file.type && file.type.startsWith('image/') && previewThumb) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    previewThumb.src = ev.target?.result || '';
+                    previewThumb.classList.remove('hidden');
+                    if (previewIcon) previewIcon.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                if (previewThumb) previewThumb.classList.add('hidden');
+                if (previewIcon) previewIcon.classList.remove('hidden');
+            }
+        }
+
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                const file = fileInput.files && fileInput.files[0];
+                if (file) {
+                    showAttachmentSelection(file);
+                } else {
+                    clearAttachmentSelection();
+                }
+            });
+        }
+        if (previewClear) {
+            previewClear.addEventListener('click', clearAttachmentSelection);
+        }
+
+        if (form && textarea) {
+            textarea.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    form.requestSubmit();
+                }
+            });
+
+            textarea.addEventListener('paste', function(e) {
+                const items = e.clipboardData?.items;
+                if (!items || !fileInput) return;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].kind === 'file') {
+                        const pastedFile = items[i].getAsFile();
+                        if (pastedFile) {
+                            const dt = new DataTransfer();
+                            dt.items.add(pastedFile);
+                            fileInput.files = dt.files;
+                            showAttachmentSelection(pastedFile);
+                            break;
+                        }
+                    }
+                }
+            });
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                if (isSending) return;
+
+                const bodyVal = textarea.value.trim();
+                const hasFile = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+                if (!bodyVal && !hasFile) {
+                    if (errEl) {
+                        errEl.textContent = 'Tulis pesan atau pilih foto/file terlebih dahulu.';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                isSending = true;
+                if (sendBtn) sendBtn.disabled = true;
+                if (errEl) {
+                    errEl.textContent = '';
+                    errEl.classList.add('hidden');
+                }
+
+                try {
+                    const csrfToken = getCsrfToken();
+                    const formData = new FormData(form);
+                    const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
+
+                    if (canEncrypt) {
+                        formData.set('is_e2ee', '1');
+                        if (bodyVal) {
+                            const cipherBody = await window.SipkaretE2EE.encryptText(sharedKey, bodyVal);
+                            formData.set('body', cipherBody);
+                        }
+                        if (hasFile) {
+                            const selectedFile = fileInput.files[0];
+                            if (selectedFile.size > 5 * 1024 * 1024) {
+                                throw new Error('Ukuran foto atau file maksimal 5 MB.');
+                            }
+                            const enc = await window.SipkaretE2EE.encryptFile(sharedKey, selectedFile);
+                            formData.set('attachment_meta_encrypted', enc.encryptedMeta);
+                            formData.set('attachment', enc.blob, 'lampiran-terenkripsi.enc');
+                        }
+                    } else {
+                        formData.set('is_e2ee', '0');
+                    }
+
+                    const res = await fetch(sendUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        const firstErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
+                        throw new Error(firstErr || data.message || 'Pesan belum berhasil dikirim. Coba lagi.');
+                    }
+
+                    appendMessageBubble(data.message);
+                    scrollToBottom(true);
+
+                    textarea.value = '';
+                    clearAttachmentSelection();
+                    const offerKg = document.getElementById('offer_kg');
+                    if (offerKg) {
+                        offerKg.value = '';
+                        offerKg.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    textarea.focus();
+
+                    // Segarkan ringkasan inbox segera
+                    pollMessages();
+                } catch (err) {
+                    if (errEl) {
+                        errEl.textContent = err.message || 'Gagal mengirim pesan.';
+                        errEl.classList.remove('hidden');
+                    }
+                } finally {
+                    isSending = false;
+                    if (sendBtn) sendBtn.disabled = false;
+                }
+            });
+        }
+
+        // Kontrol Modal Info E2EE, Cadangan PIN Pemulihan, dan Buka Kunci Perangkat Baru
+        if (e2eeBadge) {
+            e2eeBadge.addEventListener('click', function() {
+                if (e2eeNeedsUnlock && cachedBackupPayload && e2eeUnlockModal) {
+                    e2eeUnlockModal.classList.remove('hidden');
+                    if (e2eeUnlockPin) setTimeout(() => e2eeUnlockPin.focus(), 30);
+                } else if (e2eeModal) {
+                    e2eeModal.classList.remove('hidden');
+                }
+            });
+        }
+
+        if (e2eeModalCloseBtn && e2eeModal) {
+            e2eeModalCloseBtn.addEventListener('click', () => e2eeModal.classList.add('hidden'));
+        }
+        if (e2eeModal) {
+            e2eeModal.addEventListener('click', (e) => {
+                if (e.target === e2eeModal) e2eeModal.classList.add('hidden');
+            });
+        }
+        if (e2eeUnlockCancelBtn && e2eeUnlockModal) {
+            e2eeUnlockCancelBtn.addEventListener('click', () => e2eeUnlockModal.classList.add('hidden'));
+        }
+        if (e2eeUnlockModal) {
+            e2eeUnlockModal.addEventListener('click', (e) => {
+                if (e.target === e2eeUnlockModal) e2eeUnlockModal.classList.add('hidden');
+            });
+        }
+
+        if (e2eeBackupForm && e2eeBackupPin) {
+            e2eeBackupForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const pin = e2eeBackupPin.value.trim();
+                if (pin.length < 6) {
+                    if (e2eeBackupMsg) {
+                        e2eeBackupMsg.textContent = 'PIN pemulihan minimal 6 karakter.';
+                        e2eeBackupMsg.className = 'text-xs font-semibold text-rose-600';
+                        e2eeBackupMsg.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (!myPrivateJwk || !myPublicJwk || !window.SipkaretE2EE) {
+                    if (e2eeBackupMsg) {
+                        e2eeBackupMsg.textContent = 'Kunci E2EE perangkat belum siap. Muat ulang halaman lalu coba lagi.';
+                        e2eeBackupMsg.className = 'text-xs font-semibold text-rose-600';
+                        e2eeBackupMsg.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (e2eeBackupBtn) e2eeBackupBtn.disabled = true;
+                if (e2eeBackupMsg) e2eeBackupMsg.classList.add('hidden');
+
+                try {
+                    const wrapped = await window.SipkaretE2EE.encryptPrivateKeyWithPin(myPrivateJwk, pin);
+                    await uploadPublicKeyToServer(myPublicJwk, wrapped, false);
+                    e2eeBackupPin.value = '';
+                    if (e2eeBackupMsg) {
+                        e2eeBackupMsg.textContent = 'Cadangan PIN E2EE tersimpan aman (terenkripsi sebelum dikirim ke server).';
+                        e2eeBackupMsg.className = 'text-xs font-semibold text-emerald-700';
+                        e2eeBackupMsg.classList.remove('hidden');
+                    }
+                    if (sharedKey && counterpartPublicKey) {
+                        const code = await window.SipkaretE2EE.computeSafetyCode(myPublicJwk, counterpartPublicKey);
+                        setE2eeUiState('active', code);
+                    }
+                } catch (err) {
+                    if (e2eeBackupMsg) {
+                        e2eeBackupMsg.textContent = err.message || 'Gagal menyimpan cadangan PIN E2EE.';
+                        e2eeBackupMsg.className = 'text-xs font-semibold text-rose-600';
+                        e2eeBackupMsg.classList.remove('hidden');
+                    }
+                } finally {
+                    if (e2eeBackupBtn) e2eeBackupBtn.disabled = false;
+                }
+            });
+        }
+
+        if (e2eeUnlockForm && e2eeUnlockPin) {
+            e2eeUnlockForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const pin = e2eeUnlockPin.value.trim();
+                const submitBtn = document.getElementById('chat-e2ee-unlock-submit-btn');
+                if (!cachedBackupPayload || !window.SipkaretE2EE) return;
+                if (pin.length < 6) {
+                    if (e2eeUnlockError) {
+                        e2eeUnlockError.textContent = 'Masukkan PIN Pemulihan minimal 6 karakter.';
+                        e2eeUnlockError.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (submitBtn) submitBtn.disabled = true;
+                if (e2eeUnlockError) e2eeUnlockError.classList.add('hidden');
+
+                try {
+                    const restoredPrivateJwk = await window.SipkaretE2EE.decryptPrivateKeyWithPin(
+                        cachedBackupPayload.encrypted_private_key,
+                        cachedBackupPayload.key_salt,
+                        cachedBackupPayload.key_iv,
+                        pin
+                    );
+                    const restoredPublicJwk = cachedBackupPayload.public_key
+                        ? JSON.parse(cachedBackupPayload.public_key)
+                        : {
+                            kty: restoredPrivateJwk.kty,
+                            crv: restoredPrivateJwk.crv,
+                            x: restoredPrivateJwk.x,
+                            y: restoredPrivateJwk.y,
+                            ext: true,
+                        };
+                    await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, restoredPublicJwk, restoredPrivateJwk);
+                    myPrivateJwk = restoredPrivateJwk;
+                    myPublicJwk = restoredPublicJwk;
+                    myPrivateKey = await window.SipkaretE2EE.importPrivateKey(restoredPrivateJwk);
+                    e2eeNeedsUnlock = false;
+                    e2eeUnlockPin.value = '';
+                    if (e2eeUnlockModal) e2eeUnlockModal.classList.add('hidden');
+                    inboxKeyCache.clear();
+                    await refreshConversationKey(counterpartPublicKey);
+                    await decryptAllInboxPreviews();
+                } catch (err) {
+                    if (e2eeUnlockError) {
+                        e2eeUnlockError.textContent = 'PIN Pemulihan salah. Periksa kembali PIN Anda.';
+                        e2eeUnlockError.classList.remove('hidden');
+                    }
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
+        if (e2eeResetKeyBtn) {
+            e2eeResetKeyBtn.addEventListener('click', async function() {
+                if (!window.SipkaretE2EE) return;
+                const ok = window.confirm('Buat kunci E2EE baru? Pesan E2EE lama yang dienkripsi dengan kunci sebelumnya tidak akan bisa didekripsi lagi.');
+                if (!ok) return;
+                e2eeResetKeyBtn.disabled = true;
+                try {
+                    const fresh = await window.SipkaretE2EE.generateKeyPair();
+                    await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
+                    await uploadPublicKeyToServer(fresh.publicJwk, null, true);
+                    myPrivateJwk = fresh.privateJwk;
+                    myPublicJwk = fresh.publicJwk;
+                    myPrivateKey = fresh.privateKey;
+                    e2eeNeedsUnlock = false;
+                    cachedBackupPayload = null;
+                    if (e2eeUnlockModal) e2eeUnlockModal.classList.add('hidden');
+                    inboxKeyCache.clear();
+                    await refreshConversationKey(counterpartPublicKey);
+                    await decryptAllInboxPreviews();
+                } catch (err) {
+                    if (e2eeUnlockError) {
+                        e2eeUnlockError.textContent = err.message || 'Gagal membuat kunci E2EE baru.';
+                        e2eeUnlockError.classList.remove('hidden');
+                    }
+                } finally {
+                    e2eeResetKeyBtn.disabled = false;
+                }
+            });
+        }
+
+        scrollToBottom(true);
+        bootstrapE2EE();
+        setInterval(pollMessages, 2500);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                pollMessages();
+            }
+        });
+    })();
+</script>
+@else
+<script src="{{ asset('js/sipkaret-e2ee.js') }}?v=1"></script>
+<script>
+    (async function initIdleE2eeKey() {
+        if (!window.SipkaretE2EE || !window.SipkaretE2EE.isSupported()) return;
+        const currentUserId = {{ (int) $user->id_user }};
+        const serverUserPublicKey = @json($user->e2ee_public_key);
+        const serverHasBackup = {{ $user->hasE2eeBackup() ? 'true' : 'false' }};
+        const saveKeyUrl = @json(route('chat.e2ee.key'));
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        try {
+            const localRecord = await window.SipkaretE2EE.getStoredKeyRecord(currentUserId);
+            const serverFp = serverUserPublicKey ? window.SipkaretE2EE.publicKeyFingerprintInput(serverUserPublicKey) : null;
+            const localFp = localRecord?.publicJwk ? window.SipkaretE2EE.publicKeyFingerprintInput(localRecord.publicJwk) : null;
+
+            let pubJwkToPublish = null;
+            if (localRecord && localRecord.privateJwk && localRecord.publicJwk && (!serverFp || serverFp === localFp)) {
+                if (!serverFp) pubJwkToPublish = localRecord.publicJwk;
+            } else if (!serverHasBackup) {
+                const fresh = await window.SipkaretE2EE.generateKeyPair();
+                await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
+                pubJwkToPublish = fresh.publicJwk;
+            }
+
+            if (pubJwkToPublish) {
+                await fetch(saveKeyUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ public_key: JSON.stringify(pubJwkToPublish) })
+                });
+            }
+        } catch (err) {
+            // Biarkan fallback server berjalan senyap
+        }
+    })();
+</script>
+@endif
+@endsection

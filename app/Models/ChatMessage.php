@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Crypt;
+
+class ChatMessage extends Model
+{
+    public const E2EE_PREFIX = 'e2ee:v1:';
+
+    public const SERVER_ENC_PREFIX = 'srv:v1:';
+
+    protected $table = 'chat_messages';
+
+    protected $primaryKey = 'id_message';
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'id_conversation',
+        'sender_id',
+        'body',
+        'is_e2ee',
+        'offer_kg',
+        'offer_price',
+        'attachment_path',
+        'attachment_name',
+        'attachment_mime',
+        'attachment_size',
+        'attachment_meta_encrypted',
+        'read_at',
+        'edited_at',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_e2ee' => 'boolean',
+            'offer_kg' => 'float',
+            'offer_price' => 'float',
+            'attachment_size' => 'integer',
+            'read_at' => 'datetime',
+            'edited_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Enkripsi transparan at-rest untuk pesan fallback (srv:v1:),
+     * sementara ciphertext E2EE dari browser (e2ee:v1:) diteruskan utuh (zero-knowledge).
+     */
+    protected function body(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value): string {
+                if ($value === null || $value === '') {
+                    return '';
+                }
+
+                if (str_starts_with($value, self::E2EE_PREFIX)) {
+                    return $value;
+                }
+
+                if (str_starts_with($value, self::SERVER_ENC_PREFIX)) {
+                    try {
+                        return Crypt::decryptString(substr($value, strlen(self::SERVER_ENC_PREFIX)));
+                    } catch (\Throwable) {
+                        return '[Pesan terenkripsi tidak dapat didekripsi]';
+                    }
+                }
+
+                return $value;
+            },
+            set: function (?string $value): string {
+                if ($value === null || $value === '') {
+                    return '';
+                }
+
+                if (str_starts_with($value, self::E2EE_PREFIX) || str_starts_with($value, self::SERVER_ENC_PREFIX)) {
+                    return $value;
+                }
+
+                return self::SERVER_ENC_PREFIX.Crypt::encryptString($value);
+            },
+        );
+    }
+
+    /**
+     * Relasi ke percakapan induk.
+     */
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(ChatConversation::class, 'id_conversation', 'id_conversation');
+    }
+
+    /**
+     * Relasi ke pengirim pesan.
+     */
+    public function sender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sender_id', 'id_user');
+    }
+
+    /**
+     * Cek apakah pesan memiliki lampiran foto atau file.
+     */
+    public function hasAttachment(): bool
+    {
+        return ! empty($this->attachment_path);
+    }
+
+    /**
+     * Cek apakah lampiran berupa gambar yang aman ditampilkan langsung (bukan SVG).
+     */
+    public function isImageAttachment(): bool
+    {
+        $mime = strtolower((string) ($this->attachment_mime ?? ''));
+
+        return in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true);
+    }
+
+    /**
+     * Ringkasan singkat pesan untuk daftar kotak masuk chat (tidak pernah membocorkan ciphertext mentah).
+     */
+    public function previewText(int $limit = 56): string
+    {
+        if ($this->is_e2ee || str_starts_with((string) ($this->body ?? ''), self::E2EE_PREFIX)) {
+            if ($this->hasAttachment()) {
+                return 'Lampiran terenkripsi';
+            }
+
+            return 'Pesan terenkripsi E2EE';
+        }
+
+        $body = trim((string) ($this->body ?? ''));
+        if ($body !== '') {
+            return mb_strimwidth($body, 0, $limit, '...');
+        }
+
+        if ($this->hasAttachment()) {
+            $prefix = $this->isImageAttachment() ? 'Foto: ' : 'File: ';
+
+            return mb_strimwidth($prefix.(string) ($this->attachment_name ?: 'Lampiran'), 0, $limit, '...');
+        }
+
+        return 'Pesan baru';
+    }
+
+    /**
+     * Format pesan untuk respons JSON polling chat.
+     *
+     * @return array{
+     *     id: int,
+     *     sender_id: int,
+     *     sender_name: string,
+     *     body: string,
+     *     is_e2ee: bool,
+     *     offer_kg: float|null,
+     *     offer_price: float|null,
+     *     offer_total: float|null,
+     *     has_attachment: bool,
+     *     is_image: bool,
+     *     attachment_name: string|null,
+     *     attachment_size_label: string|null,
+     *     attachment_meta_encrypted: string|null,
+     *     attachment_url: string|null,
+     *     time_label: string,
+     *     date_label: string,
+     *     is_read: bool,
+     *     read_at_iso: string|null,
+     *     is_edited: bool,
+     *     edit_url: string,
+     *     delete_url: string
+     * }
+     */
+    public function toChatPayload(): array
+    {
+        $createdWib = $this->created_at?->timezone('Asia/Jakarta');
+        $offerTotal = ($this->offer_kg !== null && $this->offer_price !== null)
+            ? round($this->offer_kg * $this->offer_price, 2)
+            : null;
+        $hasAttachment = $this->hasAttachment();
+        $isE2ee = (bool) $this->is_e2ee || str_starts_with((string) ($this->body ?? ''), self::E2EE_PREFIX);
+
+        return [
+            'id' => (int) $this->id_message,
+            'sender_id' => (int) $this->sender_id,
+            'sender_name' => (string) ($this->sender?->displayName() ?? 'Pengguna'),
+            'body' => (string) ($this->body ?? ''),
+            'is_e2ee' => $isE2ee,
+            'offer_kg' => $this->offer_kg,
+            'offer_price' => $this->offer_price,
+            'offer_total' => $offerTotal,
+            'has_attachment' => $hasAttachment,
+            'is_image' => $hasAttachment && ! $isE2ee && $this->isImageAttachment(),
+            'attachment_name' => $hasAttachment ? (string) ($this->attachment_name ?: 'Lampiran') : null,
+            'attachment_size_label' => $hasAttachment ? $this->formatAttachmentSize((int) ($this->attachment_size ?? 0)) : null,
+            'attachment_meta_encrypted' => $hasAttachment && $isE2ee ? $this->attachment_meta_encrypted : null,
+            'attachment_url' => $hasAttachment ? route('chat.attachment', [
+                'conversation' => $this->id_conversation,
+                'message' => $this->id_message,
+            ]) : null,
+            'time_label' => $createdWib ? $createdWib->format('H:i') : now('Asia/Jakarta')->format('H:i'),
+            'date_label' => $createdWib ? $createdWib->locale('id')->isoFormat('D MMM Y') : now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y'),
+            'is_read' => $this->read_at !== null,
+            'read_at_iso' => $this->read_at?->toIso8601String(),
+            'is_edited' => $this->edited_at !== null,
+            'edit_url' => route('chat.message.update', [
+                'conversation' => $this->id_conversation,
+                'message' => $this->id_message,
+            ]),
+            'delete_url' => route('chat.message.destroy', [
+                'conversation' => $this->id_conversation,
+                'message' => $this->id_message,
+            ]),
+        ];
+    }
+
+    private function formatAttachmentSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        return max(1, (int) ceil($bytes / 1024)).' KB';
+    }
+}
