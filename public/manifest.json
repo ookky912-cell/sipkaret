@@ -1,0 +1,26 @@
+{
+  "name": "SIPKaret - Sistem Informasi Petani Karet",
+  "short_name": "SIPKaret",
+  "description": "Aplikasi pencatatan hasil sadapan, cuaca kebun, harga getah, dan chat langsung petani serta pembeli karet.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFA",
+  "theme_color": "#144842",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/images/sipkaret-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

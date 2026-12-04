@@ -145,6 +145,10 @@ class AdminController extends Controller
             }
         }
 
+        if (! empty($user->avatar_path) && Storage::disk('local')->exists((string) $user->avatar_path)) {
+            Storage::disk('local')->delete((string) $user->avatar_path);
+        }
+
         $user->delete();
 
         return redirect()->route('admin.users')

@@ -108,6 +108,7 @@ Route::middleware(['auth', 'role:petani,admin'])->group(function (): void {
 // ==========================================
 Route::middleware(['auth', 'role:pengepul,admin'])->prefix('pengepul')->name('pengepul.')->group(function (): void {
     Route::get('/', [PengepulController::class, 'dashboard'])->name('dashboard');
+    Route::get('/harga', [PengepulController::class, 'harga'])->name('harga');
     Route::post('/harga', [PengepulController::class, 'updateHarga'])->name('harga.update');
     Route::get('/petani', [PengepulController::class, 'daftarPetani'])->name('petani');
 });
@@ -138,9 +139,12 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
         ->whereNumber(['conversation', 'message'])
         ->name('chat.message.destroy');
 
-    // Akun Saya, Keamanan Sesi, Verifikasi 2 Langkah, Privasi & Hapus Akun Mandiri
+    // Akun Saya, Foto Profil Galeri, Keamanan Sesi, Verifikasi 2 Langkah, Privasi & Hapus Akun Mandiri
     Route::get('/akun', [AkunController::class, 'index'])->name('akun');
     Route::post('/akun/profil', [AkunController::class, 'updateProfile'])->name('akun.profil');
+    Route::post('/akun/foto', [AkunController::class, 'updateAvatar'])->middleware('throttle:15,1')->name('akun.avatar.update');
+    Route::delete('/akun/foto', [AkunController::class, 'destroyAvatar'])->middleware('throttle:15,1')->name('akun.avatar.destroy');
+    Route::get('/pengguna/{user}/foto', [AkunController::class, 'showAvatar'])->whereNumber('user')->name('user.avatar');
     Route::post('/akun/password', [AkunController::class, 'updatePassword'])->middleware('throttle:10,1')->name('akun.password');
     Route::post('/akun/privasi', [AkunController::class, 'updatePrivacy'])->name('akun.privasi');
     Route::post('/akun/verifikasi-2-langkah/mulai', [AkunController::class, 'startTwoFactorSetup'])->middleware('throttle:10,1')->name('akun.two-factor.start');

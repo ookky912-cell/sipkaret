@@ -92,8 +92,11 @@
                        data-conv-last-has-attachment="{{ $conv->latestMessage?->hasAttachment() ? '1' : '0' }}"
                        x-show="cari.trim() === '' || {{ Js::from(mb_strtolower($otherName.' '.($other?->kabupaten ?? ''))) }}.includes(cari.trim().toLowerCase())"
                        class="flex items-start gap-3 p-3.5 transition-all {{ $isSelected ? 'bg-emerald-50/90 border-l-4 border-primary' : 'hover:bg-white' }}">
-                        <div class="w-10 h-10 rounded-xl {{ $other?->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
-                            @if($other?->isPengepul())
+                        @php $otherAvatarUrl = $other?->avatarUrl(); @endphp
+                        <div class="w-10 h-10 rounded-full overflow-hidden {{ $other?->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
+                            @if($otherAvatarUrl)
+                                <img src="{{ $otherAvatarUrl }}" alt="Foto {{ $otherName }}" loading="lazy" class="w-full h-full object-cover">
+                            @elseif($other?->isPengepul())
                                 <i class="fa-solid fa-store text-xs"></i>
                             @else
                                 {{ strtoupper(substr($otherName, 0, 1)) }}
@@ -147,8 +150,11 @@
                         <a href="{{ route('chat.index', ['inbox' => 1]) }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
                             <i class="fa-solid fa-arrow-left text-xs"></i>
                         </a>
-                        <div class="w-10 h-10 rounded-xl {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
-                            @if($counterpart->isPengepul())
+                        @php $counterpartAvatarUrl = $counterpart->avatarUrl(); @endphp
+                        <div class="w-10 h-10 rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
+                            @if($counterpartAvatarUrl)
+                                <img src="{{ $counterpartAvatarUrl }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
+                            @elseif($counterpart->isPengepul())
                                 <i class="fa-solid fa-store text-sm"></i>
                             @else
                                 {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}

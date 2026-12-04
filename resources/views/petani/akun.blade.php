@@ -19,6 +19,8 @@
         $defaultAkunTab = $user->isAdmin() ? 'profil' : 'privasi';
     }
     $sessionCount = count($deviceSessions ?? []);
+    $userAvatarUrl = $user->avatarUrl();
+    $defaultAvatarIcon = $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user');
 @endphp
 
 <div class="max-w-4xl space-y-4"
@@ -28,18 +30,27 @@
             const h = window.location.hash;
             if (h === '#keamanan-2fa' || h === '#keamanan-perangkat') this.tab = 'keamanan';
             else if (h === '#perangkat-sesi') this.tab = 'sesi';
-            else if (h === '#pengaturan-privasi' && {{ $user->isAdmin() ? 'false' : 'true' }}) this.tab = 'privasi';
+            else if ((h === '#pengaturan-privasi' || h === '#notifikasi-hp') && {{ $user->isAdmin() ? 'false' : 'true' }}) this.tab = 'privasi';
         }
      }"
      x-init="syncHash()"
      @hashchange.window="syncHash()">
 
-    <!-- Kartu Ringkas Identitas Akun + Tombol Keluar -->
+    <!-- Kartu Ringkas Identitas Akun + Foto Profil Galeri (Gaya WhatsApp) + Tombol Keluar -->
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-base shrink-0 shadow-2xs">
-                <i class="fa-solid {{ $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user') }}"></i>
-            </div>
+            <button type="button" onclick="bukaModalFotoProfil()"
+                class="relative w-14 h-14 rounded-full shrink-0 group focus:outline-none focus:ring-2 focus:ring-primary/50"
+                title="Ubah foto profil dari galeri" aria-label="Ubah foto profil dari galeri">
+                <span class="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-lg shadow-2xs ring-2 ring-emerald-100">
+                    <img data-current-user-avatar-img src="{{ $userAvatarUrl ?: '' }}" alt="Foto profil {{ $user->nama_lengkap }}"
+                        class="w-full h-full object-cover {{ $userAvatarUrl ? '' : 'hidden' }}">
+                    <i data-current-user-avatar-fallback class="fa-solid {{ $defaultAvatarIcon }} {{ $userAvatarUrl ? 'hidden' : '' }}"></i>
+                </span>
+                <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#144842] group-hover:bg-primary text-white border-2 border-white flex items-center justify-center shadow-xs transition-colors">
+                    <i class="fa-solid fa-camera text-[10px]"></i>
+                </span>
+            </button>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                     <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $user->nama_lengkap }}</h2>
@@ -48,6 +59,10 @@
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 truncate">{{ $user->email }}</p>
+                <button type="button" onclick="bukaModalFotoProfil()" class="text-[11px] font-bold text-primary hover:underline mt-0.5 inline-flex items-center gap-1">
+                    <i class="fa-solid fa-image text-[10px]"></i>
+                    <span>Ubah foto galeri</span>
+                </button>
             </div>
         </div>
         <button type="button" onclick="bukaModalKeluar()"
@@ -55,6 +70,56 @@
             <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
             <span>Keluar</span>
         </button>
+    </div>
+
+    <!-- Modal / Bottom Sheet Ubah Foto Profil dari Galeri (Gaya WhatsApp) -->
+    <div id="modal-foto-profil" class="fixed inset-0 z-50 bg-slate-900/55 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
+         role="dialog" aria-modal="true" aria-labelledby="judul-modal-foto" onclick="if(event.target === this) tutupModalFotoProfil()">
+        <div class="w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 id="judul-modal-foto" class="text-base font-extrabold text-slate-900">Foto Profil</h3>
+                    <p class="text-[11px] text-slate-500">Pilih foto dari galeri HP atau komputer Anda</p>
+                </div>
+                <button type="button" onclick="tutupModalFotoProfil()" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Pratinjau Lingkaran ala WhatsApp -->
+            <div class="flex flex-col items-center gap-2 py-1">
+                <div class="w-36 h-36 rounded-full overflow-hidden bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-4xl ring-4 ring-emerald-50 border border-emerald-200 shadow-sm">
+                    <img id="foto-preview-img" src="{{ $userAvatarUrl ?: '' }}" alt="Pratinjau foto profil"
+                        class="w-full h-full object-cover {{ $userAvatarUrl ? '' : 'hidden' }}">
+                    <i id="foto-preview-fallback" class="fa-solid {{ $defaultAvatarIcon }} {{ $userAvatarUrl ? 'hidden' : '' }}"></i>
+                </div>
+                <p id="foto-status-text" class="text-[11px] font-semibold text-slate-500 text-center min-h-[16px]">
+                    Otomatis dipotong persegi &amp; dikompres ringan sebelum diunggah.
+                </p>
+            </div>
+
+            <input type="file" id="input-foto-galeri" accept="image/jpeg,image/png,image/webp" class="hidden">
+
+            <div class="space-y-2">
+                <button type="button" id="btn-simpan-foto" onclick="simpanFotoProfil()"
+                    class="hidden w-full py-2.5 px-4 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white font-bold text-xs shadow-sm inline-flex items-center justify-center gap-2 transition-colors">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Simpan Foto Profil</span>
+                </button>
+
+                <button type="button" id="btn-pilih-galeri" onclick="document.getElementById('input-foto-galeri').click()"
+                    class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-primary border border-emerald-200 font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors">
+                    <i class="fa-solid fa-images"></i>
+                    <span>Pilih Foto dari Galeri</span>
+                </button>
+
+                <button type="button" id="btn-hapus-foto" onclick="hapusFotoProfil()"
+                    class="{{ $userAvatarUrl ? 'inline-flex' : 'hidden' }} w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-xs items-center justify-center gap-2 transition-colors">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Hapus Foto Profil</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Flash Message -->
@@ -577,6 +642,36 @@
         <!-- TAB 4: PRIVASI & HAPUS AKUN -->
         <div x-show="tab === 'privasi'" x-cloak class="space-y-3.5">
             <!-- Kontrol Privasi -->
+            <!-- Notifikasi HP & Pesan Chat -->
+            <div id="notifikasi-hp" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-slate-900">Notifikasi HP &amp; Pesan Chat</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Tampilkan pemberitahuan chat masuk langsung di layar HP Anda.</p>
+                    </div>
+                    <span id="akun-notif-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">
+                        Memeriksa...
+                    </span>
+                </div>
+
+                <p id="akun-notif-hint" class="text-[11px] text-slate-600 leading-relaxed bg-slate-50 border border-slate-200/70 rounded-xl p-3">
+                    Aktifkan agar pesan chat penting dari petani/pembeli muncul di bilah notifikasi HP. Untuk iPhone/iOS, tambahkan SIPKaret ke <strong>Layar Utama (Add to Home Screen)</strong> terlebih dahulu lewat Safari.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="akun-btn-aktif-notif" onclick="aktifkanNotifikasiDariAkun()"
+                        class="px-4 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs transition-colors">
+                        <i class="fa-solid fa-bell text-[11px]"></i>
+                        <span>Aktifkan Notifikasi HP</span>
+                    </button>
+                    <button type="button" id="akun-btn-tes-notif" onclick="tesNotifikasiDariAkun()"
+                        class="hidden px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-primary border border-emerald-200 font-bold text-xs inline-flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-paper-plane text-[11px]"></i>
+                        <span>Tes Notifikasi HP</span>
+                    </button>
+                </div>
+            </div>
+
             <div id="pengaturan-privasi" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
                 <div class="pb-3 border-b border-slate-100 mb-3.5">
                     <h3 class="text-sm font-extrabold text-slate-900">Kontrol Privasi &amp; Visibilitas Akun</h3>
@@ -1122,6 +1217,260 @@
                 btn.classList.remove('opacity-60');
             }
         }
+
+        // ===== Foto Profil dari Galeri (Potong Persegi & Kompres Ringan ala WhatsApp) =====
+        let pendingAvatarBlob = null;
+        let currentSavedAvatarUrl = @json($userAvatarUrl);
+
+        function setAvatarModalStatus(text, tone) {
+            const el = document.getElementById('foto-status-text');
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'text-[11px] font-semibold text-center min-h-[16px] ' + (
+                tone === 'error' ? 'text-rose-600' : (tone === 'success' ? 'text-emerald-700' : 'text-slate-500')
+            );
+        }
+
+        function setPreviewAvatar(url) {
+            const img = document.getElementById('foto-preview-img');
+            const fallback = document.getElementById('foto-preview-fallback');
+            if (!img || !fallback) return;
+            if (url) {
+                img.src = url;
+                img.classList.remove('hidden');
+                fallback.classList.add('hidden');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
+        }
+
+        function syncCurrentUserAvatars(url) {
+            currentSavedAvatarUrl = url || null;
+            document.querySelectorAll('[data-current-user-avatar-img]').forEach(function(img) {
+                if (url) {
+                    img.src = url;
+                    img.classList.remove('hidden');
+                } else {
+                    img.src = '';
+                    img.classList.add('hidden');
+                }
+            });
+            document.querySelectorAll('[data-current-user-avatar-fallback]').forEach(function(icon) {
+                icon.classList.toggle('hidden', Boolean(url));
+            });
+            const btnHapus = document.getElementById('btn-hapus-foto');
+            if (btnHapus) {
+                btnHapus.classList.toggle('hidden', !url);
+                btnHapus.classList.toggle('inline-flex', Boolean(url));
+            }
+        }
+
+        function bukaModalFotoProfil() {
+            pendingAvatarBlob = null;
+            setPreviewAvatar(currentSavedAvatarUrl);
+            const btnSimpan = document.getElementById('btn-simpan-foto');
+            if (btnSimpan) btnSimpan.classList.add('hidden');
+            const input = document.getElementById('input-foto-galeri');
+            if (input) input.value = '';
+            setAvatarModalStatus('Otomatis dipotong persegi & dikompres ringan sebelum diunggah.', 'info');
+            document.getElementById('modal-foto-profil')?.classList.remove('hidden');
+        }
+
+        function tutupModalFotoProfil() {
+            document.getElementById('modal-foto-profil')?.classList.add('hidden');
+        }
+
+        function cropAndCompressAvatar(file) {
+            return new Promise(function(resolve, reject) {
+                const reader = new FileReader();
+                reader.onerror = function() { reject(new Error('Gagal membaca gambar dari galeri.')); };
+                reader.onload = function() {
+                    const img = new Image();
+                    img.onerror = function() { reject(new Error('File bukan gambar yang valid.')); };
+                    img.onload = function() {
+                        const size = 320;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            reject(new Error('Browser tidak mendukung pemrosesan gambar.'));
+                            return;
+                        }
+                        const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+                        const sx = Math.floor(((img.naturalWidth || img.width) - minSide) / 2);
+                        const sy = Math.floor(((img.naturalHeight || img.height) - minSide) / 2);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, size, size);
+                        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+                        canvas.toBlob(function(blob) {
+                            if (!blob) {
+                                reject(new Error('Gagal mengompres foto profil.'));
+                                return;
+                            }
+                            resolve({ blob: blob, previewUrl: canvas.toDataURL('image/jpeg', 0.86) });
+                        }, 'image/jpeg', 0.86);
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputFoto = document.getElementById('input-foto-galeri');
+            if (!inputFoto) return;
+
+            inputFoto.addEventListener('change', async function() {
+                const file = inputFoto.files && inputFoto.files[0];
+                if (!file) return;
+                if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+                    setAvatarModalStatus('Format harus JPG, PNG, atau WEBP.', 'error');
+                    return;
+                }
+                if (file.size > 15 * 1024 * 1024) {
+                    setAvatarModalStatus('Ukuran file galeri terlalu besar (maks. 15 MB).', 'error');
+                    return;
+                }
+                setAvatarModalStatus('Memproses foto...', 'info');
+                try {
+                    const result = await cropAndCompressAvatar(file);
+                    pendingAvatarBlob = result.blob;
+                    setPreviewAvatar(result.previewUrl);
+                    const kb = Math.max(1, Math.round(result.blob.size / 1024));
+                    setAvatarModalStatus('Siap disimpan (' + kb + ' KB). Ketuk "Simpan Foto Profil".', 'success');
+                    const btnSimpan = document.getElementById('btn-simpan-foto');
+                    if (btnSimpan) btnSimpan.classList.remove('hidden');
+                } catch (err) {
+                    pendingAvatarBlob = null;
+                    setAvatarModalStatus(err.message || 'Gagal memproses foto.', 'error');
+                }
+            });
+        });
+
+        async function simpanFotoProfil() {
+            if (!pendingAvatarBlob) return;
+            const btnSimpan = document.getElementById('btn-simpan-foto');
+            if (btnSimpan) {
+                btnSimpan.disabled = true;
+                btnSimpan.classList.add('opacity-60');
+            }
+            setAvatarModalStatus('Mengunggah foto profil...', 'info');
+            try {
+                const formData = new FormData();
+                formData.append('avatar', pendingAvatarBlob, 'avatar.jpg');
+                const res = await fetch('{{ route("akun.avatar.update") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || (data.errors && data.errors.avatar ? data.errors.avatar[0] : 'Gagal menyimpan foto profil.'));
+                }
+                syncCurrentUserAvatars(data.avatar_url);
+                pendingAvatarBlob = null;
+                if (btnSimpan) btnSimpan.classList.add('hidden');
+                setAvatarModalStatus('Foto profil berhasil diperbarui!', 'success');
+                setTimeout(tutupModalFotoProfil, 650);
+            } catch (err) {
+                setAvatarModalStatus(err.message || 'Gagal mengunggah foto profil.', 'error');
+            } finally {
+                if (btnSimpan) {
+                    btnSimpan.disabled = false;
+                    btnSimpan.classList.remove('opacity-60');
+                }
+            }
+        }
+
+        async function hapusFotoProfil() {
+            if (!confirm('Hapus foto profil akun Anda?')) return;
+            const btnHapus = document.getElementById('btn-hapus-foto');
+            if (btnHapus) btnHapus.disabled = true;
+            setAvatarModalStatus('Menghapus foto profil...', 'info');
+            try {
+                const res = await fetch('{{ route("akun.avatar.destroy") }}', {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menghapus foto profil.');
+                pendingAvatarBlob = null;
+                syncCurrentUserAvatars(null);
+                setPreviewAvatar(null);
+                document.getElementById('btn-simpan-foto')?.classList.add('hidden');
+                setAvatarModalStatus('Foto profil telah dihapus.', 'success');
+                setTimeout(tutupModalFotoProfil, 650);
+            } catch (err) {
+                setAvatarModalStatus(err.message || 'Gagal menghapus foto profil.', 'error');
+            } finally {
+                if (btnHapus) btnHapus.disabled = false;
+            }
+        }
+
+        // ===== Status & Kontrol Notifikasi HP di Halaman Akun =====
+        function renderAkunNotifStatus(state) {
+            const badge = document.getElementById('akun-notif-badge');
+            const hint = document.getElementById('akun-notif-hint');
+            const btnAktif = document.getElementById('akun-btn-aktif-notif');
+            const btnTes = document.getElementById('akun-btn-tes-notif');
+            if (!badge || !btnAktif || !btnTes) return;
+
+            if (state === 'granted') {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0';
+                badge.textContent = 'Aktif di HP';
+                btnAktif.classList.add('hidden');
+                btnTes.classList.remove('hidden');
+                if (hint) hint.innerHTML = 'Notifikasi HP sudah aktif. Pesan chat baru akan muncul di bilah notifikasi perangkat Anda.';
+            } else if (state === 'denied') {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 shrink-0';
+                badge.textContent = 'Diblokir';
+                btnAktif.classList.add('hidden');
+                btnTes.classList.add('hidden');
+                if (hint) hint.innerHTML = 'Izin notifikasi diblokir oleh browser HP Anda. Buka <strong>Setelan Situs &rarr; Notifikasi &rarr; Izinkan</strong> pada browser untuk mengaktifkannya kembali.';
+            } else if (state === 'unsupported') {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0';
+                badge.textContent = 'Tambahkan ke Home';
+                btnAktif.classList.add('hidden');
+                btnTes.classList.add('hidden');
+                if (hint) hint.innerHTML = 'Browser ini belum mengaktifkan notifikasi web. Jika memakai iPhone/iOS, tekan tombol <strong>Bagikan &rarr; Tambahkan ke Layar Utama</strong> lalu buka SIPKaret dari layar utama.';
+            } else {
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0';
+                badge.textContent = 'Belum Aktif';
+                btnAktif.classList.remove('hidden');
+                btnTes.classList.add('hidden');
+            }
+        }
+
+        async function aktifkanNotifikasiDariAkun() {
+            if (!window.sipkaretNotifications) return;
+            const state = await window.sipkaretNotifications.requestPermission();
+            renderAkunNotifStatus(state);
+        }
+
+        async function tesNotifikasiDariAkun() {
+            if (!window.sipkaretNotifications) return;
+            await window.sipkaretNotifications.sendTestNotification();
+        }
+
+        window.addEventListener('sipkaret:notif-state', function(e) {
+            if (e.detail && e.detail.state) renderAkunNotifStatus(e.detail.state);
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.sipkaretNotifications) {
+                renderAkunNotifStatus(window.sipkaretNotifications.getState());
+            }
+        });
 
         // Deteksi otomatis kemampuan Kunci Layar Perangkat (Sidik Jari / Face ID / Pola / PIN / Windows Hello)
         document.addEventListener('DOMContentLoaded', async function() {

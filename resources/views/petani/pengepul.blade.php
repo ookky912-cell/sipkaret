@@ -116,10 +116,12 @@
                         $isBuka = $pengepul->status_beli_aktif ?? true;
                         $isBest = $hargaTertinggi && $isBuka && (float) $pengepul->harga_beli_per_kg >= $hargaTertinggi;
                         $existingConvId = $existingConversations[$pengepul->id_user] ?? null;
+                        $pengepulAvatarUrl = $pengepul->avatarUrl();
                         $detailPayload = [
                             'id' => (int) $pengepul->id_user,
                             'nama_usaha' => $pengepul->displayName(),
                             'nama_lengkap' => (string) $pengepul->nama_lengkap,
+                            'avatar_url' => $pengepulAvatarUrl,
                             'is_buka' => (bool) $isBuka,
                             'is_best' => (bool) $isBest,
                             'harga_label' => $pengepul->harga_beli_per_kg
@@ -137,8 +139,14 @@
                             data-detail="{{ json_encode($detailPayload, JSON_UNESCAPED_UNICODE) }}"
                             @click="selected = JSON.parse($el.dataset.detail)"
                             class="flex-1 min-w-0 flex items-center gap-3 text-left focus:outline-none group">
-                            <div class="relative w-10 h-10 rounded-xl bg-[#144842] text-white flex items-center justify-center text-sm shrink-0 shadow-2xs">
-                                <i class="fa-solid fa-store"></i>
+                            <div class="relative w-10 h-10 shrink-0">
+                                <div class="w-10 h-10 rounded-full overflow-hidden bg-[#144842] text-white flex items-center justify-center text-sm shadow-2xs">
+                                    @if($pengepulAvatarUrl)
+                                        <img src="{{ $pengepulAvatarUrl }}" alt="Foto {{ $pengepul->displayName() }}" loading="lazy" class="w-full h-full object-cover">
+                                    @else
+                                        <i class="fa-solid fa-store"></i>
+                                    @endif
+                                </div>
                                 <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white {{ $isBuka ? 'bg-emerald-500' : 'bg-slate-400' }}" title="{{ $isBuka ? 'Buka' : 'Tutup' }}"></span>
                             </div>
                             <div class="min-w-0 flex-1">
@@ -218,8 +226,13 @@
             class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-11 h-11 rounded-2xl bg-[#144842] text-white flex items-center justify-center text-base shrink-0">
-                        <i class="fa-solid fa-store"></i>
+                    <div class="w-11 h-11 rounded-full overflow-hidden bg-[#144842] text-white flex items-center justify-center text-base shrink-0">
+                        <template x-if="selected?.avatar_url">
+                            <img :src="selected.avatar_url" :alt="selected?.nama_usaha" class="w-full h-full object-cover">
+                        </template>
+                        <template x-if="!selected?.avatar_url">
+                            <i class="fa-solid fa-store"></i>
+                        </template>
                     </div>
                     <div class="min-w-0">
                         <h3 class="text-base font-extrabold text-slate-900 truncate" x-text="selected?.nama_usaha"></h3>

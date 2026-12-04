@@ -54,6 +54,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'avatar_path',
         'biometric_credential_id',
         'e2ee_encrypted_private_key',
         'e2ee_key_salt',
@@ -158,6 +159,21 @@ class User extends Authenticatable
         }
 
         return (string) $this->nama_lengkap;
+    }
+
+    /**
+     * URL foto profil akun jika pengguna sudah mengunggah foto dari galeri.
+     */
+    public function avatarUrl(): ?string
+    {
+        if (empty($this->avatar_path)) {
+            return null;
+        }
+
+        return route('user.avatar', [
+            'user' => $this->id_user,
+            'v' => substr(md5((string) $this->avatar_path), 0, 10),
+        ]);
     }
 
     /**

@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#144842">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SIPKaret">
+    <link rel="manifest" href="{{ asset('manifest.json') }}?v=2">
     <title>@yield('title', 'SIPKaret') - Sistem Informasi & Tata Niaga Karet Indonesia</title>
 
     <!-- Favicon / Logo SIPKaret Tab Browser (Identik 100% dengan Logo Navbar) -->

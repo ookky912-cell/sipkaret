@@ -11,6 +11,7 @@
         default => route('beranda'),
     };
     $unreadChatCount = (int) ($unreadChatCount ?? 0);
+    $authAvatarUrl = $authUser?->avatarUrl();
 @endphp
 <div class="min-h-screen flex bg-[#F8FAFA]">
     <!-- Desktop Sidebar Navigation (Hijau Hutan Tua + Motif Batik Daun Karet) -->
@@ -53,17 +54,23 @@
 
                 <!-- 1. Beranda Pembeli -->
                 <a href="{{ route('pengepul.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.dashboard') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
-                    <i class="fa-solid fa-store w-5 text-center transition-colors {{ request()->routeIs('pengepul.dashboard') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
+                    <i class="fa-solid fa-house w-5 text-center transition-colors {{ request()->routeIs('pengepul.dashboard') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Beranda Pembeli</span>
                 </a>
 
-                <!-- 2. Daftar Petani -->
+                <!-- 2. Harga & Lapak -->
+                <a href="{{ route('pengepul.harga') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.harga*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                    <i class="fa-solid fa-tags w-5 text-center transition-colors {{ request()->routeIs('pengepul.harga*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
+                    <span>Harga &amp; Lapak</span>
+                </a>
+
+                <!-- 3. Daftar Petani -->
                 <a href="{{ route('pengepul.petani') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.petani*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-people-group w-5 text-center transition-colors {{ request()->routeIs('pengepul.petani*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Daftar Petani</span>
                 </a>
 
-                <!-- 3. Pesan Chat Petani -->
+                <!-- 4. Pesan Chat Petani -->
                 <a href="{{ route('chat.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('chat.*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <span class="flex items-center gap-3">
                         <i class="fa-solid fa-comments w-5 text-center transition-colors {{ request()->routeIs('chat.*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
@@ -149,8 +156,10 @@
         <div id="tour-side-akun" class="p-3 border-t border-white/10 bg-black/20">
             <div class="flex items-center gap-2 p-2.5 rounded-2xl bg-white/5 border border-white/10 transition-all {{ request()->routeIs('akun*') ? 'ring-2 ring-accent bg-white/10' : '' }}">
                 <a href="{{ route('akun') }}" class="flex-1 flex items-center gap-3 min-w-0 group rounded-xl hover:opacity-95" title="Buka Pengaturan Akun">
-                    <div class="w-9 h-9 rounded-xl bg-primary-light/80 text-white flex items-center justify-center font-bold text-sm ring-1 ring-accent/40 shadow-xs shrink-0">
-                        <i class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-user') }}"></i>
+                    <div class="w-9 h-9 rounded-full overflow-hidden bg-primary-light/80 text-white flex items-center justify-center font-bold text-sm ring-1 ring-accent/40 shadow-xs shrink-0">
+                        <img data-current-user-avatar-img src="{{ $authAvatarUrl ?: '' }}" alt="Foto profil"
+                            class="w-full h-full object-cover {{ $authAvatarUrl ? '' : 'hidden' }}">
+                        <i data-current-user-avatar-fallback class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-user') }} {{ $authAvatarUrl ? 'hidden' : '' }}"></i>
                     </div>
                     <div class="flex-1 min-w-0">
                         <p class="text-xs font-bold text-white truncate group-hover:text-accent transition-colors">{{ auth()->user()->nama_lengkap ?? 'Petani Karet' }}</p>
@@ -220,6 +229,16 @@
 
             <!-- Aksi Topbar Khusus Mobile (Di Desktop seluruh fungsi ini sudah tersedia di Sidebar Kiri agar tidak duplikat) -->
             <div class="lg:hidden flex items-center gap-2">
+                @if(! $isAdminUser)
+                    <!-- Tombol Aktifkan Notifikasi HP 1-Ketuk (Otomatis hilang setelah diizinkan/ditolak) -->
+                    <button type="button" data-notif-enable-btn onclick="window.sipkaretNotifications?.requestPermission()"
+                        class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold border border-amber-300/80 shadow-2xs transition-all active:scale-95"
+                        title="Aktifkan notifikasi chat di HP" aria-label="Aktifkan notifikasi chat di HP">
+                        <i class="fa-solid fa-bell text-amber-700 text-xs"></i>
+                        <span>Notif</span>
+                    </button>
+                @endif
+
                 <!-- Tombol Bantuan Cepat WhatsApp -->
                 <button type="button" id="tour-dash-btn-bantuan" onclick="bukaModalBantuan()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200/90 shadow-2xs transition-all active:scale-95" title="Bantuan Petani via WhatsApp">
                     <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
@@ -243,6 +262,14 @@
                 };
             @endphp
             <div class="hidden lg:flex items-center gap-3">
+                @if(! $isAdminUser)
+                    <button type="button" data-notif-enable-btn onclick="window.sipkaretNotifications?.requestPermission()"
+                        class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold border border-amber-200/90 transition-colors"
+                        title="Aktifkan notifikasi pesan chat di perangkat ini">
+                        <i class="fa-solid fa-bell text-amber-600 text-[11px]"></i>
+                        <span>Aktifkan Notifikasi</span>
+                    </button>
+                @endif
                 <div class="text-right">
                     <p class="text-xs font-bold text-slate-800 leading-tight">
                         Halo, <span class="text-[#1A5A54]">{{ auth()->user()->nama_lengkap ?? 'Petani Karet' }}</span>
@@ -251,9 +278,11 @@
                         {{ $sapaanWaktu }} &bull; {{ auth()->user()?->kabupaten ? auth()->user()->kabupaten.', ' : '' }}{{ auth()->user()?->roleLabel() ?? 'Petani Karet' }}
                     </p>
                 </div>
-                <div class="w-9 h-9 rounded-xl {{ $isAdminUser ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-emerald-50 border-emerald-200/80 text-[#1A5A54]' }} border flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-seedling') }}"></i>
-                </div>
+                <a href="{{ route('akun') }}" class="w-9 h-9 rounded-full overflow-hidden {{ $isAdminUser ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-emerald-50 border-emerald-200/80 text-[#1A5A54]' }} border flex items-center justify-center text-sm shrink-0" title="Pengaturan Akun & Foto Profil">
+                    <img data-current-user-avatar-img src="{{ $authAvatarUrl ?: '' }}" alt="Foto profil"
+                        class="w-full h-full object-cover {{ $authAvatarUrl ? '' : 'hidden' }}">
+                    <i data-current-user-avatar-fallback class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-seedling') }} {{ $authAvatarUrl ? 'hidden' : '' }}"></i>
+                </a>
             </div>
 
             <!-- Scroll Progress Indicator (Sleek & Ultra-Responsive) -->
@@ -373,10 +402,15 @@
             </a>
         </div>
     @elseif($isPengepulUser)
-        <div class="grid grid-cols-4 items-center h-16 max-w-md mx-auto px-1 relative z-40 bg-white/98">
+        <div class="grid grid-cols-5 items-center h-16 max-w-md mx-auto px-1 relative z-40 bg-white/98">
             <a href="{{ route('pengepul.dashboard') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
-                <i class="fa-solid fa-store text-base mb-1 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary' : 'text-slate-600' }}"></i>
+                <i class="fa-solid fa-house text-base mb-1 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Beranda</span>
+            </a>
+
+            <a href="{{ route('pengepul.harga') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.harga*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+                <i class="fa-solid fa-tags text-base mb-1 {{ request()->routeIs('pengepul.harga*') ? 'text-primary' : 'text-slate-600' }}"></i>
+                <span class="text-[11px] leading-tight">Harga</span>
             </a>
 
             <a href="{{ route('pengepul.petani') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.petani*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
@@ -928,7 +962,7 @@
         }
     });
 
-    // Global sinkronisasi lencana pesan chat belum dibaca (berjalan ringan di luar halaman /chat)
+    // Global sinkronisasi lencana pesan chat belum dibaca + Notifikasi HP (PWA Service Worker & Toast)
     window.updateSipkaretChatBadges = function(count) {
         const badges = document.querySelectorAll('[data-chat-unread-badge]');
         badges.forEach(function(badge) {
@@ -944,28 +978,269 @@
         });
     };
 
-    (function initChatUnreadPoller() {
+    (function initSipkaretNotificationsAndPoller() {
         const isAdmin = {{ $isAdminUser ? 'true' : 'false' }};
-        if (isAdmin || window.location.pathname.startsWith('/chat')) {
-            return;
-        }
+        const currentUserId = {{ (int) ($authUser?->id_user ?? 0) }};
         const endpoint = @json(route('chat.unread'));
-        async function refreshUnread() {
-            if (document.hidden) {
-                return;
+        const swUrl = @json(asset('sw.js'));
+        const iconUrl = @json(asset('images/sipkaret-icon-192.png'));
+        const storageKey = 'sipkaret_last_notified_msg_' + currentUserId;
+        let swRegistration = null;
+        let toastTimer = null;
+
+        function getPermissionState() {
+            if (!('Notification' in window)) {
+                return 'unsupported';
             }
+            return Notification.permission;
+        }
+
+        function registerServiceWorker() {
+            if (!('serviceWorker' in navigator)) {
+                return Promise.resolve(null);
+            }
+            if (swRegistration) {
+                return Promise.resolve(swRegistration);
+            }
+            return navigator.serviceWorker.register(swUrl).then(function(reg) {
+                swRegistration = reg;
+                return reg;
+            }).catch(function() {
+                return null;
+            });
+        }
+
+        function playGentleChime() {
             try {
-                const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
-                if (!res.ok) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') {
+                    ctx.close().catch(function() {});
                     return;
                 }
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, now);
+                osc.frequency.setValueAtTime(880, now + 0.09);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+                setTimeout(function() { ctx.close().catch(function() {}); }, 450);
+            } catch (err) {}
+        }
+
+        function showInAppChatToast(payload) {
+            if (!payload || !payload.sender_name) return;
+            const existing = document.getElementById('sipkaret-chat-toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'sipkaret-chat-toast';
+            toast.className = 'fixed top-20 right-3 sm:right-5 z-50 w-[calc(100vw-1.5rem)] max-w-xs bg-[#0D2E2B] text-white rounded-2xl border border-emerald-400/30 shadow-xl p-3 flex items-center gap-3';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'w-9 h-9 rounded-full bg-accent text-[#0D2E2B] flex items-center justify-center shrink-0 text-sm';
+            iconWrap.innerHTML = '<i class="fa-solid fa-comments"></i>';
+
+            const link = document.createElement('a');
+            link.href = payload.url || @json(route('chat.index'));
+            link.className = 'flex-1 min-w-0';
+
+            const title = document.createElement('p');
+            title.className = 'text-xs font-extrabold text-white truncate';
+            title.textContent = 'Pesan baru • ' + payload.sender_name;
+
+            const body = document.createElement('p');
+            body.className = 'text-[11px] text-emerald-100/90 truncate mt-0.5';
+            body.textContent = payload.preview || 'Ketuk untuk membuka chat';
+
+            link.appendChild(title);
+            link.appendChild(body);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'w-7 h-7 rounded-full text-emerald-200 hover:text-white hover:bg-white/10 flex items-center justify-center shrink-0';
+            closeBtn.setAttribute('aria-label', 'Tutup notifikasi chat');
+            closeBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
+            closeBtn.addEventListener('click', function() { toast.remove(); });
+
+            toast.appendChild(iconWrap);
+            toast.appendChild(link);
+            toast.appendChild(closeBtn);
+            document.body.appendChild(toast);
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                if (toast && toast.parentNode) toast.remove();
+            }, 7000);
+        }
+
+        async function showOsNotification(title, body, url, tag) {
+            if (getPermissionState() !== 'granted') return false;
+            const options = {
+                body: body || 'Ketuk untuk membuka pesan di SIPKaret.',
+                icon: iconUrl,
+                badge: iconUrl,
+                tag: tag || 'sipkaret-chat',
+                renotify: true,
+                vibrate: [180, 80, 180],
+                data: { url: url || @json(route('chat.index')) }
+            };
+            try {
+                const reg = await registerServiceWorker();
+                if (reg && typeof reg.showNotification === 'function') {
+                    await reg.showNotification(title, options);
+                    return true;
+                }
+            } catch (err) {}
+
+            try {
+                const n = new Notification(title, options);
+                n.onclick = function() {
+                    window.focus();
+                    if (url) window.location.href = url;
+                    n.close();
+                };
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function refreshNotificationUi() {
+            const state = getPermissionState();
+            const isDefault = state === 'default';
+            document.querySelectorAll('[data-notif-enable-btn]').forEach(function(btn) {
+                btn.classList.toggle('hidden', !isDefault);
+                btn.classList.toggle('inline-flex', isDefault);
+            });
+            window.dispatchEvent(new CustomEvent('sipkaret:notif-state', { detail: { state: state } }));
+        }
+
+        window.sipkaretNotifications = {
+            getState: getPermissionState,
+            refreshUi: refreshNotificationUi,
+            requestPermission: async function() {
+                if (!('Notification' in window)) {
+                    refreshNotificationUi();
+                    return 'unsupported';
+                }
+                try {
+                    await registerServiceWorker();
+                    const perm = await Notification.requestPermission();
+                    refreshNotificationUi();
+                    if (perm === 'granted') {
+                        await showOsNotification(
+                            'Notifikasi SIPKaret Aktif',
+                            'Pesan chat penting dari petani & pembeli akan muncul di HP Anda.',
+                            @json(route('chat.index')),
+                            'sipkaret-welcome'
+                        );
+                    }
+                    return perm;
+                } catch (err) {
+                    refreshNotificationUi();
+                    return getPermissionState();
+                }
+            },
+            sendTestNotification: async function() {
+                if (getPermissionState() !== 'granted') {
+                    return this.requestPermission();
+                }
+                await showOsNotification(
+                    'Tes Notifikasi SIPKaret',
+                    'Notifikasi HP aktif! Pesan chat baru akan langsung muncul seperti ini.',
+                    @json(route('chat.index')),
+                    'sipkaret-test-' + Date.now()
+                );
+                return 'granted';
+            },
+            notifyIncomingChat: async function(payload) {
+                if (!payload || !payload.id) return;
+                const msgId = Number(payload.id);
+                const prevStored = Number(localStorage.getItem(storageKey) || '0');
+                if (msgId <= prevStored) return;
+                localStorage.setItem(storageKey, String(msgId));
+
+                const onSameChatPage = !document.hidden
+                    && window.location.pathname === ('/chat/' + payload.conversation_id);
+                if (onSameChatPage) return;
+
+                if (getPermissionState() === 'granted') {
+                    await showOsNotification(
+                        'Pesan dari ' + (payload.sender_name || 'SIPKaret'),
+                        payload.preview || 'Anda menerima pesan baru.',
+                        payload.url || @json(route('chat.index')),
+                        'sipkaret-chat-' + (payload.conversation_id || 'all')
+                    );
+                }
+                if (!document.hidden) {
+                    showInAppChatToast(payload);
+                    playGentleChime();
+                }
+            }
+        };
+
+        registerServiceWorker();
+        refreshNotificationUi();
+
+        if (isAdmin) {
+            return;
+        }
+
+        let initializedBaseline = localStorage.getItem(storageKey) !== null;
+        let pollInFlight = false;
+
+        async function refreshUnread() {
+            if (pollInFlight) return;
+            const onChatRoute = window.location.pathname.startsWith('/chat');
+            const notifGranted = getPermissionState() === 'granted';
+
+            // Di luar /chat: jalan saat layar aktif, atau tetap jalan di background jika izin notif HP aktif.
+            // Di dalam /chat: hanya jalan saat tab tersembunyi + izin notif HP aktif (read-only, tidak menandai terbaca).
+            if (onChatRoute && (!document.hidden || !notifGranted)) {
+                return;
+            }
+            if (!onChatRoute && document.hidden && !notifGranted) {
+                return;
+            }
+
+            pollInFlight = true;
+            try {
+                const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
                 const data = await res.json();
                 if (data && typeof data.unread_count === 'number') {
                     window.updateSipkaretChatBadges(data.unread_count);
                 }
-            } catch (err) {}
+                const latest = data && data.latest_unread ? data.latest_unread : null;
+                if (latest && latest.id) {
+                    if (!initializedBaseline) {
+                        localStorage.setItem(storageKey, String(latest.id));
+                        initializedBaseline = true;
+                    } else {
+                        await window.sipkaretNotifications.notifyIncomingChat(latest);
+                    }
+                } else if (!initializedBaseline) {
+                    localStorage.setItem(storageKey, '0');
+                    initializedBaseline = true;
+                }
+            } catch (err) {
+            } finally {
+                pollInFlight = false;
+            }
         }
-        setInterval(refreshUnread, 20000);
+
+        // Cek awal ringan 3 detik setelah halaman tampil
+        setTimeout(refreshUnread, 3000);
+        setInterval(refreshUnread, 15000);
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden) {
                 refreshUnread();

@@ -153,7 +153,7 @@ test('pengepul dapat memperbarui harga beli harian dan daftar petani menghormati
             'catatan_pembelian' => 'Siap jemput ke kebun',
             'status_beli_aktif' => '1',
         ])
-        ->assertRedirect(route('pengepul.dashboard'))
+        ->assertRedirect(route('pengepul.harga'))
         ->assertSessionHas('success');
 
     $pengepul->refresh();
@@ -220,11 +220,14 @@ test('chat terhubung dua arah antara petani dan pengepul mendukung tawaran, poll
 
     $firstMsgId = (int) $sendPetani->json('message.id');
 
-    // 2. Pengepul mengecek jumlah belum dibaca -> 1 pesan
+    // 2. Pengepul mengecek jumlah belum dibaca -> 1 pesan + ringkasan aman untuk notifikasi HP
     $this->actingAs($pengepul)
         ->getJson(route('chat.unread'))
         ->assertOk()
-        ->assertJsonPath('unread_count', 1);
+        ->assertJsonPath('unread_count', 1)
+        ->assertJsonPath('latest_unread.id', $firstMsgId)
+        ->assertJsonPath('latest_unread.conversation_id', (int) $conversation->id_conversation)
+        ->assertJsonPath('latest_unread.url', route('chat.show', $conversation->id_conversation));
 
     // 3. Pengepul polling ruang chat -> menerima pesan petani & otomatis menandai sudah dibaca
     $this->actingAs($pengepul)
@@ -303,14 +306,24 @@ test('daftar petani menampilkan jumlah getah terkumpul dan login pengepul tidak 
         'total' => 125000,
     ]);
 
-    // Beranda Pembeli fokus pada lapak & harga beli sendiri (tidak mencampur daftar petani atau pesan masuk)
+    // Beranda Pembeli hanya ringkasan (tanpa form harga, riwayat harga, daftar petani, atau pesan masuk)
     $this->actingAs($pengepul)
         ->get(route('pengepul.dashboard'))
         ->assertOk()
         ->assertSee('Lapak Siak Jaya')
-        ->assertSee('Atur Harga Beli')
+        ->assertSee(route('pengepul.harga'))
+        ->assertDontSee('Atur Harga Beli')
+        ->assertDontSee('Riwayat Harga Beli Anda')
         ->assertDontSee('Petani di Sekitar Wilayah')
         ->assertDontSee('Pesan Masuk dari Petani');
+
+    // Menu Harga & Lapak memuat form atur harga beli dan riwayat harga milik lapak sendiri
+    $this->actingAs($pengepul)
+        ->get(route('pengepul.harga'))
+        ->assertOk()
+        ->assertSee('Atur Harga Beli')
+        ->assertSee('Riwayat Harga Beli Anda')
+        ->assertDontSee('Petani Ada Getah');
 
     // Pengepul melihat 35,5 Kg (45,5 - 10,0) di menu Daftar Petani tanpa membocorkan email privat
     $this->actingAs($pengepul)
@@ -906,6 +919,15 @@ test('chat mendukung enkripsi end-to-end zero-knowledge, cadangan pin kunci, lam
     $e2eeMsgId = (int) $sendE2eeResp->json('message.id');
     expect(DB::table('chat_messages')->where('id_message', $e2eeMsgId)->value('body'))->toBe($cipherBody);
     expect(ChatMessage::findOrFail($e2eeMsgId)->previewText())->toBe('Pesan terenkripsi E2EE');
+
+    // Ringkasan notifikasi HP untuk pesan E2EE tidak pernah membocorkan ciphertext
+    $unreadResp = $this->actingAs($pengepul)
+        ->getJson(route('chat.unread'))
+        ->assertOk()
+        ->assertJsonPath('latest_unread.id', $e2eeMsgId)
+        ->assertJsonPath('latest_unread.preview', 'Pesan terenkripsi E2EE')
+        ->assertJsonPath('latest_unread.is_e2ee', true);
+    expect($unreadResp->getContent())->not->toContain('YWJjZGVmZ2hpamts');
 
     // 5. Kirim lampiran terenkripsi E2EE (blob biner + metadata terenkripsi)
     $encMeta = 'e2ee:v1:aXZtZXRhMTIzNDU2.Y2lwaGVybWV0YQ';

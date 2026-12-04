@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ChatMessage;
 use App\Models\HargaGetah;
+use App\Models\User;
 use App\Models\UserDeviceSession;
 use App\Services\HargaDaerahService;
 use App\Services\PasswordBlocklistService;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AkunController extends Controller
 {
@@ -123,6 +125,87 @@ class AkunController extends Controller
         }
 
         return redirect()->route('akun')->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * Unggah atau ganti foto profil akun dari galeri perangkat pengguna (gaya WhatsApp).
+     */
+    public function updateAvatar(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = Auth::user();
+
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'avatar.required' => 'Pilih foto dari galeri terlebih dahulu.',
+            'avatar.image' => 'File harus berupa gambar yang valid.',
+            'avatar.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $disk = Storage::disk('local');
+        $oldPath = $user->avatar_path;
+        $newPath = $request->file('avatar')->store('avatars', 'local');
+
+        $user->avatar_path = $newPath;
+        $user->save();
+
+        if (! empty($oldPath) && $oldPath !== $newPath && $disk->exists((string) $oldPath)) {
+            $disk->delete((string) $oldPath);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'avatar_url' => $user->avatarUrl(),
+                'message' => 'Foto profil berhasil diperbarui.',
+            ]);
+        }
+
+        return redirect()->route('akun')->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus foto profil akun dan kembalikan ke ikon bawaan.
+     */
+    public function destroyAvatar(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = Auth::user();
+        $disk = Storage::disk('local');
+
+        if (! empty($user->avatar_path) && $disk->exists((string) $user->avatar_path)) {
+            $disk->delete((string) $user->avatar_path);
+        }
+
+        $user->avatar_path = null;
+        $user->save();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'avatar_url' => null,
+                'message' => 'Foto profil telah dihapus.',
+            ]);
+        }
+
+        return redirect()->route('akun')->with('success', 'Foto profil telah dihapus.');
+    }
+
+    /**
+     * Sajikan foto profil pengguna secara aman dari penyimpanan lokal (bekerja konsisten di localhost dan cPanel).
+     */
+    public function showAvatar(User $user): StreamedResponse
+    {
+        $disk = Storage::disk('local');
+
+        if (empty($user->avatar_path) || ! $disk->exists((string) $user->avatar_path)) {
+            abort(404);
+        }
+
+        return $disk->response((string) $user->avatar_path, null, [
+            'Cache-Control' => 'private, max-age=604800',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -573,6 +656,10 @@ class AkunController extends Controller
                         $disk->delete((string) $path);
                     }
                 }
+            }
+
+            if (! empty($user->avatar_path) && Storage::disk('local')->exists((string) $user->avatar_path)) {
+                Storage::disk('local')->delete((string) $user->avatar_path);
             }
 
             $user->hasilSadapan()->delete();

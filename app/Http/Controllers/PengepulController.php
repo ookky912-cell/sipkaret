@@ -15,9 +15,41 @@ use Illuminate\Support\Facades\Auth;
 class PengepulController extends Controller
 {
     /**
-     * Dashboard utama Pembeli / Pengepul: fokus kelola lapak, harga beli harian, dan riwayat harga lapak sendiri.
+     * Beranda Pembeli / Pengepul: ringkasan singkat status lapak, harga aktif, pesan, dan petani terdaftar.
      */
-    public function dashboard(HargaDaerahService $hargaDaerahService): View
+    public function dashboard(): View
+    {
+        $user = Auth::user();
+        $userId = (int) $user->id_user;
+
+        $totalPesanBelumDibaca = ChatMessage::query()
+            ->whereNull('read_at')
+            ->where('sender_id', '!=', $userId)
+            ->whereHas('conversation', function ($query) use ($userId): void {
+                $query->where('pengepul_id', $userId);
+            })
+            ->count();
+
+        $totalPercakapan = ChatConversation::query()
+            ->where('pengepul_id', $userId)
+            ->count();
+
+        $totalPetaniTerdaftar = User::query()
+            ->whereIn('role', ['petani', 'user'])
+            ->count();
+
+        return view('pengepul.dashboard', [
+            'user' => $user,
+            'totalPesanBelumDibaca' => $totalPesanBelumDibaca,
+            'totalPercakapan' => $totalPercakapan,
+            'totalPetaniTerdaftar' => $totalPetaniTerdaftar,
+        ]);
+    }
+
+    /**
+     * Menu khusus Harga & Lapak Pembeli: atur harga beli harian, status lapak, dan riwayat harga lapak sendiri.
+     */
+    public function harga(HargaDaerahService $hargaDaerahService): View
     {
         $user = Auth::user();
         $userId = (int) $user->id_user;
@@ -29,22 +61,13 @@ class PengepulController extends Controller
             })
             ->orderByDesc('tanggal')
             ->orderByDesc('id_harga')
-            ->limit(8)
+            ->limit(15)
             ->get();
 
-        $totalPesanBelumDibaca = ChatMessage::query()
-            ->whereNull('read_at')
-            ->where('sender_id', '!=', $userId)
-            ->whereHas('conversation', function ($query) use ($userId): void {
-                $query->where('pengepul_id', $userId);
-            })
-            ->count();
-
-        return view('pengepul.dashboard', [
+        return view('pengepul.harga', [
             'user' => $user,
             'daftarKabupaten' => $hargaDaerahService->daftarKabupatenPerProvinsi(),
             'riwayatHargaSaya' => $riwayatHargaSaya,
-            'totalPesanBelumDibaca' => $totalPesanBelumDibaca,
         ]);
     }
 
@@ -95,7 +118,7 @@ class PengepulController extends Controller
             ]
         );
 
-        return redirect()->route('pengepul.dashboard')
+        return redirect()->route('pengepul.harga')
             ->with('success', 'Harga beli getah hari ini (Rp '.number_format((float) $data['harga_beli_per_kg'], 0, ',', '.').'/Kg) dan info lapak berhasil diperbarui.');
     }
 

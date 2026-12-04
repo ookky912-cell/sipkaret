@@ -1,0 +1,116 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+function makeAvatarTestUser(string $role = 'petani'): User
+{
+    $user = User::create([
+        'nama_lengkap' => 'Pengguna Foto '.$role,
+        'email' => 'foto.'.$role.'.'.uniqid().'@example.com',
+        'password' => Hash::make('kebun karet aman 2026'),
+        'kabupaten' => 'Bengkalis',
+    ]);
+    $user->role = $role;
+    $user->save();
+
+    return $user->fresh();
+}
+
+test('pengguna dapat mengunggah, melihat, mengganti, dan menghapus foto profil dari galeri', function (): void {
+    Storage::fake('local');
+    $user = makeAvatarTestUser();
+
+    $this->actingAs($user)
+        ->postJson(route('akun.avatar.update'), [
+            'avatar' => UploadedFile::fake()->image('galeri.jpg', 320, 320),
+        ])
+        ->assertOk()
+        ->assertJsonPath('ok', true);
+
+    $firstPath = $user->fresh()->avatar_path;
+    expect($firstPath)->not->toBeNull();
+    Storage::disk('local')->assertExists($firstPath);
+
+    $this->actingAs($user)
+        ->get(route('user.avatar', $user->id_user))
+        ->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    $this->actingAs($user)
+        ->postJson(route('akun.avatar.update'), [
+            'avatar' => UploadedFile::fake()->image('baru.png', 320, 320),
+        ])
+        ->assertOk();
+
+    $secondPath = $user->fresh()->avatar_path;
+    expect($secondPath)->not->toBe($firstPath);
+    Storage::disk('local')->assertMissing($firstPath);
+    Storage::disk('local')->assertExists($secondPath);
+
+    $this->actingAs($user)
+        ->deleteJson(route('akun.avatar.destroy'))
+        ->assertOk()
+        ->assertJsonPath('avatar_url', null);
+
+    expect($user->fresh()->avatar_path)->toBeNull();
+    Storage::disk('local')->assertMissing($secondPath);
+    $this->actingAs($user)->get(route('user.avatar', $user->id_user))->assertNotFound();
+});
+
+test('unggah foto profil menolak file bukan gambar dan foto tidak dapat diakses tamu', function (): void {
+    Storage::fake('local');
+    $user = makeAvatarTestUser('pengepul');
+
+    $this->actingAs($user)
+        ->postJson(route('akun.avatar.update'), [
+            'avatar' => UploadedFile::fake()->create('skrip.php', 10, 'application/x-php'),
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('avatar');
+
+    expect($user->fresh()->avatar_path)->toBeNull();
+
+    auth()->logout();
+    $this->get(route('user.avatar', $user->id_user))->assertRedirect(route('login'));
+});
+
+test('foto profil ikut terhapus saat akun dihapus permanen', function (): void {
+    Storage::fake('local');
+    $user = makeAvatarTestUser();
+
+    $this->actingAs($user)
+        ->postJson(route('akun.avatar.update'), [
+            'avatar' => UploadedFile::fake()->image('galeri.jpg', 200, 200),
+        ])
+        ->assertOk();
+
+    $path = $user->fresh()->avatar_path;
+    Storage::disk('local')->assertExists($path);
+
+    $this->actingAs($user)
+        ->delete(route('akun.hapus'), [
+            'metode_verifikasi' => 'password',
+            'password_hapus' => 'kebun karet aman 2026',
+        ])
+        ->assertRedirect(route('landing'));
+
+    $this->assertDatabaseMissing('users', ['id_user' => $user->id_user]);
+    Storage::disk('local')->assertMissing($path);
+});
+
+test('aplikasi menyediakan manifest PWA dan service worker untuk notifikasi HP', function (): void {
+    expect(public_path('manifest.json'))->toBeFile();
+    expect(public_path('sw.js'))->toBeFile();
+
+    $manifest = json_decode((string) file_get_contents(public_path('manifest.json')), true);
+    expect($manifest['short_name'])->toBe('SIPKaret');
+    expect($manifest['display'])->toBe('standalone');
+
+    $this->get(route('landing'))->assertOk()->assertSee('manifest.json', false);
+});

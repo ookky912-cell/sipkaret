@@ -114,10 +114,12 @@
                             ? \Carbon\Carbon::parse($petani->terakhir_sadap)->locale('id')->isoFormat('D MMM Y')
                             : null;
 
+                        $petaniAvatarUrl = $petani->avatarUrl();
                         $detailPayload = [
                             'id' => (int) $petani->id_user,
                             'nama' => (string) $petani->nama_lengkap,
                             'inisial' => strtoupper(substr((string) $petani->nama_lengkap, 0, 1)),
+                            'avatar_url' => $petaniAvatarUrl,
                             'kabupaten' => $petani->kabupaten ?: 'Wilayah belum diisi',
                             'verified' => $petani->hasTwoFactorEnabled(),
                             'siap_jual_kg' => $siapJualKg,
@@ -137,8 +139,12 @@
                             data-detail="{{ json_encode($detailPayload, JSON_UNESCAPED_UNICODE) }}"
                             @click="selected = JSON.parse($el.dataset.detail)"
                             class="flex-1 min-w-0 flex items-center gap-3 text-left focus:outline-none group">
-                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center font-extrabold text-sm shrink-0 shadow-2xs">
-                                {{ strtoupper(substr((string) $petani->nama_lengkap, 0, 1)) }}
+                            <div class="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center font-extrabold text-sm shrink-0 shadow-2xs">
+                                @if($petaniAvatarUrl)
+                                    <img src="{{ $petaniAvatarUrl }}" alt="Foto {{ $petani->nama_lengkap }}" loading="lazy" class="w-full h-full object-cover">
+                                @else
+                                    {{ strtoupper(substr((string) $petani->nama_lengkap, 0, 1)) }}
+                                @endif
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5">
@@ -220,7 +226,14 @@
             class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-11 h-11 rounded-2xl bg-[#144842] text-white flex items-center justify-center font-extrabold text-base shrink-0" x-text="selected?.inisial"></div>
+                    <div class="w-11 h-11 rounded-full overflow-hidden bg-[#144842] text-white flex items-center justify-center font-extrabold text-base shrink-0">
+                        <template x-if="selected?.avatar_url">
+                            <img :src="selected.avatar_url" :alt="selected?.nama" class="w-full h-full object-cover">
+                        </template>
+                        <template x-if="!selected?.avatar_url">
+                            <span x-text="selected?.inisial"></span>
+                        </template>
+                    </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h3 class="text-base font-extrabold text-slate-900 truncate" x-text="selected?.nama"></h3>

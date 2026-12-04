@@ -520,24 +520,46 @@ class ChatController extends Controller
     }
 
     /**
-     * Ambil jumlah total pesan belum dibaca untuk badge navigasi.
+     * Ambil jumlah total pesan belum dibaca beserta ringkasan pesan terbaru untuk badge navigasi & notifikasi HP.
      */
     public function unreadCount(): JsonResponse
     {
         $userId = (int) Auth::id();
 
-        $count = ChatMessage::query()
+        $baseQuery = ChatMessage::query()
             ->whereNull('read_at')
             ->where('sender_id', '!=', $userId)
             ->whereHas('conversation', function ($query) use ($userId): void {
                 $query->where('petani_id', $userId)
                     ->orWhere('pengepul_id', $userId);
-            })
-            ->count();
+            });
+
+        $count = (clone $baseQuery)->count();
+        $latestUnread = null;
+
+        if ($count > 0) {
+            $latestMessage = (clone $baseQuery)
+                ->with('sender')
+                ->orderByDesc('id_message')
+                ->first();
+
+            if ($latestMessage !== null) {
+                $latestUnread = [
+                    'id' => (int) $latestMessage->id_message,
+                    'conversation_id' => (int) $latestMessage->id_conversation,
+                    'sender_name' => (string) ($latestMessage->sender?->displayName() ?? 'Pengguna SIPKaret'),
+                    'preview' => $latestMessage->previewText(80),
+                    'is_e2ee' => (bool) $latestMessage->is_e2ee,
+                    'url' => route('chat.show', $latestMessage->id_conversation),
+                    'sent_at' => $latestMessage->created_at?->timezone('Asia/Jakarta')->format('H:i') ?? '',
+                ];
+            }
+        }
 
         return response()->json([
             'ok' => true,
             'unread_count' => $count,
+            'latest_unread' => $latestUnread,
         ]);
     }
 
