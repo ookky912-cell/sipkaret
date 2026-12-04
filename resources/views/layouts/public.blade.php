@@ -74,28 +74,28 @@
         </div>
     </div>
 
-    <!-- Mobile Collapsible Navigation Menu -->
-    <div id="public-mobile-menu" class="hidden md:hidden bg-[#0B2724] border-t border-white/15 border-b border-white/10 px-4 py-2 divide-y divide-white/10 shadow-xl transition-all">
+    <!-- Mobile Collapsible Navigation Menu (Selaras Hijau Hutan + Motif Batik Daun & Pembatas Menu) -->
+    <div id="public-mobile-menu" class="hidden md:hidden relative overflow-hidden bg-gradient-to-b from-[#0F3632] via-[#134540] to-[#0D2E2B] bg-batik-daun border-t border-white/15 border-b border-accent/25 px-4 py-2 divide-y divide-emerald-200/15 shadow-xl transition-all">
         <div class="py-1.5">
-            <a href="{{ route('landing') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold {{ request()->routeIs('landing') ? 'text-[#D9EF1A] bg-white/12 border border-accent/30 shadow-2xs' : 'text-emerald-100/85 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('landing') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors {{ request()->routeIs('landing') ? 'text-[#D9EF1A] bg-white/12 border border-accent/40 shadow-2xs' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}">
                 <i class="fa-solid fa-house w-4 text-center text-accent"></i>
                 <span>Beranda</span>
             </a>
         </div>
         <div class="py-1.5">
-            <a href="{{ route('tentang') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold {{ request()->routeIs('tentang*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/30 shadow-2xs' : 'text-emerald-100/85 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('tentang') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors {{ request()->routeIs('tentang*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/40 shadow-2xs' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}">
                 <i class="fa-solid fa-circle-info w-4 text-center text-accent"></i>
                 <span>Tentang Kami</span>
             </a>
         </div>
         <div class="py-1.5">
-            <a href="{{ route('panduan') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold {{ request()->routeIs('panduan*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/30 shadow-2xs' : 'text-emerald-100/85 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('panduan') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors {{ request()->routeIs('panduan*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/40 shadow-2xs' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}">
                 <i class="fa-solid fa-book-open w-4 text-center text-accent"></i>
                 <span>Panduan Penggunaan</span>
             </a>
         </div>
         <div class="py-1.5">
-            <a href="{{ route('kontak') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold {{ request()->routeIs('kontak*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/30 shadow-2xs' : 'text-emerald-100/85 hover:bg-white/10 hover:text-white' }}">
+            <a href="{{ route('kontak') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors {{ request()->routeIs('kontak*') ? 'text-[#D9EF1A] bg-white/12 border border-accent/40 shadow-2xs' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}">
                 <i class="fa-solid fa-phone w-4 text-center text-accent"></i>
                 <span>Kontak Kami</span>
             </a>
