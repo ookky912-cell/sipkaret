@@ -23,7 +23,7 @@
     $defaultAvatarIcon = $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user');
 @endphp
 
-<div class="max-w-4xl space-y-4"
+<div class="w-full space-y-4"
      x-data="{
         tab: '{{ $defaultAkunTab }}',
         syncHash() {
@@ -36,40 +36,29 @@
      x-init="syncHash()"
      @hashchange.window="syncHash()">
 
-    <!-- Kartu Ringkas Identitas Akun + Foto Profil Galeri (Gaya WhatsApp) + Tombol Keluar -->
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-            <button type="button" onclick="bukaModalFotoProfil()"
-                class="relative w-14 h-14 rounded-full shrink-0 group focus:outline-none focus:ring-2 focus:ring-primary/50"
-                title="Ubah foto profil dari galeri" aria-label="Ubah foto profil dari galeri">
-                <span class="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-lg shadow-2xs ring-2 ring-emerald-100">
-                    <img data-current-user-avatar-img src="{{ $userAvatarUrl ?: '' }}" alt="Foto profil {{ $user->nama_lengkap }}"
-                        class="w-full h-full object-cover {{ $userAvatarUrl ? '' : 'hidden' }}">
-                    <i data-current-user-avatar-fallback class="fa-solid {{ $defaultAvatarIcon }} {{ $userAvatarUrl ? 'hidden' : '' }}"></i>
-                </span>
-                <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#144842] group-hover:bg-primary text-white border-2 border-white flex items-center justify-center shadow-xs transition-colors">
-                    <i class="fa-solid fa-camera text-[10px]"></i>
-                </span>
-            </button>
-            <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $user->nama_lengkap }}</h2>
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0 {{ $user->isAdmin() ? 'bg-purple-100 text-purple-800' : ($user->isPengepul() ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
-                        {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pembeli' : 'Petani') }}
-                    </span>
-                </div>
-                <p class="text-xs text-slate-500 truncate">{{ $user->email }}</p>
-                <button type="button" onclick="bukaModalFotoProfil()" class="text-[11px] font-bold text-primary hover:underline mt-0.5 inline-flex items-center gap-1">
-                    <i class="fa-solid fa-image text-[10px]"></i>
-                    <span>Ubah foto galeri</span>
-                </button>
-            </div>
-        </div>
-        <button type="button" onclick="bukaModalKeluar()"
-            class="shrink-0 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200/80 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
-            <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
-            <span>Keluar</span>
+    <!-- Kartu Ringkas Identitas Akun + Foto Profil Galeri (Ketuk Foto untuk Ganti) -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-5 flex items-center gap-3.5">
+        <button type="button" onclick="bukaModalFotoProfil()"
+            class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 group focus:outline-none focus:ring-2 focus:ring-primary/50"
+            title="Ketuk untuk ubah foto profil dari galeri" aria-label="Ketuk untuk ubah foto profil dari galeri">
+            <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-lg sm:text-xl shadow-2xs ring-2 ring-emerald-100">
+                <img data-current-user-avatar-img src="{{ $userAvatarUrl ?: '' }}" alt="Foto profil {{ $user->nama_lengkap }}"
+                    class="w-full h-full object-cover {{ $userAvatarUrl ? '' : 'hidden' }}">
+                <i data-current-user-avatar-fallback class="fa-solid {{ $defaultAvatarIcon }} {{ $userAvatarUrl ? 'hidden' : '' }}"></i>
+            </span>
+            <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#144842] group-hover:bg-primary text-white border-2 border-white flex items-center justify-center shadow-xs transition-colors">
+                <i class="fa-solid fa-camera text-[10px]"></i>
+            </span>
         </button>
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $user->nama_lengkap }}</h2>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0 {{ $user->isAdmin() ? 'bg-purple-100 text-purple-800' : ($user->isPengepul() ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
+                    {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pembeli' : 'Petani') }}
+                </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 truncate mt-0.5">{{ $user->email }}</p>
+        </div>
     </div>
 
     <!-- Modal / Bottom Sheet Ubah Foto Profil dari Galeri (Gaya WhatsApp) -->
@@ -137,38 +126,38 @@
         </div>
     @endif
 
-    <!-- Tab Navigasi Ringkas 1 Baris -->
+    <!-- Tab Navigasi Ringkas 1 Baris (Responsif HP hingga Desktop) -->
     <div class="bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 grid {{ $user->isAdmin() ? 'grid-cols-3' : 'grid-cols-4' }} gap-1">
         <button type="button" @click="tab = 'profil'"
-            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            class="py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0"
             :class="tab === 'profil' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-            <i class="fa-solid fa-user-pen text-[11px]"></i>
-            <span>Profil</span>
+            <i class="fa-solid fa-user-pen text-[11px] shrink-0"></i>
+            <span class="truncate">Profil</span>
         </button>
         <button type="button" @click="tab = 'keamanan'"
-            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            class="py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0"
             :class="tab === 'keamanan' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-            <i class="fa-solid fa-shield-halved text-[11px]"></i>
-            <span>Keamanan</span>
+            <i class="fa-solid fa-shield-halved text-[11px] shrink-0"></i>
+            <span class="truncate">Keamanan</span>
             @if($user->hasTwoFactorEnabled())
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
             @endif
         </button>
         <button type="button" @click="tab = 'sesi'"
-            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            class="py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0"
             :class="tab === 'sesi' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-            <i class="fa-solid fa-laptop-mobile text-[11px]"></i>
-            <span>Sesi</span>
+            <i class="fa-solid fa-laptop-mobile text-[11px] shrink-0"></i>
+            <span class="truncate">Sesi</span>
             @if($sessionCount > 1)
-                <span class="px-1.5 rounded-full bg-slate-200 text-slate-700 text-[10px]">{{ $sessionCount }}</span>
+                <span class="px-1.5 rounded-full bg-slate-200 text-slate-700 text-[10px] shrink-0">{{ $sessionCount }}</span>
             @endif
         </button>
         @if(! $user->isAdmin())
             <button type="button" @click="tab = 'privasi'"
-                class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                class="py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0"
                 :class="tab === 'privasi' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
-                <i class="fa-solid fa-user-shield text-[11px]"></i>
-                <span>Privasi</span>
+                <i class="fa-solid fa-user-shield text-[11px] shrink-0"></i>
+                <span class="truncate">Privasi</span>
             </button>
         @endif
     </div>
