@@ -4,116 +4,99 @@
 @section('header_title', 'Riwayat Hasil Sadapan & Penjualan')
 
 @section('subcontent')
-<div class="{{ Auth::check() ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 py-8' }} space-y-6">
-    <!-- Header Halaman -->
-    <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 mb-1.5">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Catatan Sadapan &amp; Penjualan</span>
+<div class="{{ Auth::check() ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 py-8' }} space-y-4" x-data="{ selectedSale: null }" @keydown.escape.window="selectedSale = null">
+    <!-- Header Ringkas -->
+    <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Riwayat Sadapan &amp; Penjualan</h2>
+            <p class="text-xs text-slate-500 truncate">Rekap timbangan getah dan catatan transaksi penjualan Anda.</p>
         </div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Riwayat Sadapan &amp; Penjualan</h2>
-        <p class="text-xs sm:text-sm text-slate-600 mt-1">Lihat semua catatan timbangan getah harian dan riwayat penjualan karet Anda.</p>
+        @auth
+            <button type="button" onclick="bukaModalSampah()"
+                class="shrink-0 text-xs font-bold px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors inline-flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-trash-arrow-up text-xs text-primary"></i>
+                <span>Sampah ({{ ($sampahPenjualan ?? collect())->count() }})</span>
+            </button>
+        @endauth
     </div>
 
-    <!-- Filter Periode (Bulan & Tahun) -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5">
-        <form action="{{ route('riwayat') }}" method="GET" class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-filter text-primary text-sm"></i>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pilih Bulan &amp; Tahun:</span>
-            </div>
+    <!-- Filter Periode Ringkas 1 Baris -->
+    <form action="{{ route('riwayat') }}" method="GET" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-3 flex items-center gap-2">
+        <select name="bulan" aria-label="Pilih Bulan" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="">Semua Bulan</option>
+            @for($m = 1; $m <= 12; $m++)
+                <option value="{{ sprintf('%02d', $m) }}" {{ ($filterBulan ?? '') == sprintf('%02d', $m) ? 'selected' : '' }}>
+                    {{ \Carbon\Carbon::create(null, $m, 1)->locale('id')->isoFormat('MMMM') }}
+                </option>
+            @endfor
+        </select>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <!-- Dropdown Bulan -->
-                <div class="relative">
-                    <select name="bulan" class="appearance-none pl-3.5 pr-8 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-                        <option value="">Semua Bulan</option>
-                        @for($m = 1; $m <= 12; $m++)
-                            <option value="{{ sprintf('%02d', $m) }}" {{ ($filterBulan ?? '') == sprintf('%02d', $m) ? 'selected' : '' }}>
-                                {{ \Carbon\Carbon::create(null, $m, 1)->locale('id')->isoFormat('MMMM') }}
-                            </option>
-                        @endfor
-                    </select>
-                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
-                </div>
+        <select name="tahun" aria-label="Pilih Tahun" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+            <option value="">Semua Tahun</option>
+            @foreach(range(date('Y') - 2, date('Y') + 1) as $yr)
+                <option value="{{ $yr }}" {{ (string) ($filterTahun ?? '') === (string) $yr ? 'selected' : '' }}>
+                    {{ $yr }}
+                </option>
+            @endforeach
+        </select>
 
-                <!-- Dropdown Tahun -->
-                <div class="relative">
-                    <select name="tahun" class="appearance-none pl-3.5 pr-8 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
-                        <option value="">Semua Tahun</option>
-                        @foreach(range(date('Y') - 2, date('Y') + 1) as $yr)
-                            <option value="{{ $yr }}" {{ (string) ($filterTahun ?? '') === (string) $yr ? 'selected' : '' }}>
-                                Tahun {{ $yr }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
-                </div>
+        <button type="submit" class="shrink-0 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs transition-colors">
+            Filter
+        </button>
 
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm transition-colors flex items-center gap-1.5 shadow-xs">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <span>Tampilkan</span>
-                </button>
+        @if(!empty($filterBulan) || !empty($filterTahun))
+            <a href="{{ route('riwayat') }}" class="shrink-0 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors" title="Reset filter">
+                <i class="fa-solid fa-rotate-left"></i>
+            </a>
+        @endif
+    </form>
 
-                @if(!empty($filterBulan) || !empty($filterTahun))
-                    <a href="{{ route('riwayat') }}" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition-colors">
-                        Ulang
-                    </a>
-                @endif
-            </div>
-        </form>
-    </div>
-
-    <!-- 4 Kartu KPI Ringkasan Akumulasi -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Getah -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg flex-shrink-0">
+    <!-- 4 Kartu KPI Padat -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-scale-balanced"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-600 font-bold block">Total Getah</span>
-                <div class="text-lg sm:text-xl font-extrabold text-slate-900 truncate mt-0.5">
-                    {{ number_format($totalKg, 1, ',', '.') }} <span class="text-xs font-bold text-slate-600">Kg</span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Total Getah</span>
+                <div class="text-sm sm:text-lg font-extrabold text-slate-900 truncate">
+                    {{ number_format($totalKg, 1, ',', '.') }} <span class="text-[11px] font-semibold text-slate-500">Kg</span>
                 </div>
             </div>
         </div>
 
-        <!-- Hari Sadap -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-lg flex-shrink-0">
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-calendar-check"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-600 font-bold block">Hari Sadap</span>
-                <div class="text-lg sm:text-xl font-extrabold text-emerald-700 truncate mt-0.5">
-                    {{ $hariMenyadap }} <span class="text-xs font-bold text-slate-600">Hari</span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Hari Sadap</span>
+                <div class="text-sm sm:text-lg font-extrabold text-emerald-700 truncate">
+                    {{ $hariMenyadap }} <span class="text-[11px] font-semibold text-slate-500">Hari</span>
                 </div>
             </div>
         </div>
 
-        <!-- Total Pendapatan -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-lg flex-shrink-0">
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-wallet"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-600 font-bold block">Total Pendapatan</span>
-                <div class="text-lg sm:text-xl font-extrabold text-teal-800 truncate mt-0.5">
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Pendapatan</span>
+                <div class="text-sm sm:text-lg font-extrabold text-teal-800 truncate">
                     Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
                 </div>
             </div>
         </div>
 
-        <!-- Rata-rata per Sadap -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg flex-shrink-0">
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-chart-line"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-600 font-bold block">Rata-rata/Sadap</span>
-                <div class="text-lg sm:text-xl font-extrabold text-slate-900 truncate mt-0.5">
-                    {{ number_format($rataRata, 1, ',', '.') }} <span class="text-xs font-bold text-slate-600">Kg</span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Rata-rata</span>
+                <div class="text-sm sm:text-lg font-extrabold text-slate-900 truncate">
+                    {{ number_format($rataRata, 1, ',', '.') }} <span class="text-[11px] font-semibold text-slate-500">Kg</span>
                 </div>
             </div>
         </div>
@@ -121,81 +104,120 @@
 
     <!-- Flash Message Notifikasi -->
     @if(session('success'))
-        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 shadow-xs">
-            <i class="fa-solid fa-circle-check text-base text-emerald-600"></i>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
             <span>{{ session('success') }}</span>
         </div>
     @endif
 
-    <!-- Tabel Riwayat Transaksi Penjualan Getah Karet -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-sm font-bold">
-                    <i class="fa-solid fa-receipt"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">Riwayat Penjualan Getah</h3>
-                    <p class="text-xs text-slate-600 mt-0.5">Catatan penjualan getah karet kepada pembeli</p>
-                </div>
+    <!-- Daftar Riwayat Transaksi Penjualan Getah Karet -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Riwayat Penjualan Getah</h3>
+                <p class="text-[11px] text-slate-500 truncate">Ketuk baris atau <i class="fa-solid fa-ellipsis-vertical text-[10px]"></i> untuk ubah &amp; hapus</p>
             </div>
-            <div class="flex items-center gap-2 self-start sm:self-auto">
-                <span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-50 text-teal-800">
-                    {{ $daftarPenjualan->count() }} Transaksi Terjual
-                </span>
-                @auth
-                    <button type="button" onclick="bukaModalSampah()"
-                        class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors inline-flex items-center gap-1.5">
-                        <i class="fa-solid fa-trash-arrow-up text-xs text-primary"></i>
-                        <span>Sampah ({{ ($sampahPenjualan ?? collect())->count() }})</span>
-                    </button>
-                @endauth
-            </div>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 shrink-0">
+                {{ $daftarPenjualan->count() }} Transaksi
+            </span>
         </div>
 
         @if($daftarPenjualan->isEmpty())
-            <div class="p-12 text-center text-slate-600 text-sm">
-                <i class="fa-solid fa-receipt text-4xl mb-3 text-slate-300 block"></i>
+            <div class="p-8 text-center text-slate-500 text-xs sm:text-sm">
+                <i class="fa-solid fa-receipt text-2xl mb-2 text-slate-300 block"></i>
                 Belum ada catatan penjualan untuk periode ini.
             </div>
         @else
-            <!-- Mobile View: Card List Transaksi Penjualan untuk HP -->
-            <div class="sm:hidden divide-y-2 divide-slate-200">
+            <!-- Mobile View: List Ramping + Klik / Titik 3 Modal Detail & Aksi -->
+            <div class="sm:hidden divide-y divide-slate-100">
                 @foreach($daftarPenjualan as $jual)
-                    <div class="p-4 space-y-2.5 hover:bg-slate-50/60 transition-colors">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="min-w-0">
-                                <span class="text-sm font-bold text-slate-900 block leading-tight">
-                                    {{ \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('dddd, D MMMM Y') }}
-                                </span>
-                                <span class="text-xs text-slate-600 block mt-0.5">
-                                    Pembeli: <strong class="text-slate-800">{{ $jual->nama_pembeli ?: 'Pembeli Lokal' }}</strong>
-                                </span>
-                            </div>
-                            <span class="text-sm font-black text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100 shrink-0">
-                                Rp {{ number_format($jual->total, 0, ',', '.') }}
+                    @php
+                        $saleDetail = [
+                            'id' => (int) $jual->id_penjualan,
+                            'tanggal_raw' => (string) $jual->tanggal_jual,
+                            'tanggal_label' => \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('dddd, D MMMM Y'),
+                            'tanggal_singkat' => \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('D MMM Y'),
+                            'pembeli' => (string) ($jual->nama_pembeli ?: 'Pembeli Lokal'),
+                            'pembeli_raw' => (string) ($jual->nama_pembeli ?? ''),
+                            'kg' => (float) $jual->jumlah_kg,
+                            'kg_label' => number_format($jual->jumlah_kg, 1, ',', '.').' Kg',
+                            'harga' => (float) $jual->harga_per_kg,
+                            'harga_label' => 'Rp '.number_format($jual->harga_per_kg, 0, ',', '.').'/Kg',
+                            'total_label' => 'Rp '.number_format($jual->total, 0, ',', '.'),
+                        ];
+                    @endphp
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 hover:bg-slate-50/80 transition-colors">
+                        <button type="button"
+                            data-sale="{{ json_encode($saleDetail, JSON_UNESCAPED_UNICODE) }}"
+                            @click="selectedSale = JSON.parse($el.dataset.sale)"
+                            class="flex-1 min-w-0 text-left focus:outline-none">
+                            <span class="text-sm font-bold text-slate-900 block truncate">
+                                {{ \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('D MMM Y') }} &bull; {{ number_format($jual->jumlah_kg, 1, ',', '.') }} Kg
                             </span>
+                            <span class="text-xs text-slate-500 block truncate">
+                                {{ $jual->nama_pembeli ?: 'Pembeli Lokal' }} &bull; Rp {{ number_format($jual->harga_per_kg, 0, ',', '.') }}/Kg
+                            </span>
+                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button"
+                                data-sale="{{ json_encode($saleDetail, JSON_UNESCAPED_UNICODE) }}"
+                                @click="selectedSale = JSON.parse($el.dataset.sale)"
+                                class="text-sm font-extrabold text-emerald-800 pr-1 focus:outline-none">
+                                Rp {{ number_format($jual->total, 0, ',', '.') }}
+                            </button>
+                            <button type="button"
+                                data-sale="{{ json_encode($saleDetail, JSON_UNESCAPED_UNICODE) }}"
+                                @click="selectedSale = JSON.parse($el.dataset.sale)"
+                                class="w-8 h-8 rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center"
+                                aria-label="Opsi transaksi">
+                                <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+                            </button>
                         </div>
-
-                        <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50/80 px-3 py-2 rounded-xl">
-                            <span>Berat: <strong>{{ number_format($jual->jumlah_kg, 1, ',', '.') }} Kg</strong></span>
-                            <span>Harga: <strong>Rp {{ number_format($jual->harga_per_kg, 0, ',', '.') }}/Kg</strong></span>
-                        </div>
-
-                        @auth
-                            <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100/80">
-                                <button type="button" onclick="bukaModalEditPenjualan({{ $jual->id_penjualan }}, '{{ $jual->tanggal_jual }}', {{ $jual->jumlah_kg }}, {{ $jual->harga_per_kg }}, '{{ addslashes($jual->nama_pembeli ?? '') }}')"
-                                    class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 hover:bg-teal-100 font-bold text-xs transition-colors flex items-center gap-1.5">
-                                    <i class="fa-solid fa-pen-to-square text-xs"></i> Ubah
-                                </button>
-                                <button type="button" onclick="bukaModalHapusPenjualan({{ $jual->id_penjualan }}, '{{ \Carbon\Carbon::parse($jual->tanggal_jual)->isoFormat('D MMM Y') }}')"
-                                    class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-xs transition-colors flex items-center gap-1.5">
-                                    <i class="fa-solid fa-trash text-xs"></i> Hapus
-                                </button>
-                            </div>
-                        @endauth
                     </div>
                 @endforeach
+            </div>
+
+            <!-- Modal Detail & Aksi Transaksi (Mobile) -->
+            <div x-show="selectedSale !== null" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="selectedSale = null">
+                <div x-show="selectedSale !== null" class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="text-base font-extrabold text-slate-900" x-text="selectedSale?.tanggal_label"></h3>
+                            <p class="text-xs text-slate-500" x-text="'Pembeli: ' + (selectedSale?.pembeli || '')"></p>
+                        </div>
+                        <button type="button" @click="selectedSale = null" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="Tutup">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-900">Total Pendapatan</span>
+                        <span class="text-lg font-extrabold text-primary" x-text="selectedSale?.total_label"></span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-slate-500 block">Berat</span>
+                            <strong class="text-slate-900" x-text="selectedSale?.kg_label"></strong>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-slate-500 block">Harga Satuan</span>
+                            <strong class="text-slate-900" x-text="selectedSale?.harga_label"></strong>
+                        </div>
+                    </div>
+                    @auth
+                        <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+                            <button type="button"
+                                @click="const s = selectedSale; selectedSale = null; bukaModalEditPenjualan(s.id, s.tanggal_raw, s.kg, s.harga, s.pembeli_raw)"
+                                class="flex-1 py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-pen-to-square"></i> Ubah
+                            </button>
+                            <button type="button"
+                                @click="const s = selectedSale; selectedSale = null; bukaModalHapusPenjualan(s.id, s.tanggal_singkat)"
+                                class="flex-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    @endauth
+                </div>
             </div>
 
             <!-- Desktop View: Clean Table -->

@@ -4,41 +4,36 @@
 @section('header_title', 'Cuaca & Rekomendasi Waktu Ngaret')
 
 @section('subcontent')
-<div class="space-y-6">
-    <!-- Header Aksi & Filter Wilayah Real-Time -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 mb-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                <span>Prakiraan Cuaca Terbaru</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Prakiraan Cuaca Kebun Karet</h2>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1">
-                {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM Y') }} &bull; Sumber: Open-Meteo &amp; BMKG Indonesia
+<div class="space-y-4">
+    <!-- Header Ringkas + Filter Wilayah 1 Baris -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="min-w-0">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Prakiraan Cuaca Kebun Karet</h2>
+            <p class="text-xs text-slate-500 truncate">
+                {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM Y') }} &bull; Open-Meteo &amp; BMKG
             </p>
         </div>
 
-        <!-- Filter Wilayah Sentra Karet & Tombol Refresh -->
-        <div class="flex flex-wrap items-center gap-2">
-            <form action="{{ route('cuaca') }}" method="GET" class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+            <form action="{{ route('cuaca') }}" method="GET" class="flex-1 sm:flex-none">
                 <div class="relative">
-                    <select name="lokasi" onchange="this.form.submit()"
-                        class="appearance-none pl-8 pr-8 py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-bold text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+                    <select name="lokasi" onchange="this.form.submit()" aria-label="Pilih wilayah cuaca"
+                        class="w-full appearance-none pl-7 pr-7 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
                         @foreach($daftarWilayah as $key => $info)
                             <option value="{{ $key }}" {{ ($selectedLokasi ?? 'Riau') === $key ? 'selected' : '' }}>
                                 {{ $info['nama'] }}
                             </option>
                         @endforeach
                     </select>
-                    <i class="fa-solid fa-location-dot absolute left-2.5 top-1/2 -translate-y-1/2 text-primary text-xs pointer-events-none"></i>
-                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+                    <i class="fa-solid fa-location-dot absolute left-2.5 top-1/2 -translate-y-1/2 text-primary text-[11px] pointer-events-none"></i>
+                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] pointer-events-none"></i>
                 </div>
             </form>
 
             <a href="{{ route('cuaca', ['lokasi' => $selectedLokasi ?? 'Riau', 'refresh' => 1]) }}"
-                class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center gap-1.5">
-                <i class="fa-solid fa-arrows-rotate text-accent"></i>
-                <span>Perbarui Cuaca</span>
+                class="shrink-0 px-3 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-2xs transition-colors inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-arrows-rotate text-accent text-[11px]"></i>
+                <span>Perbarui</span>
             </a>
         </div>
     </div>
@@ -224,17 +219,17 @@
     <div class="relative overflow-hidden bg-batik-daun p-5 sm:p-6 rounded-3xl bg-gradient-to-r {{ ($isSadap ?? false) ? 'from-primary to-primary-light' : 'from-slate-800 to-slate-900' }} text-white shadow-md">
         <div class="space-y-1">
             @if($isSadap ?? false)
-                <h4 class="text-base font-bold flex items-center gap-2">
+                <h4 class="text-sm sm:text-base font-bold flex items-center gap-2">
                     <i class="fa-solid fa-circle-check text-accent"></i>
                     <span>Cuaca Mendukung untuk Menyadap Hari Ini!</span>
                 </h4>
-                <p class="text-xs text-emerald-100">Kondisi kebun kondusif dan getah mengalir optimal. Setelah menyadap, catat timbangan getah Anda melalui menu Catat Hasil untuk memantau akumulasi panen harian.</p>
+                <p class="text-xs text-emerald-100">Kondisi kebun kondusif dan getah mengalir optimal. Lakukan penyadapan pagi pada pukul 07.00 &ndash; 11.30 WIB saat tekanan turgor pohon berada di puncaknya.</p>
             @else
-                <h4 class="text-base font-bold flex items-center gap-2">
+                <h4 class="text-sm sm:text-base font-bold flex items-center gap-2">
                     <i class="fa-solid fa-cloud-showers-heavy text-amber-400"></i>
                     <span>Cuaca Belum Mendukung untuk Menyadap Hari Ini</span>
                 </h4>
-                <p class="text-xs text-slate-300">Peluang hujan tinggi berisiko membilas getah lateks dari mangkuk. Manfaatkan waktu untuk memantau harga pasar getah terkini atau perawatan alat sadap.</p>
+                <p class="text-xs text-slate-300">Peluang hujan tinggi berisiko membilas getah lateks dari mangkuk dan memicu penyakit bidang sadap. Sebaiknya tunda penyadapan hingga batang pohon kering.</p>
             @endif
         </div>
     </div>

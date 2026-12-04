@@ -4,74 +4,46 @@
 @section('header_title', 'Catat Hasil Sadapan Getah Karet')
 
 @section('subcontent')
-<div class="{{ Auth::check() ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 py-8' }} space-y-6">
-    <!-- Header Halaman -->
+<div class="{{ Auth::check() ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 py-8' }} space-y-4">
+    <!-- Header Ringkas -->
     <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 mb-1.5">
-            <i class="fa-solid fa-scale-balanced text-accent"></i>
-            <span>Formulir Timbangan Harian</span>
-        </div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Catat Hasil Sadapan Getah Karet</h2>
-        <p class="text-xs sm:text-sm text-slate-600 mt-1">Catat berat timbangan getah harian dan hitung perkiraan pendapatan secara otomatis.</p>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Catat Hasil Sadapan Getah Karet</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Catat timbangan getah harian &amp; hitung perkiraan pendapatan secara otomatis.</p>
     </div>
 
-    <!-- 3 Kartu Ringkasan Informasi Terkini -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- 1. Harga Acuan Hari Ini -->
-        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl flex-shrink-0 shadow-sm">
-                <i class="fa-solid fa-tag"></i>
-            </div>
-            <div class="min-w-0">
-                <span class="text-xs text-slate-700 font-bold block">Harga Beli Terkini</span>
-                @if($hargaTerkini)
-                    <div class="text-xl font-extrabold text-primary truncate mt-0.5">
-                        Rp {{ number_format($hargaTerkini->harga_per_kg, 0, ',', '.') }}
-                        <span class="text-xs font-bold text-slate-600">/Kg</span>
-                    </div>
-                    <span class="text-xs text-slate-600 truncate block">Sumber: {{ $hargaTerkini->sumber_harga ?: 'Pembeli Terdaftar' }}</span>
-                @else
-                    <div class="text-lg font-extrabold text-slate-600 truncate mt-0.5">
-                        Belum Ada
-                    </div>
-                    <span class="text-xs text-slate-600 truncate block">Masukkan sesuai harga jual Anda</span>
-                @endif
-            </div>
-        </div>
-
-        <!-- 2. Status Sadapan Hari Ini -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl {{ $sadapanHariIni ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }} flex items-center justify-center text-xl flex-shrink-0">
+    <!-- Strip Ringkas 2 Kolom (Fokus Timbangan & Referensi Harga) -->
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+        <!-- 1. Status Sadapan Hari Ini -->
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl {{ $sadapanHariIni ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }} flex items-center justify-center text-sm sm:text-base shrink-0">
                 <i class="fa-solid {{ $sadapanHariIni ? 'fa-calendar-check' : 'fa-hourglass-half' }}"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-700 font-bold block">Sadapan Hari Ini</span>
-                <div class="text-xl font-extrabold {{ $sadapanHariIni ? 'text-emerald-700' : 'text-slate-800' }} truncate mt-0.5">
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Sadapan Hari Ini</span>
+                <div class="text-sm sm:text-lg font-extrabold {{ $sadapanHariIni ? 'text-emerald-700' : 'text-slate-800' }} truncate leading-tight mt-0.5">
                     @if($sadapanHariIni)
-                        {{ number_format($sadapanHariIni->jumlah_kg, 1, ',', '.') }} <span class="text-xs font-bold text-slate-600">Kg</span>
+                        {{ number_format($sadapanHariIni->jumlah_kg, 1, ',', '.') }} Kg
                     @else
                         Belum Dicatat
                     @endif
                 </div>
-                <span class="text-xs text-slate-600 truncate block">
-                    {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM Y') }}
-                </span>
             </div>
         </div>
 
-        <!-- 3. Rekomendasi Waktu Sadap -->
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-xl flex-shrink-0">
-                <i class="fa-solid fa-clock"></i>
+        <!-- 2. Referensi Harga Beli Terkini -->
+        <div class="bg-emerald-50/70 p-3 sm:p-4 rounded-2xl border border-emerald-200/80 shadow-2xs flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-sm sm:text-base shrink-0">
+                <i class="fa-solid fa-tag"></i>
             </div>
             <div class="min-w-0">
-                <span class="text-xs text-slate-700 font-bold block">Waktu Sadap Terbaik</span>
-                <div class="text-xl font-extrabold text-slate-900 truncate mt-0.5">
-                    07.00 - 11.30
-                </div>
-                <a href="{{ route('cuaca') }}" class="text-xs text-primary font-bold hover:underline truncate block">
-                    Cek Prakiraan Cuaca &rarr;
-                </a>
+                <span class="text-[11px] text-emerald-800 font-bold block truncate">Harga Referensi</span>
+                @if($hargaTerkini)
+                    <div class="text-sm sm:text-lg font-extrabold text-primary truncate leading-tight mt-0.5">
+                        Rp {{ number_format($hargaTerkini->harga_per_kg, 0, ',', '.') }}<span class="text-[10px] font-semibold text-slate-500">/Kg</span>
+                    </div>
+                @else
+                    <div class="text-sm sm:text-base font-extrabold text-slate-600 truncate leading-tight mt-0.5">Isi manual</div>
+                @endif
             </div>
         </div>
     </div>

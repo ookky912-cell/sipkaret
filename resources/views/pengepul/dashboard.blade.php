@@ -121,52 +121,35 @@
         </div>
     </div>
 
-    <!-- 2. Baris 4 Metrik Ringkas -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-600">Harga Beli Anda</span>
-                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-tag"></i></span>
+    <!-- 2. Baris 3 Metrik Ringkas (Tanpa Duplikasi Kartu Harga Hero) -->
+    <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <a href="{{ route('chat.index') }}" class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 hover:border-primary/40 shadow-2xs transition-all group">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] sm:text-xs font-bold text-slate-500 truncate">Pesan Baru</span>
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-bell"></i></span>
             </div>
-            <p class="text-lg sm:text-xl font-extrabold text-slate-900">
-                {{ $user->harga_beli_per_kg ? 'Rp '.number_format($user->harga_beli_per_kg, 0, ',', '.') : '-' }}
+            <p class="text-base sm:text-xl font-extrabold {{ $totalPesanBelumDibaca > 0 ? 'text-primary' : 'text-slate-900' }}">
+                {{ $totalPesanBelumDibaca }}
             </p>
-            <p class="text-xs text-slate-600 mt-1">
-                @if($hargaDaerahSaya)
-                    Rata-rata {{ $hargaDaerahSaya['kabupaten'] }}: Rp {{ number_format($hargaDaerahSaya['median'], 0, ',', '.') }}
-                @else
-                    Per kilogram getah karet
-                @endif
-            </p>
-        </div>
-
-        <a href="{{ route('chat.index') }}" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-primary/40 shadow-xs transition-all group">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-600">Pesan Baru</span>
-                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs group-hover:scale-105 transition-transform"><i class="fa-solid fa-bell"></i></span>
-            </div>
-            <p class="text-lg sm:text-xl font-extrabold {{ $totalPesanBelumDibaca > 0 ? 'text-primary' : 'text-slate-900' }}">
-                {{ $totalPesanBelumDibaca }} <span class="text-xs sm:text-sm font-semibold text-slate-600">pesan</span>
-            </p>
-            <p class="text-xs text-primary font-bold mt-1">Klik untuk membalas &rarr;</p>
+            <p class="text-[11px] text-primary font-bold mt-0.5 truncate">Balas &rarr;</p>
         </a>
 
-        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-600">Obrolan Aktif</span>
-                <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs"><i class="fa-solid fa-comments"></i></span>
+        <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] sm:text-xs font-bold text-slate-500 truncate">Obrolan</span>
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-comments"></i></span>
             </div>
-            <p class="text-lg sm:text-xl font-extrabold text-slate-900">{{ $totalPercakapan }} <span class="text-xs sm:text-sm font-semibold text-slate-600">petani</span></p>
-            <p class="text-xs text-slate-600 mt-1">Terhubung lewat chat</p>
+            <p class="text-base sm:text-xl font-extrabold text-slate-900">{{ $totalPercakapan }}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 truncate">Petani aktif</p>
         </div>
 
-        <a href="{{ route('pengepul.petani') }}" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 hover:border-primary/40 shadow-xs transition-all group">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-slate-600">Petani Terdaftar</span>
-                <span class="w-8 h-8 rounded-lg bg-[#A1B307]/15 text-[#647004] flex items-center justify-center text-xs group-hover:scale-105 transition-transform"><i class="fa-solid fa-people-group"></i></span>
+        <a href="{{ route('pengepul.petani') }}" class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 hover:border-primary/40 shadow-2xs transition-all group">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] sm:text-xs font-bold text-slate-500 truncate">Petani</span>
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#A1B307]/15 text-[#647004] flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-people-group"></i></span>
             </div>
-            <p class="text-lg sm:text-xl font-extrabold text-slate-900">{{ $totalPetaniTerdaftar }} <span class="text-xs sm:text-sm font-semibold text-slate-600">akun</span></p>
-            <p class="text-xs text-primary font-bold mt-1">Lihat daftar petani &rarr;</p>
+            <p class="text-base sm:text-xl font-extrabold text-slate-900">{{ $totalPetaniTerdaftar }}</p>
+            <p class="text-[11px] text-primary font-bold mt-0.5 truncate">Lihat &rarr;</p>
         </a>
     </div>
 
@@ -334,7 +317,7 @@
                                     </span>
                                 </div>
                                 <p class="text-xs text-slate-600 truncate mt-0.5">
-                                    {{ $conv->latestMessage?->body ?? 'Percakapan dimulai' }}
+                                    {{ $conv->latestMessage ? $conv->latestMessage->previewText(56) : 'Percakapan dimulai' }}
                                 </p>
                             </div>
                             @if(($conv->unread_count ?? 0) > 0)
