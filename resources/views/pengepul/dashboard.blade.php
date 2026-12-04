@@ -10,8 +10,8 @@
 @endphp
 
 <div class="max-w-4xl space-y-4">
-    <!-- Ringkasan Singkat Identitas Lapak + Tombol Kotak Chat Kompak -->
-    <div class="bg-[#144842] rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <!-- Ringkasan Singkat Identitas Lapak + Motif Batik Daun Karet + Tombol Kotak Chat Kompak -->
+    <div class="relative overflow-hidden bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div class="flex items-center gap-3.5 min-w-0">
             <a href="{{ route('akun') }}" class="w-12 h-12 rounded-full overflow-hidden bg-white/10 border border-white/20 flex items-center justify-center text-accent shrink-0 shadow-xs" title="Ubah foto profil">
                 @if($avatarUrl)

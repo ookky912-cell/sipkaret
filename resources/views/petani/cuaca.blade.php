@@ -76,7 +76,7 @@
             $rekomendasi = $cuacaHariIni->rekomendasiNgaret?->rekomendasi ?? 'sadap';
             $isSadap = $rekomendasi === 'sadap';
         @endphp
-        <div class="rounded-2xl p-4 sm:p-6 {{ $isSadap ? 'bg-gradient-to-br from-[#134E48] to-[#1E655C] text-white' : 'bg-gradient-to-br from-[#9F1239] to-[#881337] text-white' }} shadow-sm relative overflow-hidden">
+        <div class="rounded-2xl p-4 sm:p-6 {{ $isSadap ? 'bg-gradient-to-br from-[#134E48] via-[#1A675C] to-[#23736B] bg-batik-daun text-white' : 'bg-gradient-to-br from-[#9F1239] via-[#BE123C] to-[#881337] bg-batik-daun-light text-white' }} shadow-sm relative overflow-hidden">
             <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-center">
                 <div class="md:col-span-8 space-y-3">
                     <div class="flex flex-wrap items-center gap-2">

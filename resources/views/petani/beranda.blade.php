@@ -10,8 +10,8 @@
 @endphp
 
 <div class="max-w-5xl space-y-4">
-    <!-- 1. Banner Sambutan Ringkas & Ringan (Tanpa Blur Berat) -->
-    <div id="tour-dash-hero" class="rounded-2xl p-4 sm:p-6 text-white shadow-sm border border-emerald-500/20 bg-gradient-to-r from-[#144842] to-[#1A5A54] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <!-- 1. Banner Sambutan Ringkas & Motif Batik Daun Karet -->
+    <div id="tour-dash-hero" class="relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-sm border border-emerald-500/20 bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div class="min-w-0 space-y-1">
             <p class="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">
                 {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM Y') }} &bull; {{ $user->kabupaten ?: 'Riau' }}

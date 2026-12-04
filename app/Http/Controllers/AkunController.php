@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AkunController extends Controller
@@ -129,23 +131,58 @@ class AkunController extends Controller
 
     /**
      * Unggah atau ganti foto profil akun dari galeri perangkat pengguna (gaya WhatsApp).
+     * Validasi memakai getimagesize() agar tetap bekerja aman walau ekstensi PHP fileinfo nonaktif di shared hosting.
      */
     public function updateAvatar(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
 
         $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'avatar' => ['required', 'file', 'max:2048'],
         ], [
             'avatar.required' => 'Pilih foto dari galeri terlebih dahulu.',
-            'avatar.image' => 'File harus berupa gambar yang valid.',
-            'avatar.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'avatar.file' => 'File foto tidak valid.',
             'avatar.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
+        $uploadedFile = $request->file('avatar');
+        $realPath = $uploadedFile?->getRealPath();
+        $imageInfo = is_string($realPath) && $realPath !== '' ? @getimagesize($realPath) : false;
+
+        $extension = match ($imageInfo[2] ?? null) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            default => null,
+        };
+
+        if ($extension === null) {
+            throw ValidationException::withMessages([
+                'avatar' => ['Format foto harus gambar JPG, PNG, atau WEBP yang valid.'],
+            ]);
+        }
+
+        if (! Schema::hasColumn('users', 'avatar_path')) {
+            $msg = 'Kolom foto profil belum tersedia di database. Jalankan php artisan migrate --force di server.';
+
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 503)
+                : back()->withErrors(['avatar' => $msg]);
+        }
+
         $disk = Storage::disk('local');
         $oldPath = $user->avatar_path;
-        $newPath = $request->file('avatar')->store('avatars', 'local');
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $newPath = $disk->putFileAs('avatars', $uploadedFile, $filename);
+
+        if (! is_string($newPath) || $newPath === '') {
+            Log::error('Gagal menulis file avatar ke disk local untuk user '.$user->id_user);
+            $msg = 'Gagal menyimpan file foto di server. Periksa izin folder storage/app/private.';
+
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 500)
+                : back()->withErrors(['avatar' => $msg]);
+        }
 
         $user->avatar_path = $newPath;
         $user->save();
@@ -192,17 +229,31 @@ class AkunController extends Controller
     }
 
     /**
-     * Sajikan foto profil pengguna secara aman dari penyimpanan lokal (bekerja konsisten di localhost dan cPanel).
+     * Sajikan foto profil pengguna secara aman dari penyimpanan lokal tanpa bergantung pada ekstensi fileinfo.
      */
     public function showAvatar(User $user): StreamedResponse
     {
         $disk = Storage::disk('local');
+        $path = (string) ($user->avatar_path ?? '');
 
-        if (empty($user->avatar_path) || ! $disk->exists((string) $user->avatar_path)) {
+        if ($path === '' || ! $disk->exists($path)) {
             abort(404);
         }
 
-        return $disk->response((string) $user->avatar_path, null, [
+        $mimeType = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+
+        return response()->stream(function () use ($disk, $path): void {
+            $stream = $disk->readStream($path);
+            if (is_resource($stream)) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $mimeType,
             'Cache-Control' => 'private, max-age=604800',
             'X-Content-Type-Options' => 'nosniff',
         ]);
