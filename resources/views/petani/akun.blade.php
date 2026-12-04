@@ -4,66 +4,139 @@
 @section('header_title', 'Pengaturan Akun & Profil')
 
 @section('subcontent')
-<div class="max-w-4xl space-y-6">
-    <!-- Header Halaman -->
-    <div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Akun &amp; Pengaturan</h2>
-        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-            {{ $user->isAdmin() ? 'Kelola identitas akun dan keamanan kata sandi Administrator Anda' : 'Kelola identitas akun, lokasi kabupaten, dan keamanan kata sandi Anda' }}
-        </p>
+@php
+    $defaultAkunTab = 'profil';
+    if (
+        ! empty($pendingSecret)
+        || (is_array($freshRecoveryCodes ?? null) && count($freshRecoveryCodes) > 0)
+        || $errors->has('current_password')
+        || $errors->has('password')
+        || $errors->has('two_factor_code')
+        || $errors->has('password_disable_2fa')
+    ) {
+        $defaultAkunTab = 'keamanan';
+    } elseif ($errors->has('konfirmasi_hapus') || $errors->has('password_hapus') || $errors->has('kode_otp')) {
+        $defaultAkunTab = $user->isAdmin() ? 'profil' : 'privasi';
+    }
+    $sessionCount = count($deviceSessions ?? []);
+@endphp
+
+<div class="max-w-4xl space-y-4"
+     x-data="{
+        tab: '{{ $defaultAkunTab }}',
+        syncHash() {
+            const h = window.location.hash;
+            if (h === '#keamanan-2fa' || h === '#keamanan-perangkat') this.tab = 'keamanan';
+            else if (h === '#perangkat-sesi') this.tab = 'sesi';
+            else if (h === '#pengaturan-privasi' && {{ $user->isAdmin() ? 'false' : 'true' }}) this.tab = 'privasi';
+        }
+     }"
+     x-init="syncHash()"
+     @hashchange.window="syncHash()">
+
+    <!-- Kartu Ringkas Identitas Akun + Tombol Keluar -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#144842] to-[#1A5A54] text-white flex items-center justify-center text-base shrink-0 shadow-2xs">
+                <i class="fa-solid {{ $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user') }}"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $user->nama_lengkap }}</h2>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0 {{ $user->isAdmin() ? 'bg-purple-100 text-purple-800' : ($user->isPengepul() ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
+                        {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pembeli' : 'Petani') }}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 truncate">{{ $user->email }}</p>
+            </div>
+        </div>
+        <button type="button" onclick="bukaModalKeluar()"
+            class="shrink-0 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200/80 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+            <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
+            <span>Keluar</span>
+        </button>
     </div>
 
+    <!-- Flash Message -->
     @if(session('success'))
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs">
-            <i class="fa-solid fa-circle-check text-base text-emerald-600 flex-shrink-0"></i>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600 shrink-0"></i>
             <span>{{ session('success') }}</span>
         </div>
     @endif
 
     @if(session('info'))
-        <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-semibold flex items-center gap-2.5 shadow-xs">
-            <i class="fa-solid fa-circle-info text-base text-primary flex-shrink-0"></i>
+        <div class="p-3 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-primary shrink-0"></i>
             <span>{{ session('info') }}</span>
         </div>
     @endif
 
-    <!-- 1. Bagian Profil Pengguna (Adaptif: Admin / Pembeli / Petani) -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg">
-                <i class="fa-solid {{ $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user-pen') }}"></i>
-            </div>
-            <div>
-                <h3 class="text-base font-bold text-slate-900">
-                    {{ $user->isAdmin() ? 'Profil Administrator' : ($user->isPengepul() ? 'Profil Pembeli' : 'Profil Petani') }}
-                </h3>
-                <p class="text-xs text-slate-600">
-                    {{ $user->isAdmin() ? 'Informasi identitas akun Administrator SIPKaret' : ($user->isPengepul() ? 'Informasi nama lapak, harga beli harian, dan lokasi Anda' : 'Informasi nama dan luas lahan perkebunan karet Anda') }}
-                </p>
-            </div>
+    <!-- Tab Navigasi Ringkas 1 Baris -->
+    <div class="bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 grid {{ $user->isAdmin() ? 'grid-cols-3' : 'grid-cols-4' }} gap-1">
+        <button type="button" @click="tab = 'profil'"
+            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            :class="tab === 'profil' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
+            <i class="fa-solid fa-user-pen text-[11px]"></i>
+            <span>Profil</span>
+        </button>
+        <button type="button" @click="tab = 'keamanan'"
+            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            :class="tab === 'keamanan' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
+            <i class="fa-solid fa-shield-halved text-[11px]"></i>
+            <span>Keamanan</span>
+            @if($user->hasTwoFactorEnabled())
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            @endif
+        </button>
+        <button type="button" @click="tab = 'sesi'"
+            class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+            :class="tab === 'sesi' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
+            <i class="fa-solid fa-laptop-mobile text-[11px]"></i>
+            <span>Sesi</span>
+            @if($sessionCount > 1)
+                <span class="px-1.5 rounded-full bg-slate-200 text-slate-700 text-[10px]">{{ $sessionCount }}</span>
+            @endif
+        </button>
+        @if(! $user->isAdmin())
+            <button type="button" @click="tab = 'privasi'"
+                class="py-2 px-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                :class="tab === 'privasi' ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'">
+                <i class="fa-solid fa-user-shield text-[11px]"></i>
+                <span>Privasi</span>
+            </button>
+        @endif
+    </div>
+
+    <!-- TAB 1: PROFIL PENGGUNA (Adaptif: Admin / Pembeli / Petani) -->
+    <div x-show="tab === 'profil'" x-cloak class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+        <div class="pb-3 border-b border-slate-100 mb-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">
+                {{ $user->isAdmin() ? 'Profil Administrator' : ($user->isPengepul() ? 'Profil Pembeli' : 'Profil Petani') }}
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ $user->isAdmin() ? 'Identitas akun Administrator SIPKaret' : ($user->isPengepul() ? 'Nama lapak, harga beli harian, dan wilayah operasional Anda' : 'Nama lengkap, luas kebun, dan kabupaten kebun Anda') }}
+            </p>
         </div>
 
-        <form action="{{ route('akun.profil') }}" method="POST" onsubmit="return confirm('Simpan perubahan data profil?');" class="space-y-4">
+        <form action="{{ route('akun.profil') }}" method="POST" onsubmit="return confirm('Simpan perubahan data profil?');" class="space-y-3.5">
             @csrf
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <!-- Email Akun (Readonly) -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Email Akun
-                    </label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Email Akun</label>
                     <input type="email" value="{{ $user->email }}" readonly disabled
-                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 cursor-not-allowed">
-                    <span class="text-xs text-slate-600 mt-1 block">Email terdaftar bersifat tetap untuk masuk dan keamanan akun.</span>
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-600 cursor-not-allowed">
                 </div>
 
                 <!-- Nama Lengkap -->
                 <div>
-                    <label for="nama_lengkap" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label for="nama_lengkap" class="block text-xs font-bold text-slate-700 mb-1">
                         Nama Lengkap <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" id="nama_lengkap" name="nama_lengkap" value="{{ old('nama_lengkap', $user->nama_lengkap) }}" required
-                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
                     @error('nama_lengkap')
                         <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                     @enderror
@@ -71,36 +144,30 @@
 
                 @if($user->isPengepul())
                     <div>
-                        <label for="nama_usaha" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Nama Lapak / Usaha
-                        </label>
+                        <label for="nama_usaha" class="block text-xs font-bold text-slate-700 mb-1">Nama Lapak / Usaha</label>
                         <input type="text" id="nama_usaha" name="nama_usaha" value="{{ old('nama_usaha', $user->nama_usaha) }}"
                             placeholder="Contoh: Lapak Karet Sumber Makmur"
-                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
                         @error('nama_usaha')
                             <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="harga_beli_per_kg" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Harga Beli Hari Ini (Rp/Kg)
-                        </label>
+                        <label for="harga_beli_per_kg" class="block text-xs font-bold text-slate-700 mb-1">Harga Beli Hari Ini (Rp/Kg)</label>
                         <input type="number" step="100" min="1000" id="harga_beli_per_kg" name="harga_beli_per_kg" value="{{ old('harga_beli_per_kg', $user->harga_beli_per_kg) }}"
                             placeholder="12800"
-                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
                         @error('harga_beli_per_kg')
                             <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="alamat_lapak" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Alamat / Lokasi Lapak
-                        </label>
+                        <label for="alamat_lapak" class="block text-xs font-bold text-slate-700 mb-1">Alamat / Lokasi Lapak</label>
                         <input type="text" id="alamat_lapak" name="alamat_lapak" value="{{ old('alamat_lapak', $user->alamat_lapak) }}"
                             placeholder="Contoh: Jl. Lintas Bantan, Bengkalis"
-                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
                         @error('alamat_lapak')
                             <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                         @enderror
@@ -108,16 +175,12 @@
                 @elseif(! $user->isAdmin())
                     <!-- Luas Lahan (Hektar) khusus Petani -->
                     <div>
-                        <label for="luas_lahan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Luas Lahan yang Disadap (Hektar)
-                        </label>
+                        <label for="luas_lahan" class="block text-xs font-bold text-slate-700 mb-1">Luas Lahan yang Disadap (Ha)</label>
                         <div class="relative">
                             <input type="number" step="0.1" min="0" id="luas_lahan" name="luas_lahan" value="{{ old('luas_lahan', $user->luas_lahan) }}"
                                 placeholder="Contoh: 1.0"
-                                class="w-full pl-3 pr-12 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
-                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-bold text-slate-400">
-                                Ha
-                            </span>
+                                class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                            <span class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-xs font-bold text-slate-400">Ha</span>
                         </div>
                         @error('luas_lahan')
                             <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
@@ -126,13 +189,12 @@
                 @endif
 
                 @if(! $user->isAdmin())
-                    <!-- Kabupaten / Daerah Kebun atau Lapak -->
                     <div>
-                        <label for="kabupaten" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        <label for="kabupaten" class="block text-xs font-bold text-slate-700 mb-1">
                             {{ $user->isPengepul() ? 'Kabupaten Operasional' : 'Kabupaten / Daerah Kebun' }}
                         </label>
                         <select id="kabupaten" name="kabupaten"
-                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
                             <option value="">-- Pilih Kabupaten / Kota --</option>
                             @foreach($daftarKabupaten ?? [] as $provinsi => $kabupatenList)
                                 <optgroup label="{{ $provinsi }}">
@@ -142,7 +204,6 @@
                                 </optgroup>
                             @endforeach
                         </select>
-                        <span class="text-xs text-slate-600 mt-1 block">{{ $user->isPengepul() ? 'Membantu petani di sekitar wilayah Anda menemukan lapak pembelian Anda.' : 'Dipakai untuk membandingkan harga jual Anda dengan petani lain di daerah yang sama.' }}</span>
                         @error('kabupaten')
                             <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                         @enderror
@@ -150,17 +211,17 @@
                 @endif
 
                 @if($user->isPengepul())
-                    <div class="sm:col-span-2">
-                        <label for="catatan_pembelian" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Catatan / Syarat Pembelian Getah
-                        </label>
-                        <input type="text" id="catatan_pembelian" name="catatan_pembelian" value="{{ old('catatan_pembelian', $user->catatan_pembelian) }}"
-                            placeholder="Contoh: Terima getah bersih kadar kering baik, bisa jemput langsung ke kebun"
-                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
-                        @error('catatan_pembelian')
-                            <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
-                        @enderror
-                        <label class="inline-flex items-center gap-2 mt-2.5 cursor-pointer">
+                    <div class="sm:col-span-2 space-y-2">
+                        <div>
+                            <label for="catatan_pembelian" class="block text-xs font-bold text-slate-700 mb-1">Catatan / Syarat Pembelian Getah</label>
+                            <input type="text" id="catatan_pembelian" name="catatan_pembelian" value="{{ old('catatan_pembelian', $user->catatan_pembelian) }}"
+                                placeholder="Contoh: Terima getah bersih, bisa jemput ke kebun"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                            @error('catatan_pembelian')
+                                <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
                             <input type="hidden" name="status_beli_aktif" value="0">
                             <input type="checkbox" name="status_beli_aktif" value="1" {{ old('status_beli_aktif', $user->status_beli_aktif ?? true) ? 'checked' : '' }} class="w-4 h-4 rounded text-primary focus:ring-primary border-slate-300">
                             <span class="text-xs font-semibold text-slate-700">Lapak sedang buka pembelian getah</span>
@@ -169,512 +230,417 @@
                 @endif
             </div>
 
-            <div class="pt-2 flex justify-end">
-                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-primary/20 transition-all text-center">
+            <div class="pt-2 border-t border-slate-100 flex justify-end">
+                <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-sm transition-colors">
                     Simpan Perubahan Profil
                 </button>
             </div>
         </form>
     </div>
 
-    <!-- 2. Bagian Keamanan (Ganti Kata Sandi) -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg flex-shrink-0">
-                <i class="fa-solid fa-lock"></i>
+    <!-- TAB 2: KEAMANAN (Sandi + 2FA + Kunci HP/PC) -->
+    <div x-show="tab === 'keamanan'" x-cloak class="space-y-3.5">
+        <!-- 2A. Ubah Kata Sandi -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Ubah Kata Sandi</h3>
+                    <p class="text-[11px] text-slate-500">Perbarui kata sandi masuk akun Anda</p>
+                </div>
+                @if(! str_ends_with($user->email, '@facebook.com'))
+                    <button type="button" onclick="bukaModalLupaSandi()" class="text-xs font-bold text-primary hover:underline shrink-0">
+                        Lupa sandi?
+                    </button>
+                @endif
             </div>
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">Ubah Kata Sandi</h3>
-                <p class="text-[11px] text-slate-500">Perbarui kata sandi akun untuk menjaga keamanan akses</p>
-            </div>
+
+            @if(str_ends_with($user->email, '@facebook.com'))
+                <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs text-slate-700 leading-relaxed">
+                        <p class="font-bold text-slate-900">Terhubung dengan Facebook</p>
+                        <p class="mt-0.5 text-slate-600">Keamanan login dikelola langsung oleh akun Facebook Anda.</p>
+                    </div>
+                    <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya petani pemilik akun Facebook ' . $user->nama_lengkap . ' butuh bantuan terkait akses akun.') }}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0">
+                        <i class="fa-brands fa-whatsapp"></i>
+                        <span>Bantuan WA</span>
+                    </a>
+                </div>
+            @else
+                <form action="{{ route('akun.password') }}" method="POST" onsubmit="return confirm('Simpan kata sandi baru?');" class="space-y-3.5">
+                    @csrf
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="current_password" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Saat Ini</label>
+                            <div class="relative">
+                                <input type="password" id="current_password" name="current_password" required placeholder="Sandi lama"
+                                    class="w-full pl-3 pr-9 py-2 rounded-xl border {{ $errors->has('current_password') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <button type="button" onclick="toggleVisibility('current_password', 'icon_current_password')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i id="icon_current_password" class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                            @error('current_password')
+                                <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="new_password" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Baru</label>
+                            <div class="relative">
+                                <input type="password" id="new_password" name="password" required placeholder="Min. 8 karakter"
+                                    oninput="cekKekuatanSandiAkun(this.value)"
+                                    class="w-full pl-3 pr-9 py-2 rounded-xl border {{ $errors->has('password') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <button type="button" onclick="toggleVisibility('new_password', 'icon_new_password')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i id="icon_new_password" class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                            <p id="hint-kekuatan-sandi" class="text-[11px] text-slate-500 mt-1">Min. 8 karakter (boleh pakai spasi).</p>
+                            @error('password')
+                                <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="new_password_confirmation" class="block text-xs font-bold text-slate-700 mb-1">Ulangi Sandi Baru</label>
+                            <div class="relative">
+                                <input type="password" id="new_password_confirmation" name="password_confirmation" required placeholder="Ketik ulang sandi"
+                                    class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <button type="button" onclick="toggleVisibility('new_password_confirmation', 'icon_new_password_confirmation')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i id="icon_new_password_confirmation" class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex justify-end">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-sm transition-colors">
+                            Ganti Kata Sandi
+                        </button>
+                    </div>
+                </form>
+            @endif
         </div>
 
-        @if(str_ends_with($user->email, '@facebook.com'))
-            <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-[#1877F2]/10 text-[#1877F2] flex items-center justify-center text-lg flex-shrink-0 mt-0.5">
-                        <i class="fa-brands fa-facebook"></i>
+        <!-- 2B. Verifikasi 2 Langkah (2FA) -->
+        <div id="keamanan-2fa" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-extrabold text-slate-900">Verifikasi 2 Langkah</h3>
+                        @if($user->hasTwoFactorEnabled())
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Aktif</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Belum Aktif</span>
+                        @endif
                     </div>
-                    <div>
-                        <p class="text-xs sm:text-sm font-bold text-slate-900">Akun Terhubung dengan Facebook</p>
-                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Akun Anda terdaftar melalui <strong>Facebook</strong> tanpa alamat email lokal, sehingga kata sandi dan keamanan login dikelola langsung oleh akun Facebook Anda. Anda cukup selalu masuk lewat tombol <strong>Facebook</strong> di halaman Login.
-                        </p>
-                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Kode 6 digit dari aplikasi autentikator saat masuk akun.</p>
                 </div>
-                <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya petani pemilik akun Facebook ' . $user->nama_lengkap . ' butuh bantuan terkait akses akun.') }}"
-                    target="_blank" rel="noopener noreferrer"
-                    class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold shadow-xs transition-colors whitespace-nowrap flex items-center justify-center gap-2 flex-shrink-0">
-                    <i class="fa-brands fa-whatsapp text-sm"></i>
-                    <span>Bantuan WhatsApp</span>
-                </a>
+
+                @if(! $user->hasTwoFactorEnabled() && empty($pendingSecret))
+                    <form action="{{ route('akun.two-factor.start') }}" method="POST" class="shrink-0">
+                        @csrf
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-2xs transition-colors whitespace-nowrap">
+                            Aktifkan
+                        </button>
+                    </form>
+                @endif
             </div>
-        @else
-            <form action="{{ route('akun.password') }}" method="POST" onsubmit="return confirm('Simpan kata sandi baru?');" class="space-y-4">
-                @csrf
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- Sandi Saat Ini -->
-                    <div>
-                        <label for="current_password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Kata Sandi Saat Ini
-                        </label>
-                        <div class="relative">
-                            <input type="password" id="current_password" name="current_password" required
-                                placeholder="Masukkan sandi lama"
-                                class="w-full pl-3 pr-10 py-2.5 rounded-xl border {{ $errors->has('current_password') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
-                            <button type="button" onclick="toggleVisibility('current_password', 'icon_current_password')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
-                                <i id="icon_current_password" class="fa-solid fa-eye text-xs"></i>
-                            </button>
-                        </div>
-                        @error('current_password')
-                            <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Sandi Baru -->
-                    <div>
-                        <label for="new_password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Kata Sandi Baru
-                        </label>
-                        <div class="relative">
-                            <input type="password" id="new_password" name="password" required
-                                placeholder="Minimal 8 karakter (boleh pakai spasi)"
-                                oninput="cekKekuatanSandiAkun(this.value)"
-                                class="w-full pl-3 pr-10 py-2.5 rounded-xl border {{ $errors->has('password') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
-                            <button type="button" onclick="toggleVisibility('new_password', 'icon_new_password')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
-                                <i id="icon_new_password" class="fa-solid fa-eye text-xs"></i>
-                            </button>
-                        </div>
-                        <p id="hint-kekuatan-sandi" class="text-xs text-slate-600 mt-1">Min. 8 karakter; boleh memakai spasi agar lebih kuat.</p>
-                        @error('password')
-                            <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <!-- Konfirmasi Sandi Baru -->
-                    <div>
-                        <label for="new_password_confirmation" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Konfirmasi Sandi Baru
-                        </label>
-                        <div class="relative">
-                            <input type="password" id="new_password_confirmation" name="password_confirmation" required
-                                placeholder="Ulangi sandi baru"
-                                class="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
-                            <button type="button" onclick="toggleVisibility('new_password_confirmation', 'icon_new_password_confirmation')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
-                                <i id="icon_new_password_confirmation" class="fa-solid fa-eye text-xs"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- In-card Bantuan Jika Lupa Sandi Lama / Login Sosial -->
-                <div class="mt-4 p-3.5 rounded-xl bg-teal-50/70 border border-teal-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div class="flex items-start gap-2.5">
-                        <i class="fa-solid fa-shield-halved text-primary text-base mt-0.5 flex-shrink-0"></i>
+            @if(is_array($freshRecoveryCodes ?? null) && count($freshRecoveryCodes) > 0)
+                <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <p class="font-bold text-slate-900">Lupa sandi lama atau masuk lewat Google / Facebook?</p>
-                            <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                                Klik <strong>Kirim Tautan Reset</strong> untuk membuat atau mengatur ulang kata sandi melalui tautan verifikasi yang dikirim ke email terdaftar Anda.
-                            </p>
+                            <p class="text-xs font-extrabold text-emerald-950">Simpan Kode Cadangan Anda Sekarang</p>
+                            <p class="text-[11px] text-emerald-800">Berlaku 1 kali pakai bila ponsel hilang.</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="salinKodeCadangan()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold">Salin</button>
+                            <button type="button" onclick="unduhKodeCadangan()" class="px-2.5 py-1.5 rounded-lg bg-[#144842] text-white text-xs font-bold">Unduh .txt</button>
                         </div>
                     </div>
-                    <button type="button" onclick="bukaModalLupaSandi()"
-                        class="px-4 py-2 rounded-xl bg-white hover:bg-primary text-primary hover:text-white border border-primary/30 font-bold text-xs shadow-2xs transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 flex-shrink-0">
-                        <i class="fa-solid fa-envelope text-[11px]"></i>
-                        <span>Kirim Tautan Reset</span>
-                    </button>
+                    <div id="daftar-kode-cadangan" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        @foreach($freshRecoveryCodes as $rc)
+                            <div class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-center font-mono text-xs font-bold text-slate-800">{{ $rc }}</div>
+                        @endforeach
+                    </div>
+                    <p id="status-salin-kode" class="hidden text-[11px] font-bold text-emerald-700"></p>
                 </div>
+            @endif
 
-                <div class="pt-2 flex justify-end">
-                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-primary/20 transition-all flex items-center justify-center gap-2 text-center">
-                        <i class="fa-solid fa-check text-accent text-xs"></i>
-                        <span>Ganti Kata Sandi</span>
-                    </button>
+            @if(! $user->hasTwoFactorEnabled() && ! empty($pendingSecret))
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div class="md:col-span-5 flex flex-col items-center p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-2">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=10&ecc=M&data={{ urlencode($pendingOtpAuthUri) }}"
+                            alt="QR Code Verifikasi 2 Langkah SIPKaret"
+                            class="w-40 h-40 rounded-xl bg-white p-2 border border-slate-200">
+                        <div class="w-full flex items-center gap-1.5">
+                            <div id="kunci-2fa-manual" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-slate-900 select-all truncate" title="{{ $pendingSecretFormatted }}">
+                                {{ $pendingSecret }}
+                            </div>
+                            <button type="button" onclick="navigator.clipboard?.writeText('{{ $pendingSecret }}').then(() => { this.textContent = 'Tersalin'; setTimeout(() => this.textContent = 'Salin', 1800); })"
+                                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold shrink-0">
+                                Salin
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 space-y-3">
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Pindai QR di <strong>Google / Microsoft Authenticator</strong> (atau tempel kunci manual), lalu masukkan kode 6 digit di bawah:
+                        </p>
+
+                        <form action="{{ route('akun.two-factor.confirm') }}" method="POST" class="space-y-2.5">
+                            @csrf
+                            <div>
+                                <input type="text" id="two_factor_code" name="two_factor_code" inputmode="numeric" maxlength="6" required
+                                    placeholder="6 digit kode"
+                                    class="w-full sm:max-w-xs px-4 py-2 rounded-xl border {{ $errors->has('two_factor_code') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-center font-mono text-base font-extrabold tracking-[0.3em] text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
+                                @error('two_factor_code')
+                                    <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs">
+                                    Verifikasi &amp; Aktifkan
+                                </button>
+                                <button type="submit" form="form-batal-2fa" formnovalidate
+                                    class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                                    Batalkan
+                                </button>
+                            </div>
+                        </form>
+                        <form id="form-batal-2fa" action="{{ route('akun.two-factor.cancel') }}" method="POST" class="hidden">
+                            @csrf
+                            @method('DELETE')
+                        </form>
+                    </div>
                 </div>
-            </form>
-        @endif
+            @elseif($user->hasTwoFactorEnabled())
+                <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-xs text-emerald-800">
+                        Aktif sejak <strong>{{ $user->two_factor_confirmed_at?->locale('id')->isoFormat('D MMM Y, HH:mm') }} WIB</strong>.
+                    </p>
+                    <form action="{{ route('akun.two-factor.disable') }}" method="POST" class="flex items-center gap-2 shrink-0">
+                        @csrf
+                        @method('DELETE')
+                        <input type="password" name="password_disable_2fa" required placeholder="Konfirmasi sandi"
+                            class="flex-1 sm:w-40 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <button type="submit" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white font-bold text-xs transition-colors shrink-0">
+                            Nonaktifkan
+                        </button>
+                    </form>
+                </div>
+                @error('password_disable_2fa')
+                    <p class="text-[11px] text-rose-600 font-semibold">{{ $message }}</p>
+                @enderror
+            @endif
+        </div>
+
+        <!-- 2C. Kunci Layar HP / PC -->
+        <div id="keamanan-perangkat" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm font-extrabold text-slate-900">Kunci Layar HP / PC</h3>
+                        <span id="badge-kunci-perangkat" class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ ! empty($user->biometric_credential_id) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                            {{ ! empty($user->biometric_credential_id) ? 'Terdaftar' : 'Belum Terdaftar' }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Sidik Jari, Face ID, PIN HP, atau Windows Hello untuk masuk cepat di halaman Lupa Sandi.</p>
+                    <p id="status-daftar-perangkat" class="hidden text-xs font-semibold mt-1"></p>
+                </div>
+                <button type="button" id="btn-daftar-perangkat" onclick="daftarKunciLoginPerangkat()"
+                    class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-2xs transition-colors whitespace-nowrap shrink-0">
+                    {{ ! empty($user->biometric_credential_id) ? 'Perbarui Kunci' : 'Daftarkan Kunci' }}
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal Lupa Kata Sandi Saat Ini -->
     <div id="modal-lupa-sandi" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-100 transform transition-all relative">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 relative">
             <button onclick="tutupModalLupaSandi()" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
 
-            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center mx-auto mb-4 text-2xl shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center mx-auto mb-3 text-xl">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
 
-            <h3 class="text-lg font-extrabold text-slate-900 tracking-tight mb-1">Verifikasi Atur Ulang Sandi</h3>
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Verifikasi Atur Ulang Sandi</h3>
             @if(str_ends_with($user->email, '@facebook.com'))
-                <p class="text-xs text-slate-600 mb-5 leading-relaxed">
-                    Akun ini terdaftar menggunakan <strong>Facebook</strong> tanpa alamat email aktif. Anda tidak perlu membuat kata sandi lokal—cukup masuk kembali menggunakan tombol <strong>Facebook</strong>.
+                <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                    Akun ini terdaftar menggunakan <strong>Facebook</strong> tanpa alamat email aktif. Cukup masuk kembali lewat tombol <strong>Facebook</strong>.
                 </p>
-                <div class="space-y-3 mb-5">
-                    <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya petani pemilik akun Facebook ' . $user->nama_lengkap . ' butuh bantuan terkait akses akun.') }}"
-                        target="_blank" rel="noopener noreferrer"
-                        class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2">
-                        <i class="fa-brands fa-whatsapp text-base"></i>
-                        <span>Bantuan via WhatsApp (0851-8150-7600)</span>
-                    </a>
-                </div>
+                <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya petani pemilik akun Facebook ' . $user->nama_lengkap . ' butuh bantuan terkait akses akun.') }}"
+                    target="_blank" rel="noopener noreferrer"
+                    class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold flex items-center justify-center gap-2 mb-3">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    <span>Bantuan via WhatsApp</span>
+                </a>
             @else
                 <p class="text-xs text-slate-600 mb-4 leading-relaxed">
-                    Demi keamanan, kami akan mengirimkan tautan verifikasi (berlaku 30 menit) ke email terdaftar Anda:
-                    <strong class="block text-slate-900 font-bold mt-1.5 text-xs sm:text-sm bg-slate-100 py-1.5 px-3 rounded-xl border border-slate-200 break-all">{{ $user->email }}</strong>
+                    Tautan reset (berlaku 30 menit) akan dikirim ke:
+                    <strong class="block text-slate-900 mt-1 bg-slate-100 py-1.5 px-3 rounded-xl border border-slate-200 break-all">{{ $user->email }}</strong>
                 </p>
 
-                <div class="space-y-3 mb-5">
-                    <!-- Opsi 1: Kirim Tautan Verifikasi Resmi ke Email -->
+                <div class="space-y-2.5 mb-3">
                     <form action="{{ route('password.email') }}" method="POST">
                         @csrf
                         <input type="hidden" name="email" value="{{ $user->email }}">
                         <button type="submit"
-                            class="w-full py-3 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-bold shadow-md shadow-primary/20 transition-all flex items-center justify-center gap-2">
+                            class="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2">
                             <i class="fa-solid fa-paper-plane text-accent text-xs"></i>
                             <span>Kirim Tautan Reset ke Email</span>
                         </button>
                     </form>
 
-                    <!-- Opsi 2: Chat Bantuan WhatsApp Langsung -->
                     <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya petani pemilik akun ' . $user->nama_lengkap . ' (' . $user->email . ') lupa kata sandi lama akun saya. Mohon bantuan untuk atur ulang kata sandi.') }}"
                         target="_blank" rel="noopener noreferrer"
-                        class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2">
+                        class="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold flex items-center justify-center gap-2">
                         <i class="fa-brands fa-whatsapp text-base"></i>
-                        <span>Bantuan via WhatsApp (0851-8150-7600)</span>
+                        <span>Bantuan via WhatsApp</span>
                     </a>
                 </div>
             @endif
 
-            <button onclick="tutupModalLupaSandi()" type="button"
-                class="w-full py-2 rounded-xl text-slate-500 hover:text-slate-800 text-xs font-semibold transition-colors">
-                Kembali ke Pengaturan Akun
+            <button onclick="tutupModalLupaSandi()" type="button" class="w-full py-2 rounded-xl text-slate-500 hover:text-slate-800 text-xs font-semibold">
+                Tutup
             </button>
         </div>
     </div>
 
-    <!-- 3. Verifikasi 2 Langkah (Sesuai Figma day12 K2) -->
-    <div id="keamanan-2fa" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-5">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg flex-shrink-0">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="text-sm font-bold text-slate-900">Verifikasi 2 Langkah</h3>
-                        @if($user->hasTwoFactorEnabled())
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Aktif</span>
-                        @else
-                            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Belum Aktif</span>
-                        @endif
-                    </div>
-                    <p class="text-[11px] text-slate-500">Tambahkan lapisan keamanan ekstra dengan aplikasi autentikator saat masuk akun</p>
-                </div>
+    <!-- TAB 3: PERANGKAT & SESI AKTIF -->
+    <div id="perangkat-sesi" x-show="tab === 'sesi'" x-cloak class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <h3 class="text-sm font-extrabold text-slate-900 truncate">Perangkat &amp; Sesi Aktif</h3>
+                <p class="text-[11px] text-slate-500 truncate">Perangkat yang sedang login ke akun Anda</p>
             </div>
-
-            @if(! $user->hasTwoFactorEnabled() && empty($pendingSecret))
-                <form action="{{ route('akun.two-factor.start') }}" method="POST" class="shrink-0">
-                    @csrf
-                    <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap">
-                        Aktifkan Verifikasi 2 Langkah
-                    </button>
-                </form>
-            @endif
-        </div>
-
-        @if(is_array($freshRecoveryCodes ?? null) && count($freshRecoveryCodes) > 0)
-            <!-- Tampilkan 8 Kode Cadangan Baru Saja Dibuat -->
-            <div class="mb-5 p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <p class="text-xs sm:text-sm font-extrabold text-emerald-950">Simpan Kode Cadangan Anda Sekarang</p>
-                        <p class="text-[11px] text-emerald-800 mt-0.5">Gunakan salah satu kode ini jika ponsel Anda hilang atau tidak dapat membuka aplikasi autentikator. Setiap kode berlaku 1 kali pakai.</p>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" onclick="salinKodeCadangan()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold transition-colors">
-                            Salin Kode
-                        </button>
-                        <button type="button" onclick="unduhKodeCadangan()" class="px-3 py-1.5 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold transition-colors">
-                            Unduh .txt
-                        </button>
-                    </div>
-                </div>
-                <div id="daftar-kode-cadangan" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    @foreach($freshRecoveryCodes as $rc)
-                        <div class="px-3 py-2 rounded-xl bg-white border border-emerald-200/80 text-center font-mono text-xs font-bold text-slate-800 tracking-wider">
-                            {{ $rc }}
-                        </div>
-                    @endforeach
-                </div>
-                <p id="status-salin-kode" class="hidden text-[11px] font-bold text-emerald-700"></p>
-            </div>
-        @endif
-
-        @if(! $user->hasTwoFactorEnabled() && ! empty($pendingSecret))
-            <!-- Langkah Aktivasi: QR Code + Kode Manual + Konfirmasi 6 Digit -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                <div class="md:col-span-5 flex flex-col items-center p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-2.5">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=10&ecc=M&data={{ urlencode($pendingOtpAuthUri) }}"
-                        alt="QR Code Verifikasi 2 Langkah SIPKaret"
-                        class="w-44 h-44 rounded-xl bg-white p-2 border border-slate-200 shadow-xs">
-                    <div class="w-full space-y-1.5">
-                        <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">Atau Salin Kunci Manual (Tanpa Strip)</span>
-                        <div class="flex items-center gap-1.5">
-                            <div id="kunci-2fa-manual" class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs font-bold text-slate-900 select-all truncate" title="{{ $pendingSecretFormatted }}">
-                                {{ $pendingSecret }}
-                            </div>
-                            <button type="button" onclick="navigator.clipboard?.writeText('{{ $pendingSecret }}').then(() => { this.textContent = 'Tersalin'; setTimeout(() => this.textContent = 'Salin', 1800); })"
-                                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 hover:text-primary text-xs font-bold transition-colors shrink-0">
-                                Salin
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="md:col-span-7 space-y-4">
-                    <div class="space-y-1">
-                        <p class="text-xs sm:text-sm font-bold text-slate-900">1. Pindai di Aplikasi Autentikator (Bukan Kamera Biasa)</p>
-                        <p class="text-xs text-slate-600 leading-relaxed">
-                            Buka <strong>Google Authenticator</strong> atau <strong>Microsoft Authenticator</strong> &rarr; tekan <strong>+</strong> &rarr; pilih <strong>Pindai kode QR</strong>. Jika gagal, pilih <em>Masukkan kunci penyiapan</em> dan tempel kunci di samping.
-                        </p>
-                    </div>
-
-                    <form action="{{ route('akun.two-factor.confirm') }}" method="POST" class="space-y-3">
-                        @csrf
-                        <div>
-                            <label for="two_factor_code" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                2. Masukkan 6 Digit Kode Pertama untuk Mengaktifkan
-                            </label>
-                            <input type="text" id="two_factor_code" name="two_factor_code" inputmode="numeric" maxlength="6" required
-                                placeholder="Contoh: 482910"
-                                class="w-full sm:max-w-xs px-4 py-2.5 rounded-xl border {{ $errors->has('two_factor_code') ? 'border-rose-400 bg-rose-50/30' : 'border-slate-300' }} text-center font-mono text-base font-extrabold tracking-[0.35em] text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
-                            @error('two_factor_code')
-                                <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-primary/20 transition-colors">
-                                Verifikasi &amp; Aktifkan
-                            </button>
-                            <button type="submit" form="form-batal-2fa" formnovalidate
-                                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
-                                Batalkan
-                            </button>
-                        </div>
-                    </form>
-                    <form id="form-batal-2fa" action="{{ route('akun.two-factor.cancel') }}" method="POST" class="hidden">
-                        @csrf
-                        @method('DELETE')
-                    </form>
-                </div>
-            </div>
-        @elseif($user->hasTwoFactorEnabled())
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
-                <div class="text-xs text-emerald-900 leading-relaxed">
-                    <p class="font-bold">Akun Anda terlindungi oleh Verifikasi 2 Langkah.</p>
-                    <p class="text-[11px] text-emerald-800 mt-0.5">Diaktifkan sejak {{ $user->two_factor_confirmed_at?->locale('id')->isoFormat('D MMMM Y, HH:mm') }} WIB.</p>
-                </div>
-                <form action="{{ route('akun.two-factor.disable') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                    @csrf
-                    @method('DELETE')
-                    <input type="password" name="password_disable_2fa" required placeholder="Konfirmasi kata sandi"
-                        class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
-                    <button type="submit" class="px-4 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-600 text-rose-700 hover:text-white font-bold text-xs transition-colors whitespace-nowrap">
-                        Nonaktifkan
-                    </button>
-                </form>
-            </div>
-            @error('password_disable_2fa')
-                <p class="text-[11px] text-rose-600 mt-2 font-semibold">{{ $message }}</p>
-            @enderror
-        @else
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Dengan mengaktifkan Verifikasi 2 Langkah, akun Anda tetap aman dari akses tidak sah meskipun kata sandi diketahui orang lain. Anda juga akan menerima <strong>8 kode cadangan</strong> sebagai jalur masuk darurat bila ponsel hilang.
-            </p>
-        @endif
-    </div>
-
-    <!-- 3B. Kunci Layar HP / PC untuk Login Cepat -->
-    <div id="keamanan-perangkat" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg flex-shrink-0">
-                    <i class="fa-solid fa-fingerprint"></i>
-                </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-sm sm:text-base font-bold text-slate-900">Kunci Layar HP / PC (Login Cepat)</h3>
-                        <span id="badge-kunci-perangkat" class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ ! empty($user->biometric_credential_id) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                            {{ ! empty($user->biometric_credential_id) ? 'Terdaftar' : 'Belum Terdaftar' }}
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Gunakan Sidik Jari, Face ID, Pola, PIN HP, atau Windows Hello untuk masuk cepat di halaman <strong>Lupa Sandi</strong> tanpa mengetik kata sandi.
-                    </p>
-                    <p id="status-daftar-perangkat" class="hidden text-xs font-semibold mt-1.5"></p>
-                </div>
-            </div>
-            <button type="button" id="btn-daftar-perangkat" onclick="daftarKunciLoginPerangkat()"
-                class="sip-btn px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap shrink-0">
-                {{ ! empty($user->biometric_credential_id) ? 'Perbarui Kunci Perangkat' : 'Daftarkan Kunci HP/PC' }}
-            </button>
-        </div>
-    </div>
-
-    <!-- 4. Perangkat & Sesi Aktif (Sesuai Figma P12-K3-Sesi-Aktif) -->
-    <div id="perangkat-sesi" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-base flex-shrink-0">
-                    <i class="fa-solid fa-laptop-mobile"></i>
-                </div>
-                <div>
-                    <h3 class="text-sm font-bold text-slate-900">Perangkat &amp; Sesi Aktif</h3>
-                    <p class="text-[11px] text-slate-500">Kelola perangkat yang sedang masuk ke akun SIPKaret Anda</p>
-                </div>
-            </div>
-
             <form action="{{ route('akun.sesi.revoke-others') }}" method="POST" onsubmit="return confirm('Keluar dari seluruh perangkat lain yang sedang login?');" class="shrink-0">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-xs transition-colors whitespace-nowrap">
-                    Keluar dari Semua Perangkat Lain
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-[11px] transition-colors whitespace-nowrap">
+                    Keluar Lainnya
                 </button>
             </form>
         </div>
 
-        <div class="space-y-2.5">
+        <div class="divide-y divide-slate-100">
             @forelse($deviceSessions ?? [] as $sess)
                 @php
                     $isCurrent = $sess->session_id === ($currentSessionId ?? '');
                 @endphp
-                <div class="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $isCurrent ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/80' }}">
+                <div class="px-4 py-3 flex items-center justify-between gap-3 {{ $isCurrent ? 'bg-emerald-50/40' : '' }}">
                     <div class="min-w-0">
                         <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">{{ $sess->device_name }}</p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">
-                            Aktif {{ $sess->last_active_at?->locale('id')->diffForHumans() ?? 'baru saja' }}
+                        <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+                            {{ $sess->last_active_at?->locale('id')->diffForHumans() ?? 'baru saja' }}
                             @if($sess->ip_address)
-                                &bull; IP {{ $sess->ip_address }}
+                                &bull; {{ $sess->ip_address }}
                             @endif
                         </p>
                     </div>
                     <div class="shrink-0">
                         @if($isCurrent)
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                                <span>Perangkat Ini &bull; Aktif</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                <span>Perangkat Ini</span>
                             </span>
                         @else
                             <form action="{{ route('akun.sesi.revoke', $sess->id) }}" method="POST">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs transition-colors">
-                                    Akhiri Sesi
+                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs transition-colors">
+                                    Akhiri
                                 </button>
                             </form>
                         @endif
                     </div>
                 </div>
             @empty
-                <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+                <div class="px-4 py-3 flex items-center justify-between gap-3 bg-emerald-50/40">
                     <div>
                         <p class="text-xs sm:text-sm font-bold text-slate-900">Perangkat Saat Ini</p>
                         <p class="text-[11px] text-slate-500">Sesi aktif sekarang</p>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Perangkat Ini &bull; Aktif</span>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Perangkat Ini</span>
                 </div>
             @endforelse
         </div>
     </div>
 
     @if(! $user->isAdmin())
-        <!-- 5. Kontrol Privasi & Visibilitas Akun (Sesuai Figma P13-K2-Privacy-Settings) -->
-        <div id="pengaturan-privasi" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100 mb-5">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-base flex-shrink-0">
-                <i class="fa-solid fa-user-shield"></i>
-            </div>
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">Kontrol Privasi &amp; Visibilitas Akun</h3>
-                <p class="text-[11px] text-slate-500">Atur visibilitas profil dan kelola persetujuan penggunaan data opsional kapan saja</p>
-            </div>
-        </div>
-
-        <form action="{{ route('akun.privasi') }}" method="POST" class="space-y-3">
-            @csrf
-
-            <!-- Toggle 1: Profil Privat (Default ON) -->
-            <label class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
-                <div>
-                    <p class="text-xs font-bold text-slate-900">Profil &amp; Nomor HP Privat</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Hanya Anda yang dapat melihat detail identitas kontak akun Anda.</p>
+        <!-- TAB 4: PRIVASI & HAPUS AKUN -->
+        <div x-show="tab === 'privasi'" x-cloak class="space-y-3.5">
+            <!-- Kontrol Privasi -->
+            <div id="pengaturan-privasi" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
+                <div class="pb-3 border-b border-slate-100 mb-3.5">
+                    <h3 class="text-sm font-extrabold text-slate-900">Kontrol Privasi &amp; Visibilitas Akun</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Atur visibilitas profil dan persetujuan data opsional Anda</p>
                 </div>
-                <input type="hidden" name="privacy_profil_privat" value="0">
-                <input type="checkbox" name="privacy_profil_privat" value="1" {{ ($user->privacy_profil_privat ?? true) ? 'checked' : '' }}
-                    class="w-5 h-5 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
-            </label>
 
-            <!-- Toggle 2: Analitik Panen Anonim (Default OFF) -->
-            <label class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
-                <div>
-                    <p class="text-xs font-bold text-slate-900">Analitik Panen Anonim</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Bagikan ringkasan hasil panen wilayah secara anonim tanpa nama Anda.</p>
-                </div>
-                <input type="hidden" name="privacy_analitik_anonim" value="0">
-                <input type="checkbox" name="privacy_analitik_anonim" value="1" {{ ($user->privacy_analitik_anonim ?? false) ? 'checked' : '' }}
-                    class="w-5 h-5 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
-            </label>
+                <form action="{{ route('akun.privasi') }}" method="POST" class="space-y-2.5">
+                    @csrf
 
-            <!-- Toggle 3: Notifikasi Email Harga Getah (Default OFF) -->
-            <label class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
-                <div>
-                    <p class="text-xs font-bold text-slate-900">Notifikasi Email Harga Getah</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Terima informasi pembaruan harga getah daerah secara berkala.</p>
-                </div>
-                <input type="hidden" name="privacy_notifikasi_harga" value="0">
-                <input type="checkbox" name="privacy_notifikasi_harga" value="1" {{ ($user->privacy_notifikasi_harga ?? false) ? 'checked' : '' }}
-                    class="w-5 h-5 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
-            </label>
+                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900">Profil &amp; Kontak Privat</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Sembunyikan email &amp; detail kebun dari pengguna lain.</p>
+                        </div>
+                        <input type="hidden" name="privacy_profil_privat" value="0">
+                        <input type="checkbox" name="privacy_profil_privat" value="1" {{ ($user->privacy_profil_privat ?? true) ? 'checked' : '' }}
+                            class="w-4 h-4 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
+                    </label>
 
-            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
-                <button type="submit" name="cabut_opsional" value="1"
-                    class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors">
-                    Cabut Semua Opsional
-                </button>
-                <button type="submit"
-                    class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-primary/20 transition-colors">
-                    Simpan Pengaturan
-                </button>
-            </div>
-        </form>
-    </div>
-    @endif
+                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900">Analitik Panen Anonim</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Bagikan ringkasan panen wilayah secara anonim tanpa nama Anda.</p>
+                        </div>
+                        <input type="hidden" name="privacy_analitik_anonim" value="0">
+                        <input type="checkbox" name="privacy_analitik_anonim" value="1" {{ ($user->privacy_analitik_anonim ?? false) ? 'checked' : '' }}
+                            class="w-4 h-4 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
+                    </label>
 
-    @if(! $user->isAdmin())
-        <!-- 3. Zona Berbahaya: Penghapusan Akun & Data Mandiri (User Data Deletion) -->
-        <div class="bg-white rounded-2xl border border-rose-200/90 shadow-xs p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/70 flex items-center justify-center text-base flex-shrink-0">
-                        <i class="fa-solid fa-trash-can"></i>
+                    <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900">Notifikasi Email Harga Getah</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Terima pembaruan harga getah daerah secara berkala.</p>
+                        </div>
+                        <input type="hidden" name="privacy_notifikasi_harga" value="0">
+                        <input type="checkbox" name="privacy_notifikasi_harga" value="1" {{ ($user->privacy_notifikasi_harga ?? false) ? 'checked' : '' }}
+                            class="w-4 h-4 rounded border-slate-300 text-[#144842] focus:ring-[#144842] shrink-0">
+                    </label>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                        <button type="submit" name="cabut_opsional" value="1"
+                            class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors">
+                            Cabut Opsional
+                        </button>
+                        <button type="submit"
+                            class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs shadow-2xs transition-colors">
+                            Simpan
+                        </button>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">Hapus Akun Permanen</h3>
-                        <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                            Hapus akun serta seluruh riwayat timbangan dan transaksi penjualan Anda secara otomatis dan permanen dari server SIPKaret. Tindakan ini tidak dapat dibatalkan.
-                        </p>
-                        @error('konfirmasi_hapus')
-                            <p class="text-[11px] text-rose-600 mt-1.5 font-semibold">{{ $message }}</p>
-                        @enderror
-                    </div>
+                </form>
+            </div>
+
+            <!-- Hapus Akun Permanen -->
+            <div class="bg-white rounded-2xl border border-rose-200/90 shadow-2xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-rose-700">Hapus Akun Permanen</h3>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Menghapus akun, riwayat sadapan, penjualan, dan obrolan secara permanen.</p>
+                    @error('konfirmasi_hapus')
+                        <p class="text-[11px] text-rose-600 mt-1 font-semibold">{{ $message }}</p>
+                    @enderror
                 </div>
                 <button type="button" onclick="bukaModalHapusAkun()"
-                    class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-xs uppercase tracking-wider transition-colors whitespace-nowrap flex items-center justify-center gap-2 flex-shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation text-xs"></i>
-                    <span>Hapus Akun</span>
+                    class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-xs transition-colors whitespace-nowrap shrink-0">
+                    Hapus Akun
                 </button>
             </div>
         </div>
