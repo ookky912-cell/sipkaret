@@ -9,7 +9,7 @@
     $isSadap = $rekomendasi === 'sadap';
 @endphp
 
-<div class="max-w-5xl space-y-4">
+<div class="w-full space-y-4">
     <!-- 1. Banner Sambutan Ringkas & Motif Batik Daun Karet -->
     <div id="tour-dash-hero" class="relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-sm border border-emerald-500/20 bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div class="min-w-0 space-y-1">

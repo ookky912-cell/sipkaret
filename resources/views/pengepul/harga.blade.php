@@ -8,7 +8,7 @@
     $isLapakBuka = $user->status_beli_aktif ?? true;
 @endphp
 
-<div class="max-w-4xl space-y-4">
+<div class="w-full space-y-4">
     <!-- Ringkasan Harga Aktif 1 Baris -->
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between gap-3">
         <div class="min-w-0">

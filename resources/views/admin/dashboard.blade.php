@@ -4,7 +4,7 @@
 @section('header_title', 'Dashboard Administrator SIPKaret')
 
 @section('subcontent')
-<div class="max-w-5xl space-y-4">
+<div class="w-full space-y-4">
     <!-- Top Welcome Banner Ringkas & Motif Batik Daun Karet -->
     <div class="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-primary bg-batik-daun text-white shadow-sm border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div class="min-w-0">
