@@ -236,62 +236,19 @@
         </form>
     </div>
 
-    <!-- Catatan Singkat Terbaru -->
-    @auth
-        @if($riwayatSingkat->isNotEmpty())
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                        <i class="fa-solid fa-clock-rotate-left text-teal-600"></i>
-                        <span>Catatan Sadapan Terbaru Anda</span>
-                    </h4>
-                    <a href="{{ route('riwayat') }}" class="text-xs font-bold text-primary hover:underline">
-                        Lihat Semua Riwayat &rarr;
-                    </a>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    @foreach($riwayatSingkat as $item)
-                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                            <div>
-                                <span class="text-xs font-bold text-slate-900 block">
-                                    {{ \Carbon\Carbon::parse($item->tanggal)->isoFormat('D MMMM Y') }}
-                                </span>
-                                <span class="text-[11px] text-slate-500 truncate block">
-                                    {{ $item->catatan ?: 'Tidak ada catatan' }}
-                                </span>
-                            </div>
-                            <span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">
-                                {{ number_format($item->jumlah_kg, 1, ',', '.') }} Kg
-                            </span>
-                        </div>
-                    @endforeach
-                </div>
+    <!-- Banner Tamu (Hanya untuk Pengunjung Belum Login) -->
+    @guest
+        <div class="p-5 rounded-2xl bg-[#144842] text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <h3 class="text-base font-extrabold">Simpan Catatan Sadapan Anda</h3>
+                <p class="text-xs text-emerald-100/85">Masuk atau daftar akun gratis agar timbangan getah harian Anda tersimpan aman.</p>
             </div>
-        @endif
-    @else
-        <!-- Banner Tamu / Info Pembukuan -->
-        <div class="p-6 rounded-3xl bg-emerald-900 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-            <div class="space-y-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-accent text-xs font-bold">
-                    <i class="fa-solid fa-leaf"></i>
-                    Buku Pembukuan Digital Petani Karet
-                </span>
-                <h3 class="text-xl font-extrabold">Simpan & Pantau Hasil Sadapan Anda Setiap Hari</h3>
-                <p class="text-xs text-emerald-100/80 max-w-xl">
-                    Dengan membuat akun gratis, seluruh catatan timbangan dan riwayat penjualan getah tersimpan rapi, terlindungi dari risiko kehilangan buku fisik, dan dapat diakses kapan saja lewat smartphone.
-                </p>
-            </div>
-            <div class="flex items-center gap-3 flex-shrink-0">
-                <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-slate-900 font-bold text-xs uppercase tracking-wider shadow-md transition-all">
-                    Daftar Akun Gratis
-                </a>
-                <a href="{{ route('login') }}" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs uppercase tracking-wider transition-all">
-                    Masuk
-                </a>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('register') }}" class="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-slate-900 font-bold text-xs">Daftar Gratis</a>
+                <a href="{{ route('login') }}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs">Masuk</a>
             </div>
         </div>
-    @endauth
+    @endguest
 </div>
 
 <!-- Modal Konfirmasi Simpan (Sesuai Figma 04c_Konfirmasi_Simpan) -->

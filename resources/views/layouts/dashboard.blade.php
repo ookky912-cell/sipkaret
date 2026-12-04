@@ -146,7 +146,7 @@
         </div>
 
         <!-- Sidebar Footer / Kartu Profil (Pusat Pengaturan Akun & Tombol Logout Terpisah) -->
-        <div id="tour-side-akun" class="p-3 border-t border-white/10 bg-black/20 backdrop-blur-sm">
+        <div id="tour-side-akun" class="p-3 border-t border-white/10 bg-black/20">
             <div class="flex items-center gap-2 p-2.5 rounded-2xl bg-white/5 border border-white/10 transition-all {{ request()->routeIs('akun*') ? 'ring-2 ring-accent bg-white/10' : '' }}">
                 <a href="{{ route('akun') }}" class="flex-1 flex items-center gap-3 min-w-0 group rounded-xl hover:opacity-95" title="Buka Pengaturan Akun">
                     <div class="w-9 h-9 rounded-xl bg-primary-light/80 text-white flex items-center justify-center font-bold text-sm ring-1 ring-accent/40 shadow-xs shrink-0">
@@ -164,17 +164,10 @@
         </div>
     </aside>
 
-    <!-- Main Content Wrapper -->
+    <!-- Main Content Wrapper (Ringan tanpa layer blur berat agar lancar di semua HP) -->
     <div class="flex-1 flex flex-col min-w-0 bg-[#F8FAFA] relative overflow-hidden">
-        <!-- Ambient Radial Lighting Backdrops (Modern & Subtle) -->
-        <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-            <div class="absolute -top-24 right-10 w-[550px] h-[550px] bg-[radial-gradient(circle,rgba(161,179,7,0.06)_0%,transparent_65%)] blur-2xl"></div>
-            <div class="absolute top-1/3 -left-36 w-[600px] h-[600px] bg-[radial-gradient(circle,rgba(26,90,84,0.07)_0%,transparent_65%)] blur-2xl"></div>
-            <div class="absolute bottom-20 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(20,149,211,0.04)_0%,transparent_65%)] blur-2xl"></div>
-        </div>
-
         <!-- Top Dashboard Header Bar -->
-        <header class="h-16 bg-[#0D2E2B] bg-batik-daun lg:bg-white/95 lg:before:hidden lg:backdrop-blur-md border-b border-white/10 lg:border-emerald-900/10 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs overflow-hidden">
+        <header class="h-16 bg-[#0D2E2B] bg-batik-daun lg:bg-white lg:before:hidden border-b border-white/10 lg:border-emerald-900/10 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs overflow-hidden">
             <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Brand Logo on Mobile (Hijau Hutan Tua & Lime Selaras Header Publik) -->
                 <a href="{{ $homeDashboardUrl }}" class="lg:hidden flex items-center gap-2 group" title="Kembali ke Beranda Dashboard">
@@ -952,7 +945,8 @@
     };
 
     (function initChatUnreadPoller() {
-        if (window.location.pathname.startsWith('/chat')) {
+        const isAdmin = {{ $isAdminUser ? 'true' : 'false' }};
+        if (isAdmin || window.location.pathname.startsWith('/chat')) {
             return;
         }
         const endpoint = @json(route('chat.unread'));
@@ -971,7 +965,7 @@
                 }
             } catch (err) {}
         }
-        setInterval(refreshUnread, 8000);
+        setInterval(refreshUnread, 20000);
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden) {
                 refreshUnread();

@@ -76,11 +76,9 @@
             $rekomendasi = $cuacaHariIni->rekomendasiNgaret?->rekomendasi ?? 'sadap';
             $isSadap = $rekomendasi === 'sadap';
         @endphp
-        <div class="rounded-3xl p-6 sm:p-8 {{ $isSadap ? 'bg-gradient-to-br from-[#134E48] via-[#1A675C] to-[#23736B] bg-batik-daun text-white' : 'bg-gradient-to-br from-[#9F1239] via-[#BE123C] to-[#881337] bg-batik-daun-light text-white' }} shadow-xl relative overflow-hidden">
-            <div class="absolute -right-8 -bottom-8 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                <div class="md:col-span-8 space-y-3.5">
+        <div class="rounded-2xl p-4 sm:p-6 {{ $isSadap ? 'bg-gradient-to-br from-[#134E48] to-[#1E655C] text-white' : 'bg-gradient-to-br from-[#9F1239] to-[#881337] text-white' }} shadow-sm relative overflow-hidden">
+            <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-center">
+                <div class="md:col-span-8 space-y-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full {{ $isSadap ? 'bg-white/15 text-accent' : 'bg-white/15 text-rose-200' }} text-xs font-extrabold uppercase tracking-wider">
                             <i class="fa-solid {{ $isSadap ? 'fa-circle-check' : 'fa-circle-xmark' }}"></i>
@@ -91,7 +89,7 @@
                         </span>
                     </div>
 
-                    <h3 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                    <h3 class="text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">
                         {{ $isSadap ? 'Kondisi Aman, Lateks Karet Mengalir Optimal' : 'Hujan Terdeteksi, Jangan Menyadap' }}
                     </h3>
 
@@ -100,51 +98,47 @@
                     </p>
 
                     <!-- 4 Metrik Sensor Cuaca Real-Time -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 text-xs">
-                        <!-- Suhu -->
-                        <div class="bg-black/25 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                            <span class="text-xs text-emerald-100 block font-bold">Suhu Udara</span>
-                            <div class="text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
-                                <i class="fa-solid fa-temperature-half text-amber-300 text-sm"></i>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+                        <div class="bg-black/20 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-[11px] text-emerald-100 block font-bold">Suhu Udara</span>
+                            <div class="text-base sm:text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-temperature-half text-amber-300 text-xs"></i>
                                 <span>{{ $cuacaHariIni->suhu ?? 28.5 }}&deg;C</span>
                             </div>
                         </div>
 
-                        <!-- Kelembapan -->
-                        <div class="bg-black/25 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                            <span class="text-xs text-emerald-100 block font-bold">Kelembapan</span>
-                            <div class="text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
-                                <i class="fa-solid fa-droplet text-sky-300 text-sm"></i>
+                        <div class="bg-black/20 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-[11px] text-emerald-100 block font-bold">Kelembapan</span>
+                            <div class="text-base sm:text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-droplet text-sky-300 text-xs"></i>
                                 <span>{{ $cuacaHariIni->kelembapan ?? 85 }}%</span>
                             </div>
                         </div>
 
-                        <!-- Peluang Hujan -->
-                        <div class="bg-black/25 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                            <span class="text-xs text-emerald-100 block font-bold">Peluang Hujan</span>
-                            <div class="text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
-                                <i class="fa-solid fa-cloud-showers-heavy text-rose-300 text-sm"></i>
+                        <div class="bg-black/20 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-[11px] text-emerald-100 block font-bold">Peluang Hujan</span>
+                            <div class="text-base sm:text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-cloud-showers-heavy text-rose-300 text-xs"></i>
                                 <span>{{ $cuacaHariIni->prakiraan_hujan }}%</span>
                             </div>
                         </div>
 
-                        <!-- Kecepatan Angin -->
-                        <div class="bg-black/25 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                            <span class="text-xs text-emerald-100 block font-bold">Angin</span>
-                            <div class="text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
-                                <i class="fa-solid fa-wind text-teal-300 text-sm"></i>
-                                <span>{{ $cuacaHariIni->kecepatan_angin ?? 5.2 }} <span class="text-xs font-medium text-emerald-100">km/j</span></span>
+                        <div class="bg-black/20 p-2.5 rounded-xl border border-white/10">
+                            <span class="text-[11px] text-emerald-100 block font-bold">Angin</span>
+                            <div class="text-base sm:text-lg font-extrabold text-white mt-0.5 flex items-center gap-1">
+                                <i class="fa-solid fa-wind text-teal-300 text-xs"></i>
+                                <span>{{ $cuacaHariIni->kecepatan_angin ?? 5.2 }} <span class="text-[11px] font-medium text-emerald-100">km/j</span></span>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Kolom Ikon Cuaca -->
-                <div class="md:col-span-4 flex flex-col items-center justify-center p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 text-center">
-                    <div class="w-20 h-20 rounded-full {{ $isSadap ? 'bg-amber-400/20 text-accent' : 'bg-rose-400/20 text-rose-300' }} flex items-center justify-center text-4xl mb-3 shadow-inner">
+                <div class="md:col-span-4 flex flex-col items-center justify-center p-4 sm:p-5 bg-white/10 rounded-2xl border border-white/15 text-center">
+                    <div class="w-16 h-16 rounded-full {{ $isSadap ? 'bg-amber-400/20 text-accent' : 'bg-rose-400/20 text-rose-300' }} flex items-center justify-center text-3xl mb-2.5">
                         <i class="fa-solid {{ $cuacaHariIni->kondisi_cuaca === 'cerah' ? 'fa-sun' : ($cuacaHariIni->kondisi_cuaca === 'berawan' ? 'fa-cloud-sun' : ($cuacaHariIni->kondisi_cuaca === 'mendung' ? 'fa-cloud' : 'fa-cloud-showers-heavy')) }}"></i>
                     </div>
-                    <span class="text-xl font-extrabold">{{ ucfirst($cuacaHariIni->kondisi_cuaca) }}</span>
+                    <span class="text-lg font-extrabold">{{ ucfirst($cuacaHariIni->kondisi_cuaca) }}</span>
                     <span class="text-xs text-white/80 mt-0.5">Jam Ideal: <strong>07.00 - 11.30 WIB</strong></span>
                 </div>
             </div>

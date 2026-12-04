@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 class AdminController extends Controller
 {
     /**
-     * Dashboard Administrator (monitoring Petani, Pembeli/Pengepul, Chat, dan Kontak).
+     * Dashboard Administrator (ringkasan statistik global platform SIPKaret).
      */
     public function index(): View
     {
@@ -29,20 +29,6 @@ class AdminController extends Controller
         $totalChatAktif = ChatConversation::count();
         $totalPesanChat = ChatMessage::count();
 
-        $daftarPetani = User::whereIn('role', ['petani', 'user'])
-            ->withCount('hasilSadapan')
-            ->withSum('hasilSadapan as total_sadapan_kg', 'jumlah_kg')
-            ->orderBy('id_user', 'desc')
-            ->limit(8)
-            ->get();
-
-        $daftarPengepul = User::where('role', 'pengepul')
-            ->withCount('pengepulConversations')
-            ->orderByDesc('status_beli_aktif')
-            ->orderByDesc('id_user')
-            ->limit(8)
-            ->get();
-
         return view('admin.dashboard', [
             'totalPetani' => $totalPetani,
             'totalPengepul' => $totalPengepul,
@@ -51,8 +37,6 @@ class AdminController extends Controller
             'totalPenjualanRp' => $totalPenjualanRp,
             'totalChatAktif' => $totalChatAktif,
             'totalPesanChat' => $totalPesanChat,
-            'daftarPetani' => $daftarPetani,
-            'daftarPengepul' => $daftarPengepul,
         ]);
     }
 

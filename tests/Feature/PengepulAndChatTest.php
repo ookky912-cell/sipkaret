@@ -303,13 +303,16 @@ test('daftar petani menampilkan jumlah getah terkumpul dan login pengepul tidak 
         'total' => 125000,
     ]);
 
-    // Pengepul melihat 35,5 Kg (45,5 - 10,0) di daftar petani & dashboard tanpa membocorkan email privat
+    // Beranda Pembeli fokus pada lapak & harga beli sendiri (tidak mencampur daftar petani atau pesan masuk)
     $this->actingAs($pengepul)
         ->get(route('pengepul.dashboard'))
         ->assertOk()
-        ->assertSee('Petani Ada Getah')
-        ->assertSee('35,5 Kg');
+        ->assertSee('Lapak Siak Jaya')
+        ->assertSee('Atur Harga Beli')
+        ->assertDontSee('Petani di Sekitar Wilayah')
+        ->assertDontSee('Pesan Masuk dari Petani');
 
+    // Pengepul melihat 35,5 Kg (45,5 - 10,0) di menu Daftar Petani tanpa membocorkan email privat
     $this->actingAs($pengepul)
         ->get(route('pengepul.petani'))
         ->assertOk()
@@ -364,7 +367,7 @@ test('admin melihat statistik pengepul dan dapat mencari, mengubah peran, serta 
         ->assertDontSee('Input Harga Acuan')
         ->assertDontSee('Pesan Kontak')
         ->assertSee('sidebar-logout-btn')
-        ->assertSee('Lapak Moderasi')
+        ->assertSee('Pembeli Terdaftar')
         ->assertSee('Petani Terdaftar');
 
     // Akses /admin/kontak lama diarahkan rapi ke Dashboard Admin

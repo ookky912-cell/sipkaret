@@ -15,17 +15,12 @@ use Illuminate\Support\Facades\Auth;
 class PengepulController extends Controller
 {
     /**
-     * Dashboard utama Pembeli / Pengepul: status lapak, harga beli harian, percakapan petani, dan perbandingan daerah.
+     * Dashboard utama Pembeli / Pengepul: fokus kelola lapak, harga beli harian, dan riwayat harga lapak sendiri.
      */
     public function dashboard(HargaDaerahService $hargaDaerahService): View
     {
         $user = Auth::user();
         $userId = (int) $user->id_user;
-
-        $statistikDaerah = $hargaDaerahService->hitungStatistikDaerah();
-        $hargaDaerahSaya = $user->kabupaten
-            ? $statistikDaerah->firstWhere('kabupaten', $user->kabupaten)
-            : $statistikDaerah->first();
 
         $riwayatHargaSaya = HargaGetah::query()
             ->where(function ($query) use ($userId, $user): void {
@@ -37,20 +32,6 @@ class PengepulController extends Controller
             ->limit(8)
             ->get();
 
-        $percakapanTerbaru = ChatConversation::query()
-            ->where('pengepul_id', $userId)
-            ->with(['petani', 'latestMessage'])
-            ->withCount([
-                'messages as unread_count' => function ($query) use ($userId): void {
-                    $query->whereNull('read_at')->where('sender_id', '!=', $userId);
-                },
-            ])
-            ->orderByDesc('last_message_at')
-            ->orderByDesc('id_conversation')
-            ->limit(5)
-            ->get();
-
-        $totalPercakapan = ChatConversation::where('pengepul_id', $userId)->count();
         $totalPesanBelumDibaca = ChatMessage::query()
             ->whereNull('read_at')
             ->where('sender_id', '!=', $userId)
@@ -59,32 +40,11 @@ class PengepulController extends Controller
             })
             ->count();
 
-        $petaniTerdekat = User::query()
-            ->whereIn('role', ['petani', 'user'])
-            ->withSum('hasilSadapan as total_sadapan_kg', 'jumlah_kg')
-            ->withSum('penjualan as total_terjual_kg', 'jumlah_kg')
-            ->withMax('hasilSadapan as terakhir_sadap', 'tanggal')
-            ->when($user->kabupaten, function ($query) use ($user): void {
-                $query->orderByRaw('CASE WHEN kabupaten = ? THEN 0 ELSE 1 END', [$user->kabupaten]);
-            })
-            ->orderByRaw('COALESCE((SELECT SUM(jumlah_kg) FROM hasil_sadapan WHERE hasil_sadapan.id_user = users.id_user), 0) DESC')
-            ->orderByDesc('id_user')
-            ->limit(6)
-            ->get();
-
-        $totalPetaniTerdaftar = User::whereIn('role', ['petani', 'user'])->count();
-
         return view('pengepul.dashboard', [
             'user' => $user,
             'daftarKabupaten' => $hargaDaerahService->daftarKabupatenPerProvinsi(),
-            'statistikDaerah' => $statistikDaerah,
-            'hargaDaerahSaya' => $hargaDaerahSaya,
             'riwayatHargaSaya' => $riwayatHargaSaya,
-            'percakapanTerbaru' => $percakapanTerbaru,
-            'totalPercakapan' => $totalPercakapan,
             'totalPesanBelumDibaca' => $totalPesanBelumDibaca,
-            'petaniTerdekat' => $petaniTerdekat,
-            'totalPetaniTerdaftar' => $totalPetaniTerdaftar,
         ]);
     }
 
