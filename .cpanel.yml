@@ -1,0 +1,12 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/securehu/public_html/sipkaret.securehub25.my.id
+    - export REPOPATH=/home/securehu/repositories/sipkaret
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -r $REPOPATH/public/. $DEPLOYPATH/
+    - /bin/sed -i "s|/../|/../../repositories/sipkaret/|g" $DEPLOYPATH/index.php
+    - /bin/rm -rf $DEPLOYPATH/storage
+    - /bin/ln -s $REPOPATH/storage/app/public $DEPLOYPATH/storage
+    - cd $REPOPATH && php artisan migrate --force
+    - cd $REPOPATH && php artisan optimize:clear
