@@ -247,34 +247,52 @@
                              data-message-body="{{ $payload['is_e2ee'] ? '' : $payload['body'] }}"
                              data-has-attachment="{{ $payload['has_attachment'] ? '1' : '0' }}"
                              data-attachment-url="{{ $payload['attachment_url'] ?? '' }}"
+                             data-download-url="{{ $payload['is_e2ee'] ? '' : ($payload['attachment_url'] ?? '') }}"
+                             data-download-name="{{ $payload['attachment_name'] ?? 'lampiran' }}"
                              data-attachment-meta-encrypted="{{ $payload['attachment_meta_encrypted'] ?? '' }}"
                              data-edit-url="{{ $payload['edit_url'] }}"
                              data-delete-url="{{ $payload['delete_url'] }}">
-                            <div class="relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
-                                 @if($isMine) data-chat-bubble="mine" title="Klik pesan untuk ubah atau hapus" @endif>
-                                @if($isMine)
-                                    <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp -->
-                                    <button type="button" data-action="toggle-msg-menu" aria-label="Opsi pesan" aria-haspopup="menu" aria-expanded="false"
-                                            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#0F3632]/85 hover:bg-[#0B2825] text-emerald-100 hover:text-white flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10">
-                                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
-                                    </button>
+                            <div class="relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl pl-3.5 sm:pl-4 pr-7 sm:pr-8 py-2.5 sm:py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
+                                 data-chat-bubble="{{ $isMine ? 'mine' : 'other' }}">
+                                <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp (Emot, Unduh, Ubah, Hapus) -->
+                                <button type="button" data-action="toggle-msg-menu" aria-label="Opsi pesan" aria-haspopup="menu" aria-expanded="false"
+                                        class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full {{ $isMine ? 'bg-[#0F3632]/80 hover:bg-[#0B2825] text-emerald-100 hover:text-white' : 'bg-slate-100/90 hover:bg-slate-200 text-slate-500 hover:text-slate-900' }} flex items-center justify-center opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10">
+                                    <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                                </button>
 
-                                    <!-- Menu Melayang ala WhatsApp (Muncul saat pesan diklik) -->
-                                    <div data-msg-menu role="menu"
-                                         class="hidden absolute right-0 top-full mt-1.5 w-40 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30">
-                                        <button type="button" data-action="edit-message" role="menuitem"
+                                <!-- Menu Melayang ala WhatsApp (Emot Cepat + Unduh + Ubah/Hapus) -->
+                                <div data-msg-menu role="menu"
+                                     class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30">
+                                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100">
+                                        @foreach(['👍', '❤️', '😂', '😮', '🙏'] as $emoji)
+                                            <button type="button" data-action="react-emoji" data-emoji="{{ $emoji }}"
+                                                    class="w-7 h-7 rounded-full hover:bg-slate-100 active:scale-110 flex items-center justify-center text-sm transition-transform"
+                                                    title="Beri reaksi {{ $emoji }}">{{ $emoji }}</button>
+                                        @endforeach
+                                    </div>
+                                    @if($payload['has_attachment'])
+                                        <button type="button" data-action="download-attachment" role="menuitem"
                                                 class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
-                                            <i class="fa-solid fa-pen text-[11px] text-primary w-3.5 text-center"></i>
-                                            <span>Ubah Pesan</span>
+                                            <i class="fa-solid fa-download text-[11px] text-primary w-3.5 text-center"></i>
+                                            <span>Unduh</span>
                                         </button>
+                                    @endif
+                                    @if($isMine)
+                                        @if($payload['body'] !== '' || ! $payload['has_attachment'])
+                                            <button type="button" data-action="edit-message" role="menuitem"
+                                                    class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
+                                                <i class="fa-solid fa-pen text-[11px] text-primary w-3.5 text-center"></i>
+                                                <span>Ubah Pesan</span>
+                                            </button>
+                                        @endif
                                         <div class="my-1 border-t border-slate-100"></div>
                                         <button type="button" data-action="delete-message" role="menuitem"
                                                 class="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
                                             <i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i>
                                             <span>Hapus Pesan</span>
                                         </button>
-                                    </div>
-                                @endif
+                                    @endif
+                                </div>
                                 @if($payload['offer_kg'] !== null || $payload['offer_price'] !== null)
                                     <div class="mb-2 p-2.5 rounded-xl text-xs {{ $isMine ? 'bg-white/10 border border-white/20 text-emerald-50' : 'bg-emerald-50 border border-emerald-200 text-emerald-950' }}">
                                         <div class="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }} mb-1">
@@ -318,14 +336,9 @@
                                                     <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
                                                 </div>
                                             @elseif($payload['is_audio'] ?? false)
-                                                <div class="p-2.5 rounded-xl border {{ $isMine ? 'bg-white/10 border-white/20 text-white' : 'bg-slate-50 border-slate-200 text-slate-900' }} space-y-1.5">
-                                                    <div class="flex items-center gap-2 text-[11px] font-bold {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }}">
-                                                        <i class="fa-solid fa-microphone"></i>
-                                                        <span>Pesan Suara (VN)</span>
-                                                        <span class="ml-auto font-normal {{ $isMine ? 'text-emerald-100' : 'text-slate-500' }}">{{ $payload['attachment_size_label'] }}</span>
-                                                    </div>
-                                                    <audio controls preload="metadata" src="{{ $payload['attachment_url'] }}" class="w-52 sm:w-64 h-9 max-w-full"></audio>
-                                                </div>
+                                                <div data-vn-player-src="{{ $payload['attachment_url'] }}"
+                                                     data-vn-name="{{ $payload['attachment_name'] }}"
+                                                     data-vn-mine="{{ $isMine ? '1' : '0' }}"></div>
                                             @else
                                                 <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
                                                    class="flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors {{ $isMine ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900' }}">
@@ -362,6 +375,7 @@
                                         </span>
                                     @endif
                                 </div>
+                                <div data-reaction-pill class="hidden absolute -bottom-2.5 {{ $isMine ? 'left-2.5' : 'right-2.5' }} px-1.5 py-0.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs leading-none"></div>
                             </div>
                         </div>
                     @endforeach
@@ -821,6 +835,8 @@
                 const plainBlob = await window.SipkaretE2EE.decryptFileBytes(sharedKey, encBuf, meta.mime);
                 const blobUrl = URL.createObjectURL(plainBlob);
                 const sizeLabel = formatFileSizeLabel(meta.size || plainBlob.size || 0);
+                row.setAttribute('data-download-url', blobUrl);
+                row.setAttribute('data-download-name', meta.name || 'lampiran');
 
                 const isAudioMeta = Boolean(
                     (meta.mime && String(meta.mime).toLowerCase().startsWith('audio/'))
@@ -856,28 +872,7 @@
                     imgCap.appendChild(sizeSpan);
                     container.appendChild(imgCap);
                 } else if (isAudioMeta) {
-                    const vnBox = document.createElement('div');
-                    vnBox.className = 'p-2.5 rounded-xl border space-y-1.5 ' + (isMine
-                        ? 'bg-white/10 border-white/20 text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-900');
-
-                    const vnHeader = document.createElement('div');
-                    vnHeader.className = 'flex items-center gap-2 text-[11px] font-bold ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
-                    vnHeader.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Pesan Suara (VN)</span>';
-                    const vnSize = document.createElement('span');
-                    vnSize.className = 'ml-auto font-normal ' + (isMine ? 'text-emerald-100' : 'text-slate-500');
-                    vnSize.textContent = sizeLabel + ' · E2EE';
-                    vnHeader.appendChild(vnSize);
-
-                    const audioEl = document.createElement('audio');
-                    audioEl.controls = true;
-                    audioEl.preload = 'metadata';
-                    audioEl.src = blobUrl;
-                    audioEl.className = 'w-52 sm:w-64 h-9 max-w-full';
-
-                    vnBox.appendChild(vnHeader);
-                    vnBox.appendChild(audioEl);
-                    container.appendChild(vnBox);
+                    container.appendChild(buildWhatsAppVnPlayer(blobUrl, isMine, meta.name || 'pesan-suara.webm'));
                 } else {
                     const fileLink = document.createElement('a');
                     fileLink.href = blobUrl;
@@ -1088,6 +1083,201 @@
             }
         }
 
+        let activeVnAudio = null;
+        const reactionsStorageKey = 'sipkaret_chat_reactions_' + conversationId;
+
+        function loadStoredReactions() {
+            try {
+                return JSON.parse(localStorage.getItem(reactionsStorageKey) || '{}') || {};
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function saveStoredReactions(map) {
+            try {
+                localStorage.setItem(reactionsStorageKey, JSON.stringify(map));
+            } catch (err) {}
+        }
+
+        function applyReactionToRow(row, emoji) {
+            if (!row) return;
+            const pill = row.querySelector('[data-reaction-pill]');
+            if (!pill) return;
+            if (emoji) {
+                pill.textContent = emoji;
+                pill.classList.remove('hidden');
+            } else {
+                pill.textContent = '';
+                pill.classList.add('hidden');
+            }
+        }
+
+        function toggleReactionOnRow(row, emoji) {
+            if (!row) return;
+            const msgId = String(row.getAttribute('data-message-id') || '');
+            if (!msgId) return;
+            const map = loadStoredReactions();
+            const next = map[msgId] === emoji ? '' : emoji;
+            if (next) {
+                map[msgId] = next;
+            } else {
+                delete map[msgId];
+            }
+            saveStoredReactions(map);
+            applyReactionToRow(row, next);
+        }
+
+        function formatVnDuration(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '0:00';
+            const total = Math.floor(seconds);
+            const m = Math.floor(total / 60);
+            const s = String(total % 60).padStart(2, '0');
+            return m + ':' + s;
+        }
+
+        function buildWhatsAppVnPlayer(srcUrl, isMine, fileName) {
+            const wrap = document.createElement('div');
+            wrap.setAttribute('data-vn-player', '1');
+            wrap.className = 'flex items-center gap-2.5 min-w-[210px] sm:min-w-[245px] py-0.5 select-none';
+
+            const audio = document.createElement('audio');
+            audio.preload = 'metadata';
+            audio.src = srcUrl;
+            audio.className = 'hidden';
+
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.setAttribute('aria-label', 'Putar pesan suara');
+            playBtn.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 ' + (isMine
+                ? 'bg-[#D9EF1A] text-[#0D2E2B] hover:bg-[#c8df12]'
+                : 'bg-[#144842] text-white hover:bg-[#0F3632]');
+            playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+
+            const middle = document.createElement('div');
+            middle.className = 'flex-1 min-w-0 space-y-1.5';
+
+            // Bar gelombang sederhana yang bisa diklik untuk melompat ke detik tertentu
+            const trackWrap = document.createElement('div');
+            trackWrap.className = 'relative h-4 flex items-center cursor-pointer';
+            const trackBg = document.createElement('div');
+            trackBg.className = 'w-full h-1.5 rounded-full overflow-hidden ' + (isMine ? 'bg-white/25' : 'bg-slate-200');
+            const trackFill = document.createElement('div');
+            trackFill.className = 'h-full w-0 rounded-full transition-[width] duration-75 ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
+            trackBg.appendChild(trackFill);
+            trackWrap.appendChild(trackBg);
+
+            const metaRow = document.createElement('div');
+            metaRow.className = 'flex items-center justify-between gap-2 text-[11px] leading-none ' + (isMine ? 'text-emerald-100/90' : 'text-slate-500');
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'font-mono font-semibold inline-flex items-center gap-1';
+            timeSpan.innerHTML = '<i class="fa-solid fa-microphone text-[10px] ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary') + '"></i><span>0:00</span>';
+            const timeText = timeSpan.querySelector('span');
+
+            const speedBtn = document.createElement('button');
+            speedBtn.type = 'button';
+            speedBtn.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold transition-colors ' + (isMine
+                ? 'bg-white/15 hover:bg-white/25 text-white'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700');
+            speedBtn.textContent = '1x';
+            speedBtn.title = 'Ubah kecepatan putar';
+
+            const speeds = [1, 1.5, 2];
+            let speedIdx = 0;
+            speedBtn.addEventListener('click', function(ev) {
+                ev.stopPropagation();
+                speedIdx = (speedIdx + 1) % speeds.length;
+                audio.playbackRate = speeds[speedIdx];
+                speedBtn.textContent = speeds[speedIdx] + 'x';
+            });
+
+            metaRow.appendChild(timeSpan);
+            metaRow.appendChild(speedBtn);
+            middle.appendChild(trackWrap);
+            middle.appendChild(metaRow);
+
+            function syncProgress() {
+                const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+                const cur = audio.currentTime || 0;
+                if (dur > 0) {
+                    const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+                    trackFill.style.width = pct + '%';
+                }
+                if (timeText) {
+                    timeText.textContent = audio.paused && cur === 0 && dur > 0
+                        ? formatVnDuration(dur)
+                        : formatVnDuration(cur > 0 ? cur : dur);
+                }
+            }
+
+            audio.addEventListener('loadedmetadata', syncProgress);
+            audio.addEventListener('durationchange', syncProgress);
+            audio.addEventListener('timeupdate', syncProgress);
+            audio.addEventListener('play', function() {
+                playBtn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+            });
+            audio.addEventListener('pause', function() {
+                playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+            });
+            audio.addEventListener('ended', function() {
+                audio.currentTime = 0;
+                trackFill.style.width = '0%';
+                playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+                syncProgress();
+            });
+
+            playBtn.addEventListener('click', function(ev) {
+                ev.stopPropagation();
+                if (activeVnAudio && activeVnAudio !== audio && !activeVnAudio.paused) {
+                    activeVnAudio.pause();
+                }
+                if (audio.paused) {
+                    activeVnAudio = audio;
+                    audio.play().catch(function() {});
+                } else {
+                    audio.pause();
+                }
+            });
+
+            trackWrap.addEventListener('click', function(ev) {
+                ev.stopPropagation();
+                const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+                if (dur <= 0) return;
+                const rect = trackWrap.getBoundingClientRect();
+                const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+                audio.currentTime = ratio * dur;
+                syncProgress();
+            });
+
+            wrap.appendChild(audio);
+            wrap.appendChild(playBtn);
+            wrap.appendChild(middle);
+            return wrap;
+        }
+
+        function hydrateStaticVnAndReactions() {
+            if (!box) return;
+            box.querySelectorAll('[data-vn-player-src]').forEach(function(slot) {
+                if (slot.getAttribute('data-vn-ready') === '1') return;
+                const src = slot.getAttribute('data-vn-player-src');
+                const name = slot.getAttribute('data-vn-name') || 'pesan-suara.webm';
+                const isMine = slot.getAttribute('data-vn-mine') === '1';
+                if (!src) return;
+                slot.innerHTML = '';
+                slot.appendChild(buildWhatsAppVnPlayer(src, isMine, name));
+                slot.setAttribute('data-vn-ready', '1');
+            });
+
+            const stored = loadStoredReactions();
+            Object.keys(stored).forEach(function(msgId) {
+                const row = box.querySelector('[data-message-id="' + msgId + '"]');
+                if (row && stored[msgId]) {
+                    applyReactionToRow(row, stored[msgId]);
+                }
+            });
+        }
+
         function formatRupiah(num) {
             return 'Rp ' + Math.round(Number(num)).toLocaleString('id-ID');
         }
@@ -1130,68 +1320,84 @@
             row.setAttribute('data-cipher-body', isE2ee ? String(msg.body || '') : '');
             row.setAttribute('data-has-attachment', msg.has_attachment ? '1' : '0');
             if (msg.attachment_url) row.setAttribute('data-attachment-url', String(msg.attachment_url));
+            row.setAttribute('data-download-url', (!isE2ee && msg.attachment_url) ? String(msg.attachment_url) : '');
+            row.setAttribute('data-download-name', String(msg.attachment_name || 'lampiran'));
             if (msg.attachment_meta_encrypted) row.setAttribute('data-attachment-meta-encrypted', String(msg.attachment_meta_encrypted));
             if (msg.edit_url) row.setAttribute('data-edit-url', String(msg.edit_url));
             if (msg.delete_url) row.setAttribute('data-delete-url', String(msg.delete_url));
 
             const bubble = document.createElement('div');
-            bubble.className = 'relative group max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-2xs ' + (isMine
+            bubble.className = 'relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl pl-3.5 sm:pl-4 pr-7 sm:pr-8 py-2.5 sm:py-3 shadow-2xs ' + (isMine
                 ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text'
                 : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm');
+            bubble.setAttribute('data-chat-bubble', isMine ? 'mine' : 'other');
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.setAttribute('data-action', 'toggle-msg-menu');
+            toggleBtn.setAttribute('aria-label', 'Opsi pesan');
+            toggleBtn.setAttribute('aria-haspopup', 'menu');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.className = 'absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10 ' + (isMine
+                ? 'bg-[#0F3632]/80 hover:bg-[#0B2825] text-emerald-100 hover:text-white'
+                : 'bg-slate-100/90 hover:bg-slate-200 text-slate-500 hover:text-slate-900');
+            const chev = document.createElement('i');
+            chev.className = 'fa-solid fa-chevron-down text-[10px]';
+            toggleBtn.appendChild(chev);
+            bubble.appendChild(toggleBtn);
+
+            const menu = document.createElement('div');
+            menu.setAttribute('data-msg-menu', '');
+            menu.setAttribute('role', 'menu');
+            menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30';
+
+            const emojiBar = document.createElement('div');
+            emojiBar.className = 'px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100';
+            ['👍', '❤️', '😂', '😮', '🙏'].forEach(function(emoji) {
+                const emBtn = document.createElement('button');
+                emBtn.type = 'button';
+                emBtn.setAttribute('data-action', 'react-emoji');
+                emBtn.setAttribute('data-emoji', emoji);
+                emBtn.className = 'w-7 h-7 rounded-full hover:bg-slate-100 active:scale-110 flex items-center justify-center text-sm transition-transform';
+                emBtn.textContent = emoji;
+                emojiBar.appendChild(emBtn);
+            });
+            menu.appendChild(emojiBar);
+
+            if (msg.has_attachment) {
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.setAttribute('data-action', 'download-attachment');
+                dlBtn.setAttribute('role', 'menuitem');
+                dlBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+                dlBtn.innerHTML = '<i class="fa-solid fa-download text-[11px] text-primary w-3.5 text-center"></i><span>Unduh</span>';
+                menu.appendChild(dlBtn);
+            }
 
             if (isMine) {
-                bubble.setAttribute('data-chat-bubble', 'mine');
-                bubble.title = 'Klik pesan untuk ubah atau hapus';
-
-                const toggleBtn = document.createElement('button');
-                toggleBtn.type = 'button';
-                toggleBtn.setAttribute('data-action', 'toggle-msg-menu');
-                toggleBtn.setAttribute('aria-label', 'Opsi pesan');
-                toggleBtn.setAttribute('aria-haspopup', 'menu');
-                toggleBtn.setAttribute('aria-expanded', 'false');
-                toggleBtn.className = 'absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#0F3632]/85 hover:bg-[#0B2825] text-emerald-100 hover:text-white flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10';
-                const chev = document.createElement('i');
-                chev.className = 'fa-solid fa-chevron-down text-[10px]';
-                toggleBtn.appendChild(chev);
-                bubble.appendChild(toggleBtn);
-
-                const menu = document.createElement('div');
-                menu.setAttribute('data-msg-menu', '');
-                menu.setAttribute('role', 'menu');
-                menu.className = 'hidden absolute right-0 top-full mt-1.5 w-40 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30';
-
-                const editBtn = document.createElement('button');
-                editBtn.type = 'button';
-                editBtn.setAttribute('data-action', 'edit-message');
-                editBtn.setAttribute('role', 'menuitem');
-                editBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
-                const editIcon = document.createElement('i');
-                editIcon.className = 'fa-solid fa-pen text-[11px] text-primary w-3.5 text-center';
-                const editText = document.createElement('span');
-                editText.textContent = 'Ubah Pesan';
-                editBtn.appendChild(editIcon);
-                editBtn.appendChild(editText);
+                if ((msg.body && String(msg.body).trim() !== '') || !msg.has_attachment) {
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.setAttribute('data-action', 'edit-message');
+                    editBtn.setAttribute('role', 'menuitem');
+                    editBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+                    editBtn.innerHTML = '<i class="fa-solid fa-pen text-[11px] text-primary w-3.5 text-center"></i><span>Ubah Pesan</span>';
+                    menu.appendChild(editBtn);
+                }
 
                 const divider = document.createElement('div');
                 divider.className = 'my-1 border-t border-slate-100';
+                menu.appendChild(divider);
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.setAttribute('data-action', 'delete-message');
                 delBtn.setAttribute('role', 'menuitem');
                 delBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors';
-                const delIcon = document.createElement('i');
-                delIcon.className = 'fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center';
-                const delText = document.createElement('span');
-                delText.textContent = 'Hapus Pesan';
-                delBtn.appendChild(delIcon);
-                delBtn.appendChild(delText);
-
-                menu.appendChild(editBtn);
-                menu.appendChild(divider);
+                delBtn.innerHTML = '<i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i><span>Hapus Pesan</span>';
                 menu.appendChild(delBtn);
-                bubble.appendChild(menu);
             }
+            bubble.appendChild(menu);
 
             if (msg.offer_kg !== null || msg.offer_price !== null) {
                 const offerBox = document.createElement('div');
@@ -1278,28 +1484,7 @@
                     imgCap.appendChild(sizeSpan);
                     attWrap.appendChild(imgCap);
                 } else if (msg.is_audio) {
-                    const vnBox = document.createElement('div');
-                    vnBox.className = 'p-2.5 rounded-xl border space-y-1.5 ' + (isMine
-                        ? 'bg-white/10 border-white/20 text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-900');
-
-                    const vnHeader = document.createElement('div');
-                    vnHeader.className = 'flex items-center gap-2 text-[11px] font-bold ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
-                    vnHeader.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Pesan Suara (VN)</span>';
-                    const vnSize = document.createElement('span');
-                    vnSize.className = 'ml-auto font-normal ' + (isMine ? 'text-emerald-100' : 'text-slate-500');
-                    vnSize.textContent = msg.attachment_size_label || '';
-                    vnHeader.appendChild(vnSize);
-
-                    const audioEl = document.createElement('audio');
-                    audioEl.controls = true;
-                    audioEl.preload = 'metadata';
-                    audioEl.src = msg.attachment_url;
-                    audioEl.className = 'w-52 sm:w-64 h-9 max-w-full';
-
-                    vnBox.appendChild(vnHeader);
-                    vnBox.appendChild(audioEl);
-                    attWrap.appendChild(vnBox);
+                    attWrap.appendChild(buildWhatsAppVnPlayer(msg.attachment_url, isMine, msg.attachment_name || 'pesan-suara.webm'));
                 } else {
                     const fileLink = document.createElement('a');
                     fileLink.href = msg.attachment_url;
@@ -1375,6 +1560,12 @@
             }
 
             bubble.appendChild(meta);
+
+            const reactionPill = document.createElement('div');
+            reactionPill.setAttribute('data-reaction-pill', '');
+            reactionPill.className = 'hidden absolute -bottom-2.5 ' + (isMine ? 'left-2.5' : 'right-2.5') + ' px-1.5 py-0.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs leading-none';
+            bubble.appendChild(reactionPill);
+
             row.appendChild(bubble);
             box.appendChild(row);
 
@@ -1749,15 +1940,43 @@
                     return;
                 }
 
-                const toggleBtn = e.target.closest('[data-action="toggle-msg-menu"]');
-                if (toggleBtn) {
+                const reactBtn = e.target.closest('[data-action="react-emoji"]');
+                if (reactBtn) {
                     e.stopPropagation();
-                    toggleMessageMenu(toggleBtn.closest('[data-chat-bubble="mine"]'));
+                    const row = reactBtn.closest('[data-message-id]');
+                    const emoji = reactBtn.getAttribute('data-emoji') || '';
+                    toggleReactionOnRow(row, emoji);
+                    closeAllMessageMenus(null);
                     return;
                 }
 
-                // Klik langsung gelembung pesan sendiri (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, atau seleksi teks
-                if (e.target.closest('a, audio, [data-msg-menu]')) return;
+                const downloadBtn = e.target.closest('[data-action="download-attachment"]');
+                if (downloadBtn) {
+                    e.stopPropagation();
+                    closeAllMessageMenus(null);
+                    const row = downloadBtn.closest('[data-message-id]');
+                    if (!row) return;
+                    const dlUrl = row.getAttribute('data-download-url') || row.getAttribute('data-attachment-url') || '';
+                    const dlName = row.getAttribute('data-download-name') || 'lampiran';
+                    if (!dlUrl) return;
+                    const a = document.createElement('a');
+                    a.href = dlUrl;
+                    a.download = dlName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    return;
+                }
+
+                const toggleBtn = e.target.closest('[data-action="toggle-msg-menu"]');
+                if (toggleBtn) {
+                    e.stopPropagation();
+                    toggleMessageMenu(toggleBtn.closest('[data-chat-bubble]'));
+                    return;
+                }
+
+                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, atau seleksi teks
+                if (e.target.closest('a, audio, [data-vn-player], [data-msg-menu]')) return;
                 const selection = window.getSelection ? window.getSelection().toString() : '';
                 if (selection && selection.length > 0) return;
 
@@ -1771,7 +1990,7 @@
         }
 
         document.addEventListener('click', function(e) {
-            if (!e.target.closest('[data-chat-bubble="mine"]')) {
+            if (!e.target.closest('[data-chat-bubble]')) {
                 closeAllMessageMenus(null);
             }
         });
@@ -2447,6 +2666,7 @@
             });
         }
 
+        hydrateStaticVnAndReactions();
         scrollToBottom(true);
         bootstrapE2EE();
         setInterval(pollMessages, 2500);
