@@ -12,16 +12,16 @@
 
 @section('subcontent')
 
-<div class="space-y-4">
+<div class="w-full">
     @if($errors->has('chat') || $errors->has('body'))
-        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+        <div class="m-3 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
             <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
             <span>{{ $errors->first('chat') ?: $errors->first('body') }}</span>
         </div>
     @endif
 
-    <!-- Container Utama Chat (Responsif Mobile, Tablet & Desktop ala WhatsApp Web) -->
-    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-144px)] sm:h-[calc(100dvh-128px)] lg:h-[calc(100dvh-110px)] min-h-[420px]">
+    <!-- Container Utama Chat (Full Layar Edge-to-Edge di HP, Tablet & Desktop ala WhatsApp Web) -->
+    <div class="bg-white overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-128px)] lg:h-[calc(100dvh-64px)] min-h-[420px] w-full">
 
         <!-- PANEL KIRI: Daftar Percakapan & Mulai Chat Baru -->
         <aside class="{{ $hasActive ? 'hidden lg:flex' : 'flex' }} w-full lg:w-[300px] xl:w-[340px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex-col min-h-0 bg-slate-50/40" x-data="{ cari: '', showBaru: false }">
@@ -458,10 +458,9 @@
                             </div>
 
                             <button type="button" id="chat-vn-btn"
-                                class="h-10 sm:h-11 w-10 sm:w-auto sm:px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-[#144842] text-[#144842] hover:text-white text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center justify-center gap-1.5"
-                                title="Rekam Pesan Suara (VN) ala WhatsApp" aria-label="Rekam Pesan Suara">
+                                class="h-10 sm:h-11 w-10 sm:w-11 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-[#144842] text-[#144842] hover:text-white transition-all shrink-0 inline-flex items-center justify-center"
+                                title="Rekam Pesan Suara" aria-label="Rekam Pesan Suara">
                                 <i class="fa-solid fa-microphone text-sm"></i>
-                                <span class="hidden lg:inline">VN</span>
                             </button>
 
                             <button type="submit" id="chat-send-btn"

@@ -291,8 +291,8 @@
             </div>
         </header>
 
-        <!-- Main Workspace Slot (Ruang bawah lapang pb-24 agar konten tidak tertutup bar navigasi bawah) -->
-        <main class="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto relative z-10 sip-enter">
+        <!-- Main Workspace Slot (Full-bleed khusus Chat, lebar penuh responsif untuk seluruh halaman) -->
+        <main class="flex-1 {{ request()->routeIs('chat.*') ? 'p-0 pb-16 lg:pb-0' : 'p-3.5 sm:p-6 pb-24 lg:pb-8' }} w-full relative z-10 sip-enter">
             @yield('subcontent')
         </main>
     </div>
