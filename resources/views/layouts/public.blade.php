@@ -124,11 +124,11 @@
                     </div>
                     <div>
                         <span class="font-bold text-white text-base">SIP<span class="text-accent">Karet</span></span>
-                        <span class="text-emerald-200/60 text-[10px] block uppercase tracking-wider">Sistem Informasi Petani Karet</span>
+                        <span class="text-emerald-200/70 text-[10px] block uppercase tracking-wider">Platform Petani &amp; Pembeli Karet</span>
                     </div>
                 </div>
-                <p class="text-emerald-100/70 text-xs leading-relaxed">
-                    Platform web praktis untuk memantau prakiraan cuaca wilayah, mencatat hasil sadapan, dan membandingkan harga getah karet per daerah.
+                <p class="text-emerald-100/75 text-xs leading-relaxed">
+                    Platform web praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli lapak per daerah, hingga chat langsung terenkripsi dengan pesan suara antara petani dan pembeli.
                 </p>
             </div>
 
