@@ -20,11 +20,11 @@
         </div>
     @endif
 
-    <!-- Container Utama Chat (2 Panel Responsif: Daftar Percakapan + Ruang Obrolan Real-Time) -->
-    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-152px)] min-h-[460px] lg:h-[calc(100vh-148px)]">
+    <!-- Container Utama Chat (Responsif Mobile, Tablet & Desktop ala WhatsApp Web) -->
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-144px)] sm:h-[calc(100dvh-128px)] lg:h-[calc(100dvh-110px)] min-h-[420px]">
 
         <!-- PANEL KIRI: Daftar Percakapan & Mulai Chat Baru -->
-        <aside class="{{ $hasActive ? 'hidden lg:flex' : 'flex' }} lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex-col min-h-0 bg-slate-50/40" x-data="{ cari: '', showBaru: false }">
+        <aside class="{{ $hasActive ? 'hidden lg:flex' : 'flex' }} w-full lg:w-[300px] xl:w-[340px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex-col min-h-0 bg-slate-50/40" x-data="{ cari: '', showBaru: false }">
             <div class="p-4 border-b border-slate-200/70 bg-white space-y-3 shrink-0">
                 <div class="flex items-center justify-between gap-2">
                     <div>
@@ -142,7 +142,7 @@
         </aside>
 
         <!-- PANEL KANAN: Ruang Obrolan Aktif -->
-        <section class="{{ $hasActive ? 'flex' : 'hidden lg:flex' }} lg:col-span-8 flex-col min-h-0 bg-[#F4F8F7]">
+        <section class="{{ $hasActive ? 'flex' : 'hidden lg:flex' }} flex-1 min-w-0 flex-col min-h-0 bg-[#F4F8F7]">
             @if($hasActive)
                 <!-- Header Ruang Chat -->
                 <div class="px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
@@ -250,7 +250,7 @@
                              data-attachment-meta-encrypted="{{ $payload['attachment_meta_encrypted'] ?? '' }}"
                              data-edit-url="{{ $payload['edit_url'] }}"
                              data-delete-url="{{ $payload['delete_url'] }}">
-                            <div class="relative group max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
+                            <div class="relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
                                  @if($isMine) data-chat-bubble="mine" title="Klik pesan untuk ubah atau hapus" @endif>
                                 @if($isMine)
                                     <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp -->
@@ -316,6 +316,15 @@
                                                 <div class="mt-1 flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
                                                     <span class="truncate">{{ $payload['attachment_name'] }}</span>
                                                     <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
+                                                </div>
+                                            @elseif($payload['is_audio'] ?? false)
+                                                <div class="p-2.5 rounded-xl border {{ $isMine ? 'bg-white/10 border-white/20 text-white' : 'bg-slate-50 border-slate-200 text-slate-900' }} space-y-1.5">
+                                                    <div class="flex items-center gap-2 text-[11px] font-bold {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }}">
+                                                        <i class="fa-solid fa-microphone"></i>
+                                                        <span>Pesan Suara (VN)</span>
+                                                        <span class="ml-auto font-normal {{ $isMine ? 'text-emerald-100' : 'text-slate-500' }}">{{ $payload['attachment_size_label'] }}</span>
+                                                    </div>
+                                                    <audio controls preload="metadata" src="{{ $payload['attachment_url'] }}" class="w-52 sm:w-64 h-9 max-w-full"></audio>
                                                 </div>
                                             @else
                                                 <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
@@ -402,31 +411,61 @@
                             </div>
                         </div>
 
-                        <div class="flex items-end gap-2">
+                        <!-- Bar Rekaman Pesan Suara (VN) ala WhatsApp -->
+                        <div id="chat-vn-recording-bar" class="hidden p-2.5 sm:p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-3 h-3 rounded-full bg-rose-600 animate-pulse shrink-0"></span>
+                                <span class="text-xs font-extrabold text-rose-800 truncate">Merekam suara...</span>
+                                <span id="chat-vn-timer" class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700 font-mono text-xs font-extrabold shrink-0">00:00</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="chat-vn-cancel-btn"
+                                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                                    title="Batalkan rekaman suara">
+                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                    <span class="hidden sm:inline">Batal</span>
+                                </button>
+                                <button type="button" id="chat-vn-send-btn"
+                                    class="px-3 py-1.5 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                                    title="Hentikan &amp; kirim pesan suara">
+                                    <i class="fa-solid fa-paper-plane text-[11px]"></i>
+                                    <span>Kirim VN</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-end gap-1.5 sm:gap-2">
                             <button type="button" id="chat-attach-btn" onclick="document.getElementById('chat-attachment-input').click()"
-                                class="h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-primary text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
+                                class="h-10 sm:h-11 px-2.5 sm:px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-primary text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
                                 title="Kirim Foto atau File (Maks. 5 MB)">
                                 <i class="fa-solid fa-paperclip text-sm"></i>
-                                <span class="hidden sm:inline">Foto / File</span>
+                                <span class="hidden md:inline">File</span>
                             </button>
 
                             <button type="button" id="chat-offer-toggle-btn" @click="showOffer = !showOffer"
-                                class="h-11 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
+                                class="h-10 sm:h-11 px-2.5 sm:px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center gap-1.5"
                                 :class="showOffer ? 'bg-primary text-white border-primary' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-primary border-slate-300'"
                                 title="Sisipkan tawaran berat dan harga getah">
                                 <i class="fa-solid fa-scale-balanced text-xs"></i>
-                                <span class="hidden md:inline">Tawaran</span>
+                                <span class="hidden xl:inline">Tawaran</span>
                             </button>
 
-                            <div class="flex-1">
+                            <div class="flex-1 min-w-0">
                                 <label for="chat-body-input" class="sr-only">Tulis pesan</label>
                                 <textarea id="chat-body-input" name="body" rows="1" maxlength="1000"
                                     placeholder="Tulis pesan ke {{ $counterpart->displayName() }}..."
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none max-h-28"></textarea>
+                                    class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none max-h-28"></textarea>
                             </div>
 
+                            <button type="button" id="chat-vn-btn"
+                                class="h-10 sm:h-11 w-10 sm:w-auto sm:px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-[#144842] text-[#144842] hover:text-white text-xs sm:text-sm font-bold transition-all shrink-0 inline-flex items-center justify-center gap-1.5"
+                                title="Rekam Pesan Suara (VN) ala WhatsApp" aria-label="Rekam Pesan Suara">
+                                <i class="fa-solid fa-microphone text-sm"></i>
+                                <span class="hidden lg:inline">VN</span>
+                            </button>
+
                             <button type="submit" id="chat-send-btn"
-                                class="h-11 px-4 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-all shrink-0 inline-flex items-center gap-1.5">
+                                class="h-10 sm:h-11 px-3.5 sm:px-4 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-all shrink-0 inline-flex items-center gap-1.5">
                                 <i class="fa-solid fa-paper-plane text-xs"></i>
                                 <span class="hidden sm:inline">Kirim</span>
                             </button>
@@ -784,6 +823,10 @@
                 const blobUrl = URL.createObjectURL(plainBlob);
                 const sizeLabel = formatFileSizeLabel(meta.size || plainBlob.size || 0);
 
+                const isAudioMeta = Boolean(
+                    (meta.mime && String(meta.mime).toLowerCase().startsWith('audio/'))
+                    || (meta.name && /^(vn-|voice-)/i.test(String(meta.name)))
+                );
                 container.innerHTML = '';
                 if (meta.is_image) {
                     const imgLink = document.createElement('a');
@@ -813,6 +856,29 @@
                     imgCap.appendChild(nameSpan);
                     imgCap.appendChild(sizeSpan);
                     container.appendChild(imgCap);
+                } else if (isAudioMeta) {
+                    const vnBox = document.createElement('div');
+                    vnBox.className = 'p-2.5 rounded-xl border space-y-1.5 ' + (isMine
+                        ? 'bg-white/10 border-white/20 text-white'
+                        : 'bg-slate-50 border-slate-200 text-slate-900');
+
+                    const vnHeader = document.createElement('div');
+                    vnHeader.className = 'flex items-center gap-2 text-[11px] font-bold ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
+                    vnHeader.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Pesan Suara (VN)</span>';
+                    const vnSize = document.createElement('span');
+                    vnSize.className = 'ml-auto font-normal ' + (isMine ? 'text-emerald-100' : 'text-slate-500');
+                    vnSize.textContent = sizeLabel + ' · E2EE';
+                    vnHeader.appendChild(vnSize);
+
+                    const audioEl = document.createElement('audio');
+                    audioEl.controls = true;
+                    audioEl.preload = 'metadata';
+                    audioEl.src = blobUrl;
+                    audioEl.className = 'w-52 sm:w-64 h-9 max-w-full';
+
+                    vnBox.appendChild(vnHeader);
+                    vnBox.appendChild(audioEl);
+                    container.appendChild(vnBox);
                 } else {
                     const fileLink = document.createElement('a');
                     fileLink.href = blobUrl;
@@ -1212,6 +1278,29 @@
                     imgCap.appendChild(nameSpan);
                     imgCap.appendChild(sizeSpan);
                     attWrap.appendChild(imgCap);
+                } else if (msg.is_audio) {
+                    const vnBox = document.createElement('div');
+                    vnBox.className = 'p-2.5 rounded-xl border space-y-1.5 ' + (isMine
+                        ? 'bg-white/10 border-white/20 text-white'
+                        : 'bg-slate-50 border-slate-200 text-slate-900');
+
+                    const vnHeader = document.createElement('div');
+                    vnHeader.className = 'flex items-center gap-2 text-[11px] font-bold ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
+                    vnHeader.innerHTML = '<i class="fa-solid fa-microphone"></i><span>Pesan Suara (VN)</span>';
+                    const vnSize = document.createElement('span');
+                    vnSize.className = 'ml-auto font-normal ' + (isMine ? 'text-emerald-100' : 'text-slate-500');
+                    vnSize.textContent = msg.attachment_size_label || '';
+                    vnHeader.appendChild(vnSize);
+
+                    const audioEl = document.createElement('audio');
+                    audioEl.controls = true;
+                    audioEl.preload = 'metadata';
+                    audioEl.src = msg.attachment_url;
+                    audioEl.className = 'w-52 sm:w-64 h-9 max-w-full';
+
+                    vnBox.appendChild(vnHeader);
+                    vnBox.appendChild(audioEl);
+                    attWrap.appendChild(vnBox);
                 } else {
                     const fileLink = document.createElement('a');
                     fileLink.href = msg.attachment_url;
@@ -1668,8 +1757,8 @@
                     return;
                 }
 
-                // Klik langsung gelembung pesan sendiri (seperti WhatsApp), abaikan klik tautan lampiran atau seleksi teks
-                if (e.target.closest('a, [data-msg-menu]')) return;
+                // Klik langsung gelembung pesan sendiri (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, atau seleksi teks
+                if (e.target.closest('a, audio, [data-msg-menu]')) return;
                 const selection = window.getSelection ? window.getSelection().toString() : '';
                 if (selection && selection.length > 0) return;
 
@@ -1987,6 +2076,217 @@
                 }
             });
         }
+
+        // ===== Rekam & Kirim Pesan Suara (VN) ala WhatsApp (Mendukung E2EE Penuh) =====
+        (function initVoiceNoteRecorder() {
+            const vnBtn = document.getElementById('chat-vn-btn');
+            const vnBar = document.getElementById('chat-vn-recording-bar');
+            const vnTimerEl = document.getElementById('chat-vn-timer');
+            const vnCancelBtn = document.getElementById('chat-vn-cancel-btn');
+            const vnSendBtn = document.getElementById('chat-vn-send-btn');
+            if (!vnBtn || !vnBar) return;
+
+            let mediaRecorder = null;
+            let mediaStream = null;
+            let audioChunks = [];
+            let vnSeconds = 0;
+            let vnTimerInterval = null;
+            let shouldSendAfterStop = false;
+            const maxVnSeconds = 120;
+
+            function formatTimer(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return m + ':' + s;
+            }
+
+            function pickAudioMime() {
+                if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+                    return { mime: 'audio/webm', ext: 'webm' };
+                }
+                const candidates = [
+                    { mime: 'audio/webm;codecs=opus', ext: 'webm' },
+                    { mime: 'audio/webm', ext: 'webm' },
+                    { mime: 'audio/mp4', ext: 'm4a' },
+                    { mime: 'audio/ogg;codecs=opus', ext: 'ogg' },
+                    { mime: 'audio/ogg', ext: 'ogg' }
+                ];
+                for (let i = 0; i < candidates.length; i++) {
+                    if (MediaRecorder.isTypeSupported(candidates[i].mime)) {
+                        return candidates[i];
+                    }
+                }
+                return { mime: '', ext: 'webm' };
+            }
+
+            function stopStreamTracks() {
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(function(track) { track.stop(); });
+                    mediaStream = null;
+                }
+                if (vnTimerInterval) {
+                    clearInterval(vnTimerInterval);
+                    vnTimerInterval = null;
+                }
+                vnBar.classList.add('hidden');
+                vnBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+                vnBtn.disabled = false;
+            }
+
+            async function sendVoiceNoteFile(vnFile) {
+                if (isSending) return;
+                isSending = true;
+                if (sendBtn) sendBtn.disabled = true;
+                if (vnBtn) vnBtn.disabled = true;
+                if (errEl) {
+                    errEl.textContent = '';
+                    errEl.classList.add('hidden');
+                }
+                try {
+                    const csrfToken = getCsrfToken();
+                    const formData = new FormData();
+                    const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
+
+                    if (canEncrypt) {
+                        formData.set('is_e2ee', '1');
+                        const enc = await window.SipkaretE2EE.encryptFile(sharedKey, vnFile);
+                        formData.set('attachment_meta_encrypted', enc.encryptedMeta);
+                        formData.set('attachment', enc.blob, 'lampiran-terenkripsi.enc');
+                    } else {
+                        formData.set('is_e2ee', '0');
+                        formData.set('attachment', vnFile, vnFile.name);
+                    }
+
+                    const res = await fetch(sendUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        const firstErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
+                        throw new Error(firstErr || data.message || 'Gagal mengirim pesan suara.');
+                    }
+
+                    appendMessageBubble(data.message);
+                    scrollToBottom(true);
+                    pollMessages();
+                } catch (err) {
+                    if (errEl) {
+                        errEl.textContent = err.message || 'Gagal mengirim pesan suara.';
+                        errEl.classList.remove('hidden');
+                    }
+                } finally {
+                    isSending = false;
+                    if (sendBtn) sendBtn.disabled = false;
+                    if (vnBtn) vnBtn.disabled = false;
+                }
+            }
+
+            async function startRecording() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                    if (errEl) {
+                        errEl.textContent = 'Browser atau perangkat ini belum mendukung rekaman pesan suara (VN).';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (errEl) errEl.classList.add('hidden');
+
+                try {
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const picked = pickAudioMime();
+                    const options = picked.mime ? { mimeType: picked.mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 };
+                    mediaRecorder = new MediaRecorder(mediaStream, options);
+                    audioChunks = [];
+                    vnSeconds = 0;
+                    shouldSendAfterStop = false;
+
+                    mediaRecorder.ondataavailable = function(ev) {
+                        if (ev.data && ev.data.size > 0) {
+                            audioChunks.push(ev.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = async function() {
+                        const sendNow = shouldSendAfterStop;
+                        const chunksCopy = audioChunks.slice();
+                        const actualMime = (mediaRecorder && mediaRecorder.mimeType) || picked.mime || 'audio/webm';
+                        const ext = actualMime.includes('mp4') ? 'm4a' : (actualMime.includes('ogg') ? 'ogg' : picked.ext);
+                        stopStreamTracks();
+                        mediaRecorder = null;
+
+                        if (!sendNow || chunksCopy.length === 0) {
+                            return;
+                        }
+                        const blob = new Blob(chunksCopy, { type: actualMime.split(';')[0] });
+                        if (blob.size < 200) {
+                            if (errEl) {
+                                errEl.textContent = 'Rekaman suara terlalu singkat. Coba rekam sedikit lebih lama.';
+                                errEl.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                        const vnFile = new File([blob], 'vn-' + Date.now() + '.' + ext, { type: blob.type || 'audio/webm' });
+                        await sendVoiceNoteFile(vnFile);
+                    };
+
+                    mediaRecorder.start(250);
+                    vnBar.classList.remove('hidden');
+                    vnBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+                    if (vnTimerEl) vnTimerEl.textContent = '00:00';
+
+                    vnTimerInterval = setInterval(function() {
+                        vnSeconds += 1;
+                        if (vnTimerEl) vnTimerEl.textContent = formatTimer(vnSeconds);
+                        if (vnSeconds >= maxVnSeconds && mediaRecorder && mediaRecorder.state === 'recording') {
+                            shouldSendAfterStop = true;
+                            mediaRecorder.stop();
+                        }
+                    }, 1000);
+                } catch (err) {
+                    stopStreamTracks();
+                    if (errEl) {
+                        errEl.textContent = err && err.name === 'NotAllowedError'
+                            ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk mengirim pesan suara (VN).'
+                            : 'Tidak dapat mengakses mikrofon perangkat.';
+                        errEl.classList.remove('hidden');
+                    }
+                }
+            }
+
+            vnBtn.addEventListener('click', function() {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    shouldSendAfterStop = true;
+                    mediaRecorder.stop();
+                } else {
+                    startRecording();
+                }
+            });
+
+            if (vnCancelBtn) {
+                vnCancelBtn.addEventListener('click', function() {
+                    shouldSendAfterStop = false;
+                    if (mediaRecorder && mediaRecorder.state === 'recording') {
+                        mediaRecorder.stop();
+                    } else {
+                        stopStreamTracks();
+                    }
+                });
+            }
+
+            if (vnSendBtn) {
+                vnSendBtn.addEventListener('click', function() {
+                    shouldSendAfterStop = true;
+                    if (mediaRecorder && mediaRecorder.state === 'recording') {
+                        mediaRecorder.stop();
+                    }
+                });
+            }
+        })();
 
         // Kontrol Modal Info E2EE, Cadangan PIN Pemulihan, dan Buka Kunci Perangkat Baru
         if (e2eeBadge) {

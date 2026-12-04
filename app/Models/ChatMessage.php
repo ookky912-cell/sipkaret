@@ -126,6 +126,23 @@ class ChatMessage extends Model
     }
 
     /**
+     * Cek apakah lampiran berupa pesan suara (Voice Note / audio).
+     */
+    public function isAudioAttachment(): bool
+    {
+        $mime = strtolower((string) ($this->attachment_mime ?? ''));
+        if (str_starts_with($mime, 'audio/')) {
+            return true;
+        }
+
+        $name = strtolower((string) ($this->attachment_name ?? ''));
+        $ext = pathinfo($name, PATHINFO_EXTENSION);
+
+        return in_array($ext, ['webm', 'ogg', 'mp3', 'm4a', 'wav', 'aac'], true)
+            && (str_starts_with($name, 'vn-') || str_starts_with($name, 'voice-') || str_starts_with($mime, 'video/webm'));
+    }
+
+    /**
      * Ringkasan singkat pesan untuk daftar kotak masuk chat (tidak pernah membocorkan ciphertext mentah).
      */
     public function previewText(int $limit = 56): string
@@ -144,6 +161,10 @@ class ChatMessage extends Model
         }
 
         if ($this->hasAttachment()) {
+            if ($this->isAudioAttachment()) {
+                return 'Pesan suara (VN)';
+            }
+
             $prefix = $this->isImageAttachment() ? 'Foto: ' : 'File: ';
 
             return mb_strimwidth($prefix.(string) ($this->attachment_name ?: 'Lampiran'), 0, $limit, '...');
@@ -199,6 +220,7 @@ class ChatMessage extends Model
             'offer_total' => $offerTotal,
             'has_attachment' => $hasAttachment,
             'is_image' => $hasAttachment && ! $isE2ee && $this->isImageAttachment(),
+            'is_audio' => $hasAttachment && ! $isE2ee && $this->isAudioAttachment(),
             'attachment_name' => $hasAttachment ? (string) ($this->attachment_name ?: 'Lampiran') : null,
             'attachment_size_label' => $hasAttachment ? $this->formatAttachmentSize((int) ($this->attachment_size ?? 0)) : null,
             'attachment_meta_encrypted' => $hasAttachment && $isE2ee ? $this->attachment_meta_encrypted : null,

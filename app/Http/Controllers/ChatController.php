@@ -227,15 +227,15 @@ class ChatController extends Controller
             'attachment_meta_encrypted' => 'nullable|string|max:2000',
             'attachment' => $isE2ee
                 ? 'nullable|file|max:5632'
-                : 'nullable|file|max:5120|mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,txt,csv,zip',
+                : 'nullable|file|max:5120|mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,txt,csv,zip,webm,ogg,oga,mp3,wav,m4a,mp4,aac',
         ];
 
         $data = $request->validate($rules, [
             'body.max' => $isE2ee ? 'Muatan pesan terenkripsi melebihi batas.' : 'Pesan maksimal 1.000 karakter.',
             'offer_kg.numeric' => 'Jumlah getah (kg) harus berupa angka.',
             'offer_price.numeric' => 'Harga tawaran harus berupa angka.',
-            'attachment.max' => 'Ukuran foto atau file maksimal 5 MB.',
-            'attachment.mimes' => 'Format lampiran yang diizinkan: JPG, PNG, WEBP, GIF, PDF, Word, Excel, TXT, CSV, atau ZIP.',
+            'attachment.max' => 'Ukuran foto, suara, atau file maksimal 5 MB.',
+            'attachment.mimes' => 'Format lampiran yang diizinkan: JPG, PNG, WEBP, GIF, pesan suara (WEBM/OGG/MP3/M4A/WAV), PDF, Word, Excel, TXT, CSV, atau ZIP.',
         ]);
 
         $body = trim((string) ($data['body'] ?? ''));
@@ -425,9 +425,10 @@ class ChatController extends Controller
             ]));
         }
 
-        if ($message->isImageAttachment()) {
+        if ($message->isImageAttachment() || $message->isAudioAttachment()) {
             return response()->file($disk->path((string) $message->attachment_path), array_merge($headers, [
                 'Content-Type' => (string) $message->attachment_mime,
+                'Accept-Ranges' => 'bytes',
                 'Cache-Control' => 'private, max-age=86400',
             ]));
         }

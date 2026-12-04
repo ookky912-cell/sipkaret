@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -113,4 +115,36 @@ test('aplikasi menyediakan manifest PWA dan service worker untuk notifikasi HP',
     expect($manifest['display'])->toBe('standalone');
 
     $this->get(route('landing'))->assertOk()->assertSee('manifest.json', false);
+});
+
+test('pengguna dapat mengirim dan memutar pesan suara (VN) di chat', function (): void {
+    Storage::fake('local');
+    $petani = makeAvatarTestUser('petani');
+    $pengepul = makeAvatarTestUser('pengepul');
+
+    $conversation = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now(),
+    ]);
+
+    // Minimal valid Ogg header bytes agar dikenali sebagai audio/ogg
+    $fakeAudio = UploadedFile::fake()->createWithContent('vn-1700000000.ogg', "OggS\x00\x02".str_repeat("\x00", 64));
+
+    $resp = $this->actingAs($petani)
+        ->post(route('chat.send', $conversation->id_conversation), [
+            'is_e2ee' => '0',
+            'attachment' => $fakeAudio,
+        ], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('message.is_audio', true);
+
+    $msgId = (int) $resp->json('message.id');
+    expect(ChatMessage::findOrFail($msgId)->previewText())->toBe('Pesan suara (VN)');
+
+    $this->actingAs($pengepul)
+        ->get(route('chat.attachment', [$conversation->id_conversation, $msgId]))
+        ->assertOk()
+        ->assertHeader('Accept-Ranges', 'bytes');
 });
