@@ -11,7 +11,7 @@
 
 <div class="w-full space-y-4">
     <!-- 1. Banner Sambutan Ringkas & Motif Batik Daun Karet -->
-    <div id="tour-dash-hero" class="relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-sm border border-emerald-500/20 bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <div id="tour-dash-hero" class="relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-sm border border-emerald-500/20 bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun">
         <div class="min-w-0 space-y-1">
             <p class="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">
                 {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('dddd, D MMMM Y') }} &bull; {{ $user->kabupaten ?: 'Riau' }}
@@ -23,11 +23,6 @@
                 Ringkasan kondisi kebun karet Anda hari ini.
             </p>
         </div>
-
-        <a href="{{ route('chat.index') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-accent hover:bg-[#b2c50a] text-[#0D2E2B] font-extrabold text-xs shadow-xs transition-colors">
-            <i class="fa-solid fa-comments text-xs"></i>
-            <span>Kotak Chat</span>
-        </a>
     </div>
 
     <!-- 2. Strip Status Saran Sadap Hari Ini (Ringkas 1 Baris) -->

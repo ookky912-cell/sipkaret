@@ -152,24 +152,25 @@
             </a>
         </div>
 
-        <!-- Sidebar Footer / Kartu Profil (Pusat Pengaturan Akun & Tombol Logout Terpisah) -->
-        <div id="tour-side-akun" class="p-3 border-t border-white/10 bg-black/20">
-            <div class="flex items-center gap-2 p-2.5 rounded-2xl bg-white/5 border border-white/10 transition-all {{ request()->routeIs('akun*') ? 'ring-2 ring-accent bg-white/10' : '' }}">
-                <a href="{{ route('akun') }}" class="flex-1 flex items-center gap-3 min-w-0 group rounded-xl hover:opacity-95" title="Buka Pengaturan Akun">
-                    <div class="w-9 h-9 rounded-full overflow-hidden bg-primary-light/80 text-white flex items-center justify-center font-bold text-sm ring-1 ring-accent/40 shadow-xs shrink-0">
-                        <img data-current-user-avatar-img src="{{ $authAvatarUrl ?: '' }}" alt="Foto profil"
-                            class="w-full h-full object-cover {{ $authAvatarUrl ? '' : 'hidden' }}">
-                        <i data-current-user-avatar-fallback class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-user') }} {{ $authAvatarUrl ? 'hidden' : '' }}"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-bold text-white truncate group-hover:text-accent transition-colors">{{ auth()->user()->nama_lengkap ?? 'Petani Karet' }}</p>
-                        <p class="text-[11px] text-emerald-200 truncate">{{ auth()->user()->email ?? 'petani@gmail.com' }}</p>
-                    </div>
-                </a>
-                <button type="button" id="sidebar-logout-btn" onclick="bukaModalKeluar()" class="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-white/85 hover:text-rose-200 hover:bg-rose-500/20 transition-colors" title="Keluar dari Akun" aria-label="Keluar dari Akun">
-                    <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-                </button>
+        <!-- Sidebar Footer / Info Akun & Tombol Keluar (Tanpa Link Ganda ke Pengaturan Akun) -->
+        <div id="tour-side-akun" class="p-3 border-t border-white/10 bg-black/20 space-y-2">
+            <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-xl bg-white/5 border border-white/10">
+                <div class="w-9 h-9 rounded-full overflow-hidden bg-primary-light/80 text-white flex items-center justify-center font-bold text-sm ring-1 ring-accent/40 shadow-xs shrink-0">
+                    <img data-current-user-avatar-img src="{{ $authAvatarUrl ?: '' }}" alt="Foto profil"
+                        class="w-full h-full object-cover {{ $authAvatarUrl ? '' : 'hidden' }}">
+                    <i data-current-user-avatar-fallback class="fa-solid {{ $isAdminUser ? 'fa-shield-halved' : ($isPengepulUser ? 'fa-store' : 'fa-user') }} {{ $authAvatarUrl ? 'hidden' : '' }}"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-white truncate">{{ auth()->user()->nama_lengkap ?? 'Petani Karet' }}</p>
+                    <p class="text-[11px] text-emerald-200/85 truncate">{{ auth()->user()->email ?? 'petani@gmail.com' }}</p>
+                </div>
             </div>
+            <button type="button" id="sidebar-logout-btn" onclick="bukaModalKeluar()"
+                class="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-100 hover:text-white border border-rose-400/25 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                title="Keluar dari Akun" aria-label="Keluar dari Akun">
+                <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                <span>Keluar</span>
+            </button>
         </div>
     </aside>
 

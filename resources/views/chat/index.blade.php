@@ -1136,48 +1136,90 @@
             return m + ':' + s;
         }
 
+        const myAvatarUrl = @json($user->avatarUrl());
+        const counterpartAvatarUrl = @json($counterpart->avatarUrl());
+
         function buildWhatsAppVnPlayer(srcUrl, isMine, fileName) {
             const wrap = document.createElement('div');
             wrap.setAttribute('data-vn-player', '1');
-            wrap.className = 'flex items-center gap-2.5 min-w-[210px] sm:min-w-[245px] py-0.5 select-none';
+            wrap.className = 'flex items-center gap-2.5 min-w-[235px] sm:min-w-[270px] py-0.5 select-none';
 
             const audio = document.createElement('audio');
             audio.preload = 'metadata';
             audio.src = srcUrl;
             audio.className = 'hidden';
 
+            // 1. Avatar pengirim + lencana mikrofon kecil di pojok kanan bawah (seperti WhatsApp)
+            const avatarWrap = document.createElement('div');
+            avatarWrap.className = 'relative w-10 h-10 shrink-0';
+            const avatarCircle = document.createElement('div');
+            avatarCircle.className = 'w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold ' + (isMine
+                ? 'bg-[#0C312D] text-sky-300 border border-white/15'
+                : 'bg-emerald-100 text-primary border border-emerald-200');
+            const avatarSrc = isMine ? myAvatarUrl : counterpartAvatarUrl;
+            if (avatarSrc) {
+                const avImg = document.createElement('img');
+                avImg.src = avatarSrc;
+                avImg.alt = 'Foto';
+                avImg.className = 'w-full h-full object-cover';
+                avatarCircle.appendChild(avImg);
+            } else {
+                avatarCircle.innerHTML = '<i class="fa-solid fa-user text-base"></i>';
+            }
+            const micBadge = document.createElement('span');
+            micBadge.className = 'absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] ' + (isMine
+                ? 'bg-[#144842] text-emerald-300'
+                : 'bg-white text-primary shadow-2xs');
+            micBadge.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+            avatarWrap.appendChild(avatarCircle);
+            avatarWrap.appendChild(micBadge);
+
+            // 2. Tombol Play / Pause segitiga bersih ala WhatsApp
             const playBtn = document.createElement('button');
             playBtn.type = 'button';
             playBtn.setAttribute('aria-label', 'Putar pesan suara');
-            playBtn.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 ' + (isMine
-                ? 'bg-[#D9EF1A] text-[#0D2E2B] hover:bg-[#c8df12]'
-                : 'bg-[#144842] text-white hover:bg-[#0F3632]');
-            playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+            playBtn.className = 'w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-90 ' + (isMine
+                ? 'text-white hover:bg-white/10'
+                : 'text-slate-700 hover:bg-slate-100');
+            playBtn.innerHTML = '<i class="fa-solid fa-play text-base ml-0.5"></i>';
 
+            // 3. Area Gelombang Audio (Waveform) + Titik Playhead + Durasi & Kecepatan
             const middle = document.createElement('div');
-            middle.className = 'flex-1 min-w-0 space-y-1.5';
+            middle.className = 'flex-1 min-w-0 space-y-1';
 
-            // Bar progres akurat (60fps sinkron 1:1 dengan audio, bisa diklik untuk melompat)
-            const trackWrap = document.createElement('div');
-            trackWrap.className = 'relative h-4 flex items-center cursor-pointer';
-            const trackBg = document.createElement('div');
-            trackBg.className = 'w-full h-1.5 rounded-full overflow-hidden ' + (isMine ? 'bg-white/25' : 'bg-slate-200');
-            const trackFill = document.createElement('div');
-            trackFill.className = 'h-full w-0 rounded-full ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
-            trackBg.appendChild(trackFill);
-            const trackDot = document.createElement('span');
-            trackDot.className = 'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow-xs pointer-events-none ' + (isMine ? 'bg-[#D9EF1A]' : 'bg-[#144842]');
-            trackDot.style.left = '0%';
-            trackWrap.appendChild(trackBg);
-            trackWrap.appendChild(trackDot);
+            const waveWrap = document.createElement('div');
+            waveWrap.className = 'relative h-7 flex items-center cursor-pointer';
+
+            const barCount = 30;
+            const barsRow = document.createElement('div');
+            barsRow.className = 'w-full h-6 flex items-center justify-between gap-[2px]';
+            const barEls = [];
+            const defaultPattern = [18, 22, 20, 26, 30, 22, 20, 28, 36, 24, 20, 22, 26, 20, 18, 24, 34, 46, 62, 82, 95, 74, 58, 70, 88, 66, 52, 64, 48, 36];
+
+            for (let i = 0; i < barCount; i++) {
+                const bar = document.createElement('span');
+                bar.className = 'w-[2.5px] rounded-full transition-colors duration-75';
+                bar.style.height = Math.max(16, defaultPattern[i % defaultPattern.length]) + '%';
+                bar.style.backgroundColor = isMine ? 'rgba(255,255,255,0.32)' : 'rgba(100,116,139,0.32)';
+                barsRow.appendChild(bar);
+                barEls.push(bar);
+            }
+
+            const playheadDot = document.createElement('span');
+            playheadDot.className = 'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-xs pointer-events-none ' + (isMine
+                ? 'bg-sky-400'
+                : 'bg-[#144842]');
+            playheadDot.style.left = '0%';
+
+            waveWrap.appendChild(barsRow);
+            waveWrap.appendChild(playheadDot);
 
             const metaRow = document.createElement('div');
-            metaRow.className = 'flex items-center justify-between gap-2 text-[11px] leading-none ' + (isMine ? 'text-emerald-100/90' : 'text-slate-500');
+            metaRow.className = 'flex items-center justify-between gap-2 text-[11px] leading-none ' + (isMine ? 'text-emerald-100/85' : 'text-slate-500');
 
             const timeSpan = document.createElement('span');
-            timeSpan.className = 'font-mono font-semibold inline-flex items-center gap-1';
-            timeSpan.innerHTML = '<i class="fa-solid fa-microphone text-[10px] ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary') + '"></i><span>0:00</span>';
-            const timeText = timeSpan.querySelector('span');
+            timeSpan.className = 'font-mono font-semibold';
+            timeSpan.textContent = '0:00';
 
             const speedBtn = document.createElement('button');
             speedBtn.type = 'button';
@@ -1198,8 +1240,49 @@
 
             metaRow.appendChild(timeSpan);
             metaRow.appendChild(speedBtn);
-            middle.appendChild(trackWrap);
+            middle.appendChild(waveWrap);
             middle.appendChild(metaRow);
+
+            // Decode waveform asli dari audio agar tinggi batang mengikuti suara sebenarnya
+            (async function decodeRealWaveform() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const res = await fetch(srcUrl);
+                    if (!res.ok) return;
+                    const arrBuf = await res.arrayBuffer();
+                    const ctx = new AudioCtx();
+                    const audioBuf = await ctx.decodeAudioData(arrBuf.slice(0));
+                    const channel = audioBuf.getChannelData(0);
+                    const step = Math.max(1, Math.floor(channel.length / barCount));
+                    const peaks = [];
+                    let maxPeak = 0.01;
+                    for (let i = 0; i < barCount; i++) {
+                        let peak = 0;
+                        const start = i * step;
+                        const end = Math.min(channel.length, start + step);
+                        for (let j = start; j < end; j += 8) {
+                            const v = Math.abs(channel[j]);
+                            if (v > peak) peak = v;
+                        }
+                        peaks.push(peak);
+                        if (peak > maxPeak) maxPeak = peak;
+                    }
+                    for (let i = 0; i < barCount; i++) {
+                        const pct = Math.round(16 + (peaks[i] / maxPeak) * 84);
+                        barEls[i].style.height = Math.min(100, Math.max(16, pct)) + '%';
+                    }
+                    if (isFinite(audioBuf.duration) && audioBuf.duration > 0) {
+                        resolvedDuration = audioBuf.duration;
+                        if (audio.paused && (audio.currentTime || 0) === 0) {
+                            timeSpan.textContent = formatVnDuration(resolvedDuration);
+                        }
+                    }
+                    ctx.close().catch(function() {});
+                } catch (err) {
+                    // Tetap gunakan pola waveform bawaan jika decode tidak tersedia
+                }
+            })();
 
             let resolvedDuration = 0;
             let rafId = null;
@@ -1220,10 +1303,15 @@
                 return resolvedDuration;
             }
 
-            function setBarPercent(pct) {
+            function setWaveProgress(pct) {
                 const clamped = Math.min(100, Math.max(0, pct));
-                trackFill.style.width = clamped + '%';
-                trackDot.style.left = clamped + '%';
+                playheadDot.style.left = clamped + '%';
+                const activeColor = isMine ? '#38bdf8' : '#144842';
+                const mutedColor = isMine ? 'rgba(255,255,255,0.32)' : 'rgba(100,116,139,0.32)';
+                const activeUntil = Math.round((clamped / 100) * barCount);
+                for (let i = 0; i < barCount; i++) {
+                    barEls[i].style.backgroundColor = i < activeUntil ? activeColor : mutedColor;
+                }
             }
 
             function syncProgress() {
@@ -1231,13 +1319,11 @@
                 const dur = getExactDuration();
                 const cur = audio.currentTime || 0;
                 if (dur > 0) {
-                    setBarPercent((cur / dur) * 100);
+                    setWaveProgress((cur / dur) * 100);
                 }
-                if (timeText) {
-                    timeText.textContent = audio.paused && cur === 0 && dur > 0
-                        ? formatVnDuration(dur)
-                        : formatVnDuration(cur > 0 ? cur : dur);
-                }
+                timeSpan.textContent = audio.paused && cur === 0 && dur > 0
+                    ? formatVnDuration(dur)
+                    : formatVnDuration(cur > 0 ? cur : dur);
             }
 
             function tickFrame() {
@@ -1256,7 +1342,6 @@
                 }
             }
 
-            // Perbaiki bug durasi Infinity pada file WebM hasil MediaRecorder Chrome/Android
             audio.addEventListener('loadedmetadata', function() {
                 if (!isFinite(audio.duration) || audio.duration === Infinity) {
                     resolvingWebmDuration = true;
@@ -1266,7 +1351,7 @@
                         getExactDuration();
                         audio.currentTime = 0;
                         resolvingWebmDuration = false;
-                        setBarPercent(0);
+                        setWaveProgress(0);
                         syncProgress();
                     };
                     audio.addEventListener('seeked', finishResolve, { once: true });
@@ -1284,13 +1369,13 @@
             audio.addEventListener('durationchange', syncProgress);
             audio.addEventListener('timeupdate', syncProgress);
             audio.addEventListener('play', function() {
-                playBtn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+                playBtn.innerHTML = '<i class="fa-solid fa-pause text-base"></i>';
                 stopFrame();
                 rafId = window.requestAnimationFrame(tickFrame);
             });
             audio.addEventListener('pause', function() {
                 stopFrame();
-                playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+                playBtn.innerHTML = '<i class="fa-solid fa-play text-base ml-0.5"></i>';
                 syncProgress();
             });
             audio.addEventListener('ended', function() {
@@ -1298,9 +1383,9 @@
                 if (audio.currentTime > resolvedDuration) {
                     resolvedDuration = audio.currentTime;
                 }
-                setBarPercent(0);
+                setWaveProgress(0);
                 audio.currentTime = 0;
-                playBtn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+                playBtn.innerHTML = '<i class="fa-solid fa-play text-base ml-0.5"></i>';
                 syncProgress();
             });
 
@@ -1317,18 +1402,19 @@
                 }
             });
 
-            trackWrap.addEventListener('click', function(ev) {
+            waveWrap.addEventListener('click', function(ev) {
                 ev.stopPropagation();
                 const dur = getExactDuration();
                 if (dur <= 0) return;
-                const rect = trackWrap.getBoundingClientRect();
+                const rect = waveWrap.getBoundingClientRect();
                 const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
                 audio.currentTime = ratio * dur;
-                setBarPercent(ratio * 100);
+                setWaveProgress(ratio * 100);
                 syncProgress();
             });
 
             wrap.appendChild(audio);
+            wrap.appendChild(avatarWrap);
             wrap.appendChild(playBtn);
             wrap.appendChild(middle);
             return wrap;

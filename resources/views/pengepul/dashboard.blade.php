@@ -10,43 +10,33 @@
 @endphp
 
 <div class="w-full space-y-4">
-    <!-- Ringkasan Singkat Identitas Lapak + Motif Batik Daun Karet + Tombol Kotak Chat Kompak -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-        <div class="flex items-center gap-3.5 min-w-0">
-            <a href="{{ route('akun') }}" class="w-12 h-12 rounded-full overflow-hidden bg-white/10 border border-white/20 flex items-center justify-center text-accent shrink-0 shadow-xs" title="Ubah foto profil">
-                @if($avatarUrl)
-                    <img src="{{ $avatarUrl }}" alt="Foto {{ $user->displayName() }}" class="w-full h-full object-cover">
-                @else
-                    <i class="fa-solid fa-store text-lg"></i>
-                @endif
-            </a>
-            <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isLapakBuka ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border border-amber-400/30' }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $isLapakBuka ? 'bg-[#D9EF1A]' : 'bg-amber-300' }}"></span>
-                        <span>{{ $isLapakBuka ? 'Lapak Buka' : 'Lapak Tutup' }}</span>
-                    </span>
-                    <span class="text-[11px] text-emerald-100/85 truncate">
-                        <i class="fa-solid fa-location-dot text-accent text-[10px] mr-0.5"></i>{{ $user->kabupaten ?: 'Wilayah belum diatur' }}
-                    </span>
-                </div>
-                <h2 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">{{ $user->displayName() }}</h2>
-                <p class="text-xs text-emerald-100/90 truncate">
-                    Pemilik: <span class="font-semibold text-white">{{ $user->nama_lengkap }}</span>
-                    @if($user->alamat_lapak)
-                        &bull; {{ $user->alamat_lapak }}
-                    @endif
-                </p>
-            </div>
-        </div>
-
-        <a href="{{ route('chat.index') }}" class="shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-accent hover:bg-[#b2c50a] text-[#0D2E2B] font-extrabold text-xs shadow-xs transition-colors">
-            <i class="fa-solid fa-comments text-xs"></i>
-            <span>Kotak Chat</span>
-            @if($totalPesanBelumDibaca > 0)
-                <span class="px-1.5 py-0.5 rounded-full bg-[#0D2E2B] text-white text-[10px] leading-none">{{ $totalPesanBelumDibaca }}</span>
+    <!-- Ringkasan Singkat Identitas Lapak + Motif Batik Daun Karet -->
+    <div class="relative overflow-hidden bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-full overflow-hidden bg-white/10 border border-white/20 flex items-center justify-center text-accent shrink-0 shadow-xs">
+            @if($avatarUrl)
+                <img src="{{ $avatarUrl }}" alt="Foto {{ $user->displayName() }}" class="w-full h-full object-cover">
+            @else
+                <i class="fa-solid fa-store text-lg"></i>
             @endif
-        </a>
+        </div>
+        <div class="min-w-0 space-y-1 flex-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isLapakBuka ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border border-amber-400/30' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $isLapakBuka ? 'bg-[#D9EF1A]' : 'bg-amber-300' }}"></span>
+                    <span>{{ $isLapakBuka ? 'Lapak Buka' : 'Lapak Tutup' }}</span>
+                </span>
+                <span class="text-[11px] text-emerald-100/85 truncate">
+                    <i class="fa-solid fa-location-dot text-accent text-[10px] mr-0.5"></i>{{ $user->kabupaten ?: 'Wilayah belum diatur' }}
+                </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">{{ $user->displayName() }}</h2>
+            <p class="text-xs text-emerald-100/90 truncate">
+                Pemilik: <span class="font-semibold text-white">{{ $user->nama_lengkap }}</span>
+                @if($user->alamat_lapak)
+                    &bull; {{ $user->alamat_lapak }}
+                @endif
+            </p>
+        </div>
     </div>
 
     <!-- Ringkasan 4 Indikator Utama Pembeli (Ringan & Fokus 1 Layar) -->
