@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
     use Notifiable;
+
+    public const ONLINE_WINDOW_SECONDS = 45;
 
     protected $table = 'users';
 
@@ -133,6 +136,42 @@ class User extends Authenticatable
     public function deviceSessions(): HasMany
     {
         return $this->hasMany(UserDeviceSession::class, 'id_user', 'id_user');
+    }
+
+    /**
+     * Cek apakah pengguna sedang aktif membuka web SIPKaret dalam rentang detik terakhir.
+     */
+    public function isOnline(int $windowSeconds = self::ONLINE_WINDOW_SECONDS): bool
+    {
+        return in_array((int) $this->id_user, self::onlineUserIds([(int) $this->id_user], $windowSeconds), true);
+    }
+
+    /**
+     * Ambil daftar ID pengguna yang sedang aktif membuka web SIPKaret dalam satu kueri ringan.
+     *
+     * @param  array<int, int|string|null>  $userIds
+     * @return list<int>
+     */
+    public static function onlineUserIds(array $userIds, int $windowSeconds = self::ONLINE_WINDOW_SECONDS): array
+    {
+        $cleanIds = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => (int) $id, $userIds),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if ($cleanIds === [] || ! Schema::hasTable('user_device_sessions')) {
+            return [];
+        }
+
+        return UserDeviceSession::query()
+            ->whereIn('id_user', $cleanIds)
+            ->whereNull('revoked_at')
+            ->where('last_active_at', '>=', now()->subSeconds($windowSeconds))
+            ->distinct()
+            ->pluck('id_user')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     /**

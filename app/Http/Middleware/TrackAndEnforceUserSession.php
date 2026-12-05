@@ -42,16 +42,18 @@ class TrackAndEnforceUserSession
                         ->with('info', 'Sesi pada perangkat ini telah diakhiri dari perangkat lain. Silakan masuk kembali.');
                 }
 
-                UserDeviceSession::updateOrCreate(
-                    ['session_id' => $sessionId],
-                    [
-                        'id_user' => $user->id_user,
-                        'device_name' => $this->totpService->parseDeviceLabel($request->userAgent()),
-                        'ip_address' => $request->ip(),
-                        'last_active_at' => now(),
-                        'created_at' => $existing?->created_at ?? now(),
-                    ]
-                );
+                if (! $request->boolean('bg')) {
+                    UserDeviceSession::updateOrCreate(
+                        ['session_id' => $sessionId],
+                        [
+                            'id_user' => $user->id_user,
+                            'device_name' => $this->totpService->parseDeviceLabel($request->userAgent()),
+                            'ip_address' => $request->ip(),
+                            'last_active_at' => now(),
+                            'created_at' => $existing?->created_at ?? now(),
+                        ]
+                    );
+                }
             }
         }
 

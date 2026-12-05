@@ -309,11 +309,11 @@
         }
         .reveal.revealed { opacity: 1; animation: none; }
 
-        /* Kartu naik halus saat disentuh/hover */
-        .rounded-2xl.border:not(:has(table)):not([data-static-card]) {
+        /* Kartu naik halus saat disentuh/hover (kecuali gelembung & menu chat agar tidak memicu stacking context) */
+        .rounded-2xl.border:not(:has(table)):not([data-static-card]):not([data-chat-bubble]):not([data-msg-menu]) {
             transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
         }
-        .rounded-2xl.border:not(:has(table)):not([data-static-card]):hover {
+        .rounded-2xl.border:not(:has(table)):not([data-static-card]):not([data-chat-bubble]):not([data-msg-menu]):hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 24px -12px rgba(20, 72, 66, 0.18);
             border-color: rgba(26, 90, 84, 0.32);
@@ -439,7 +439,7 @@
         }, { threshold: 0.05 });
 
         targets.forEach(el => {
-            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, .hidden') || el.querySelector('.fixed')) return;
+            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, #chat-messages-box, .hidden') || el.hasAttribute('data-static-card') || el.hasAttribute('data-chat-bubble') || el.hasAttribute('data-msg-menu') || el.querySelector('.fixed')) return;
             if (el.parentElement && el.parentElement.closest('.reveal')) return;
             const idx = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
             el.style.setProperty('--d', Math.min(idx * 45, 200) + 'ms');

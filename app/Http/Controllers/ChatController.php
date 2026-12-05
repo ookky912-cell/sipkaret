@@ -38,11 +38,16 @@ class ChatController extends Controller
             ? $activeConversation->messages()->with('sender')->get()
             : collect();
 
+        $counterpart = $activeConversation?->counterpartFor($userId);
+        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
+
         return view('chat.index', [
             'user' => $user,
             'conversations' => $conversations,
             'activeConversation' => $activeConversation,
-            'counterpart' => $activeConversation?->counterpartFor($userId),
+            'counterpart' => $counterpart,
+            'counterpartOnline' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
+            'onlineUserIds' => $onlineUserIds,
             'messages' => $messages,
             'kontakTersedia' => $this->loadAvailableContacts($user),
         ]);
@@ -64,11 +69,16 @@ class ChatController extends Controller
         $conversations = $this->loadUserConversations($userId);
         $messages = $conversation->messages()->with('sender')->get();
 
+        $counterpart = $conversation->counterpartFor($userId);
+        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
+
         return view('chat.index', [
             'user' => $user,
             'conversations' => $conversations,
             'activeConversation' => $conversation,
-            'counterpart' => $conversation->counterpartFor($userId),
+            'counterpart' => $counterpart,
+            'counterpartOnline' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
+            'onlineUserIds' => $onlineUserIds,
             'messages' => $messages,
             'kontakTersedia' => $this->loadAvailableContacts($user),
         ]);
@@ -549,8 +559,9 @@ class ChatController extends Controller
 
         $conversations = $this->loadUserConversations($userId);
         $totalUnread = (int) $conversations->sum('unread_count');
+        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
 
-        $inboxMeta = $conversations->map(function (ChatConversation $conv) use ($userId): array {
+        $inboxMeta = $conversations->map(function (ChatConversation $conv) use ($userId, $onlineUserIds): array {
             $other = $conv->counterpartFor($userId);
             $latest = $conv->latestMessage;
 
@@ -558,6 +569,7 @@ class ChatController extends Controller
                 'id' => (int) $conv->id_conversation,
                 'counterpart_name' => (string) ($other?->displayName() ?? 'Pengguna'),
                 'counterpart_public_key' => $other?->e2ee_public_key,
+                'counterpart_online' => $other !== null && in_array((int) $other->id_user, $onlineUserIds, true),
                 'unread_count' => (int) ($conv->unread_count ?? 0),
                 'last_preview' => $latest ? $latest->previewText(56) : 'Belum ada pesan',
                 'last_is_e2ee' => (bool) ($latest?->is_e2ee ?? false),
@@ -574,6 +586,7 @@ class ChatController extends Controller
             'existing_message_ids' => $existingMessageIds,
             'read_message_ids' => $readMessageIds,
             'counterpart_public_key' => $counterpart?->e2ee_public_key,
+            'counterpart_online' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
             'total_unread' => $totalUnread,
             'inbox_meta' => $inboxMeta,
         ]);
@@ -670,6 +683,30 @@ class ChatController extends Controller
             ->where('sender_id', '!=', $userId)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+    }
+
+    /**
+     * Kumpulkan ID lawan bicara yang sedang aktif (online) membuka web SIPKaret.
+     *
+     * @param  Collection<int, ChatConversation>  $conversations
+     * @return list<int>
+     */
+    private function resolveOnlineCounterpartIds(Collection $conversations, int $userId, ?User $activeCounterpart = null): array
+    {
+        $ids = [];
+
+        foreach ($conversations as $conv) {
+            $other = $conv->counterpartFor($userId);
+            if ($other !== null) {
+                $ids[] = (int) $other->id_user;
+            }
+        }
+
+        if ($activeCounterpart !== null) {
+            $ids[] = (int) $activeCounterpart->id_user;
+        }
+
+        return User::onlineUserIds($ids);
     }
 
     /**

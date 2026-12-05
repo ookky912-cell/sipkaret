@@ -1201,21 +1201,22 @@
 
         async function refreshUnread() {
             if (pollInFlight) return;
-            const onChatRoute = window.location.pathname.startsWith('/chat');
+            const inActiveChatRoom = Boolean(document.getElementById('chat-messages-box'));
             const notifGranted = getPermissionState() === 'granted';
 
-            // Di luar /chat: jalan saat layar aktif, atau tetap jalan di background jika izin notif HP aktif.
-            // Di dalam /chat: hanya jalan saat tab tersembunyi + izin notif HP aktif (read-only, tidak menandai terbaca).
-            if (onChatRoute && (!document.hidden || !notifGranted)) {
+            // Di luar ruang chat aktif (termasuk daftar inbox): jalan saat layar aktif agar badge & status Online tetap segar.
+            // Di dalam ruang chat aktif: cukup jalan saat tab tersembunyi + izin notif HP aktif (polling ruang chat sudah berjalan).
+            if (inActiveChatRoom && (!document.hidden || !notifGranted)) {
                 return;
             }
-            if (!onChatRoute && document.hidden && !notifGranted) {
+            if (!inActiveChatRoom && document.hidden && !notifGranted) {
                 return;
             }
 
             pollInFlight = true;
             try {
-                const res = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
+                const reqUrl = document.hidden ? (endpoint + '?bg=1') : endpoint;
+                const res = await fetch(reqUrl, { headers: { 'Accept': 'application/json' } });
                 if (!res.ok) return;
                 const data = await res.json();
                 if (data && typeof data.unread_count === 'number') {

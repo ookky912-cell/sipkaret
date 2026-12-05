@@ -83,6 +83,7 @@
                         $isSelected = $hasActive && (int) $activeConversation->id_conversation === (int) $conv->id_conversation;
                         $otherName = $other?->displayName() ?? 'Pengguna';
                         $unread = (int) ($conv->unread_count ?? 0);
+                        $otherIsOnline = $other !== null && in_array((int) $other->id_user, $onlineUserIds ?? [], true);
                     @endphp
                     <a href="{{ route('chat.show', $conv->id_conversation) }}"
                        data-conversation-item="{{ $conv->id_conversation }}"
@@ -93,18 +94,24 @@
                        x-show="cari.trim() === '' || {{ Js::from(mb_strtolower($otherName.' '.($other?->kabupaten ?? ''))) }}.includes(cari.trim().toLowerCase())"
                        class="flex items-start gap-3 p-3.5 transition-all {{ $isSelected ? 'bg-emerald-50/90 border-l-4 border-primary' : 'hover:bg-white' }}">
                         @php $otherAvatarUrl = $other?->avatarUrl(); @endphp
-                        <div class="w-10 h-10 rounded-full overflow-hidden {{ $other?->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
-                            @if($otherAvatarUrl)
-                                <img src="{{ $otherAvatarUrl }}" alt="Foto {{ $otherName }}" loading="lazy" class="w-full h-full object-cover">
-                            @elseif($other?->isPengepul())
-                                <i class="fa-solid fa-store text-xs"></i>
-                            @else
-                                {{ strtoupper(substr($otherName, 0, 1)) }}
-                            @endif
+                        <div class="relative shrink-0">
+                            <div class="w-10 h-10 rounded-full overflow-hidden {{ $other?->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm">
+                                @if($otherAvatarUrl)
+                                    <img src="{{ $otherAvatarUrl }}" alt="Foto {{ $otherName }}" loading="lazy" class="w-full h-full object-cover">
+                                @elseif($other?->isPengepul())
+                                    <i class="fa-solid fa-store text-xs"></i>
+                                @else
+                                    {{ strtoupper(substr($otherName, 0, 1)) }}
+                                @endif
+                            </div>
+                            <span data-conv-online-dot class="{{ $otherIsOnline ? '' : 'hidden' }} absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" title="Sedang online"></span>
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-extrabold text-slate-900 truncate">{{ $otherName }}</p>
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <p class="text-sm font-extrabold text-slate-900 truncate">{{ $otherName }}</p>
+                                    <span data-conv-online-label class="{{ $otherIsOnline ? 'inline-flex' : 'hidden' }} items-center text-[10px] font-extrabold text-emerald-600 shrink-0">Online</span>
+                                </div>
                                 <span data-conv-time class="text-[11px] font-medium text-slate-600 shrink-0">
                                     {{ $conv->latestMessage?->created_at?->timezone('Asia/Jakarta')->format('H:i') ?? '' }}
                                 </span>
@@ -150,15 +157,21 @@
                         <a href="{{ route('chat.index', ['inbox' => 1]) }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
                             <i class="fa-solid fa-arrow-left text-xs"></i>
                         </a>
-                        @php $counterpartAvatarUrl = $counterpart->avatarUrl(); @endphp
-                        <div class="w-10 h-10 rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm shrink-0">
-                            @if($counterpartAvatarUrl)
-                                <img src="{{ $counterpartAvatarUrl }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
-                            @elseif($counterpart->isPengepul())
-                                <i class="fa-solid fa-store text-sm"></i>
-                            @else
-                                {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
-                            @endif
+                        @php
+                            $counterpartAvatarUrl = $counterpart->avatarUrl();
+                            $isCounterpartOnline = (bool) ($counterpartOnline ?? false);
+                        @endphp
+                        <div class="relative shrink-0">
+                            <div class="w-10 h-10 rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm">
+                                @if($counterpartAvatarUrl)
+                                    <img src="{{ $counterpartAvatarUrl }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
+                                @elseif($counterpart->isPengepul())
+                                    <i class="fa-solid fa-store text-sm"></i>
+                                @else
+                                    {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
+                                @endif
+                            </div>
+                            <span id="chat-counterpart-online-dot" class="{{ $isCounterpartOnline ? '' : 'hidden' }} absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" title="Sedang online"></span>
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
@@ -167,21 +180,28 @@
                                     {{ $counterpart->isPengepul() ? 'Pembeli' : 'Petani' }}
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-600 truncate">
-                                @if($counterpart->isPengepul())
-                                    {{ $counterpart->nama_lengkap }}
-                                    @if($counterpart->kabupaten) &bull; {{ $counterpart->kabupaten }} @endif
-                                    @if($counterpart->harga_beli_per_kg)
-                                        &bull; <strong class="text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</strong>
+                            <p class="text-xs text-slate-600 truncate flex items-center gap-1.5">
+                                <span id="chat-counterpart-online-text" class="{{ $isCounterpartOnline ? 'inline-flex' : 'hidden' }} items-center gap-1 font-bold text-emerald-600 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>Online</span>
+                                </span>
+                                <span id="chat-counterpart-meta-sep" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'hidden' }} text-slate-400 shrink-0">&bull;</span>
+                                <span id="chat-counterpart-meta-text" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'inline' }} truncate">
+                                    @if($counterpart->isPengepul())
+                                        {{ $counterpart->nama_lengkap }}
+                                        @if($counterpart->kabupaten) &bull; {{ $counterpart->kabupaten }} @endif
+                                        @if($counterpart->harga_beli_per_kg)
+                                            &bull; <strong class="text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</strong>
+                                        @endif
+                                    @else
+                                        {{ $counterpart->kabupaten ?: 'Wilayah belum diisi' }}
+                                        @if($counterpart->privacy_profil_privat ?? true)
+                                            &bull; <i class="fa-solid fa-lock text-[10px]"></i> Kontak Privat
+                                        @elseif($counterpart->luas_lahan)
+                                            &bull; Lahan {{ number_format((float) $counterpart->luas_lahan, 1) }} Ha
+                                        @endif
                                     @endif
-                                @else
-                                    {{ $counterpart->kabupaten ?: 'Wilayah belum diisi' }}
-                                    @if($counterpart->privacy_profil_privat ?? true)
-                                        &bull; <i class="fa-solid fa-lock text-[10px]"></i> Kontak Privat
-                                    @elseif($counterpart->luas_lahan)
-                                        &bull; Lahan {{ number_format((float) $counterpart->luas_lahan, 1) }} Ha
-                                    @endif
-                                @endif
+                                </span>
                             </p>
                         </div>
                     </div>
@@ -254,16 +274,17 @@
                              data-edit-url="{{ $payload['edit_url'] }}"
                              data-delete-url="{{ $payload['delete_url'] }}">
                             <div class="relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl pl-3.5 sm:pl-4 pr-7 sm:pr-8 py-2.5 sm:py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
+                                 data-static-card
                                  data-chat-bubble="{{ $isMine ? 'mine' : 'other' }}">
-                                <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp (Emot, Unduh, Ubah, Hapus) -->
+                                <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp (Emot, Balas, Unduh, Ubah, Hapus) -->
                                 <button type="button" data-action="toggle-msg-menu" aria-label="Opsi pesan" aria-haspopup="menu" aria-expanded="false"
                                         class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full {{ $isMine ? 'bg-[#0F3632]/80 hover:bg-[#0B2825] text-emerald-100 hover:text-white' : 'bg-slate-100/90 hover:bg-slate-200 text-slate-500 hover:text-slate-900' }} flex items-center justify-center opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10">
                                     <i class="fa-solid fa-chevron-down text-[10px]"></i>
                                 </button>
 
                                 <!-- Menu Melayang ala WhatsApp (Emot Cepat + Balas + Unduh + Ubah/Hapus) -->
-                                <div data-msg-menu role="menu"
-                                     class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[55]">
+                                <div data-msg-menu data-static-card role="menu"
+                                     class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[65]">
                                     <div class="px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100">
                                         @foreach(['👍', '❤️', '😂', '😮', '🙏'] as $emoji)
                                             <button type="button" data-action="react-emoji" data-emoji="{{ $emoji }}"
@@ -333,12 +354,19 @@
                                     @else
                                         <div class="mb-2">
                                             @if($payload['is_image'])
-                                                <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
-                                                   class="block overflow-hidden rounded-xl border {{ $isMine ? 'border-white/20 bg-black/15' : 'border-slate-200 bg-slate-100' }} group">
+                                                <button type="button" data-action="open-image-viewer"
+                                                        data-image-src="{{ $payload['attachment_url'] }}"
+                                                        data-image-name="{{ $payload['attachment_name'] }}"
+                                                        data-image-size="{{ $payload['attachment_size_label'] }}"
+                                                        class="relative inline-block max-w-full overflow-hidden rounded-xl border {{ $isMine ? 'border-white/20 bg-black/15' : 'border-slate-200 bg-slate-100' }} cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                                        title="Ketuk untuk melihat foto penuh">
                                                     <img src="{{ $payload['attachment_url'] }}" alt="{{ $payload['attachment_name'] }}" loading="lazy"
-                                                         class="max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity">
-                                                </a>
-                                                <div class="mt-1 flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
+                                                         class="block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity">
+                                                    <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                                    </span>
+                                                </button>
+                                                <div class="mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
                                                     <span class="truncate">{{ $payload['attachment_name'] }}</span>
                                                     <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
                                                 </div>
@@ -493,7 +521,7 @@
 
                                 <label for="chat-body-input" class="sr-only">Tulis pesan</label>
                                 <textarea id="chat-body-input" name="body" rows="1" maxlength="1000"
-                                    placeholder="Ketik pesan ke {{ $counterpart->displayName() }}..."
+                                    placeholder="Ketik pesan..."
                                     class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none resize-none max-h-28 block"></textarea>
                             </div>
 
@@ -564,6 +592,40 @@
                 </button>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Modal Penampil Foto Penuh (Lightbox) ala WhatsApp -->
+<div id="chat-image-viewer-modal" class="hidden fixed inset-0 z-[70] flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-labelledby="chat-image-viewer-sender">
+    <div class="px-3.5 sm:px-5 py-3 bg-black/70 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+            <h3 id="chat-image-viewer-sender" class="text-sm font-extrabold text-white truncate">Foto</h3>
+            <p id="chat-image-viewer-meta" class="text-[11px] text-slate-300 truncate"></p>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button type="button" id="chat-image-viewer-zoom-btn"
+                class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                title="Perbesar / perkecil foto" aria-label="Perbesar atau perkecil foto">
+                <i id="chat-image-viewer-zoom-icon" class="fa-solid fa-magnifying-glass-plus text-sm"></i>
+            </button>
+            <button type="button" id="chat-image-viewer-download-btn"
+                class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                title="Unduh foto" aria-label="Unduh foto">
+                <i class="fa-solid fa-download text-sm"></i>
+            </button>
+            <button type="button" id="chat-image-viewer-close-btn"
+                class="w-9 h-9 rounded-full bg-white/10 hover:bg-rose-500/80 text-white flex items-center justify-center transition-colors"
+                title="Tutup" aria-label="Tutup penampil foto">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+        </div>
+    </div>
+    <div id="chat-image-viewer-stage" class="flex-1 overflow-auto flex items-center justify-center p-3 sm:p-6">
+        <img id="chat-image-viewer-img" src="" alt="Pratinjau foto"
+             class="max-h-[80dvh] max-w-[94vw] w-auto h-auto object-contain rounded-lg shadow-2xl select-none cursor-zoom-in transition-transform duration-200">
+    </div>
+    <div id="chat-image-viewer-caption-bar" class="hidden px-4 sm:px-6 py-3 bg-black/75 border-t border-white/10 text-center shrink-0">
+        <p id="chat-image-viewer-caption" class="text-xs sm:text-sm text-white/95 max-w-2xl mx-auto whitespace-pre-line break-words"></p>
     </div>
 </div>
 
@@ -904,24 +966,32 @@
                 );
                 container.innerHTML = '';
                 if (meta.is_image) {
-                    const imgLink = document.createElement('a');
-                    imgLink.href = blobUrl;
-                    imgLink.target = '_blank';
-                    imgLink.rel = 'noopener noreferrer';
-                    imgLink.className = 'block overflow-hidden rounded-xl border group ' + (isMine
+                    const imgBtn = document.createElement('button');
+                    imgBtn.type = 'button';
+                    imgBtn.setAttribute('data-action', 'open-image-viewer');
+                    imgBtn.setAttribute('data-image-src', blobUrl);
+                    imgBtn.setAttribute('data-image-name', meta.name || 'Foto');
+                    imgBtn.setAttribute('data-image-size', sizeLabel);
+                    imgBtn.title = 'Ketuk untuk melihat foto penuh';
+                    imgBtn.className = 'relative inline-block max-w-full overflow-hidden rounded-xl border cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50 ' + (isMine
                         ? 'border-white/20 bg-black/15'
                         : 'border-slate-200 bg-slate-100');
 
                     const imgEl = document.createElement('img');
                     imgEl.src = blobUrl;
                     imgEl.alt = meta.name || 'Foto terenkripsi';
-                    imgEl.className = 'max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity';
+                    imgEl.className = 'block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity';
                     imgEl.addEventListener('load', () => scrollToBottom(false));
-                    imgLink.appendChild(imgEl);
-                    container.appendChild(imgLink);
+                    imgBtn.appendChild(imgEl);
+
+                    const zoomHint = document.createElement('span');
+                    zoomHint.className = 'pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity';
+                    zoomHint.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus text-xs"></i>';
+                    imgBtn.appendChild(zoomHint);
+                    container.appendChild(imgBtn);
 
                     const imgCap = document.createElement('div');
-                    imgCap.className = 'mt-1 flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    imgCap.className = 'mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
                     const nameSpan = document.createElement('span');
                     nameSpan.className = 'truncate';
                     nameSpan.textContent = meta.name || 'Foto';
@@ -1718,6 +1788,7 @@
             bubble.className = 'relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl pl-3.5 sm:pl-4 pr-7 sm:pr-8 py-2.5 sm:py-3 shadow-2xs ' + (isMine
                 ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text'
                 : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm');
+            bubble.setAttribute('data-static-card', '');
             bubble.setAttribute('data-chat-bubble', isMine ? 'mine' : 'other');
 
             const toggleBtn = document.createElement('button');
@@ -1736,8 +1807,9 @@
 
             const menu = document.createElement('div');
             menu.setAttribute('data-msg-menu', '');
+            menu.setAttribute('data-static-card', '');
             menu.setAttribute('role', 'menu');
-            menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[55]';
+            menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[65]';
 
             const emojiBar = document.createElement('div');
             emojiBar.className = 'px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100';
@@ -1856,24 +1928,32 @@
                     loadingBox.appendChild(loadingText);
                     attWrap.appendChild(loadingBox);
                 } else if (msg.is_image) {
-                    const imgLink = document.createElement('a');
-                    imgLink.href = msg.attachment_url;
-                    imgLink.target = '_blank';
-                    imgLink.rel = 'noopener noreferrer';
-                    imgLink.className = 'block overflow-hidden rounded-xl border group ' + (isMine
+                    const imgBtn = document.createElement('button');
+                    imgBtn.type = 'button';
+                    imgBtn.setAttribute('data-action', 'open-image-viewer');
+                    imgBtn.setAttribute('data-image-src', msg.attachment_url);
+                    imgBtn.setAttribute('data-image-name', msg.attachment_name || 'Foto');
+                    imgBtn.setAttribute('data-image-size', msg.attachment_size_label || '');
+                    imgBtn.title = 'Ketuk untuk melihat foto penuh';
+                    imgBtn.className = 'relative inline-block max-w-full overflow-hidden rounded-xl border cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50 ' + (isMine
                         ? 'border-white/20 bg-black/15'
                         : 'border-slate-200 bg-slate-100');
 
                     const imgEl = document.createElement('img');
                     imgEl.src = msg.attachment_url;
                     imgEl.alt = msg.attachment_name || 'Foto lampiran';
-                    imgEl.className = 'max-h-64 w-auto max-w-full rounded-xl object-cover group-hover:opacity-95 transition-opacity';
+                    imgEl.className = 'block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity';
                     imgEl.addEventListener('load', () => scrollToBottom(false));
-                    imgLink.appendChild(imgEl);
-                    attWrap.appendChild(imgLink);
+                    imgBtn.appendChild(imgEl);
+
+                    const zoomHint = document.createElement('span');
+                    zoomHint.className = 'pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity';
+                    zoomHint.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus text-xs"></i>';
+                    imgBtn.appendChild(zoomHint);
+                    attWrap.appendChild(imgBtn);
 
                     const imgCap = document.createElement('div');
-                    imgCap.className = 'mt-1 flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                    imgCap.className = 'mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
                     const nameSpan = document.createElement('span');
                     nameSpan.className = 'truncate';
                     nameSpan.textContent = msg.attachment_name || 'Foto';
@@ -2110,6 +2190,31 @@
             });
         }
 
+        function updateCounterpartOnlineUi(isOnline) {
+            const online = Boolean(isOnline);
+            const dot = document.getElementById('chat-counterpart-online-dot');
+            const text = document.getElementById('chat-counterpart-online-text');
+            const sep = document.getElementById('chat-counterpart-meta-sep');
+            const metaText = document.getElementById('chat-counterpart-meta-text');
+
+            if (dot) {
+                dot.classList.toggle('hidden', !online);
+            }
+            if (text) {
+                text.classList.toggle('hidden', !online);
+                text.classList.toggle('inline-flex', online);
+            }
+            if (sep) {
+                sep.classList.toggle('hidden', true);
+                sep.classList.toggle('sm:inline', online);
+            }
+            if (metaText) {
+                metaText.classList.toggle('hidden', online);
+                metaText.classList.toggle('sm:inline', online);
+                metaText.classList.toggle('inline', !online);
+            }
+        }
+
         function updateInboxMeta(inboxMeta) {
             if (!Array.isArray(inboxMeta)) return;
             inboxMeta.forEach(function(meta) {
@@ -2118,6 +2223,16 @@
                 const previewEl = item.querySelector('[data-conv-preview]');
                 const timeEl = item.querySelector('[data-conv-time]');
                 const unreadEl = item.querySelector('[data-conv-unread]');
+                const onlineDot = item.querySelector('[data-conv-online-dot]');
+                const onlineLabel = item.querySelector('[data-conv-online-label]');
+                const isOnline = Boolean(meta.counterpart_online);
+                if (onlineDot) {
+                    onlineDot.classList.toggle('hidden', !isOnline);
+                }
+                if (onlineLabel) {
+                    onlineLabel.classList.toggle('hidden', !isOnline);
+                    onlineLabel.classList.toggle('inline-flex', isOnline);
+                }
                 if (meta.counterpart_public_key) {
                     item.setAttribute('data-conv-peer-key', meta.counterpart_public_key);
                 }
@@ -2193,6 +2308,9 @@
                     reconcileEditedMessages(data.edited_messages);
                     reconcileDeletedMessages(data.existing_message_ids);
                     updateReadReceipts(data.read_message_ids);
+                    if (typeof data.counterpart_online === 'boolean') {
+                        updateCounterpartOnlineUi(data.counterpart_online);
+                    }
                     updateInboxMeta(data.inbox_meta);
                     if (typeof window.updateSipkaretChatBadges === 'function' && typeof data.total_unread === 'number') {
                         window.updateSipkaretChatBadges(data.total_unread);
@@ -2254,9 +2372,11 @@
             menu.classList.add('hidden');
             menu.classList.remove('fixed');
             menu.classList.add('absolute');
+            menu.style.position = '';
             menu.style.top = '';
             menu.style.left = '';
             menu.style.right = '';
+            menu.style.zIndex = '';
             menu.style.visibility = '';
             const bubble = menu.closest('[data-chat-bubble]');
             const row = menu.closest('[data-message-id]');
@@ -2293,7 +2413,6 @@
 
             if (willOpen) {
                 const isMine = bubble.getAttribute('data-chat-bubble') === 'mine';
-                const boxRect = box.getBoundingClientRect();
                 const bubbleRect = bubble.getBoundingClientRect();
                 const anchorRect = btn ? btn.getBoundingClientRect() : bubbleRect;
 
@@ -2302,6 +2421,8 @@
 
                 menu.classList.remove('hidden', 'absolute', 'top-full', 'mt-1.5', 'bottom-full', 'mb-1.5', 'left-0', 'right-0');
                 menu.classList.add('fixed');
+                menu.style.position = 'fixed';
+                menu.style.zIndex = '65';
                 menu.style.visibility = 'hidden';
                 menu.style.top = '0px';
                 menu.style.left = '0px';
@@ -2312,20 +2433,25 @@
                 const pad = 10;
                 const vw = window.innerWidth;
                 const vh = window.innerHeight;
-                const safeTop = Math.max(pad, Math.min(boxRect.top + 6, vh - menuHeight - pad));
-                const safeBottom = Math.min(vh - pad, Math.max(boxRect.bottom - 6, safeTop + menuHeight));
 
+                // Ala WhatsApp Web: menempel tepat di bawah tombol panah (⌄), atau ke atas jika dekat batas bawah layar
                 let top;
-                if (bubbleRect.bottom + 6 + menuHeight <= safeBottom) {
-                    top = bubbleRect.bottom + 6;
-                } else if (bubbleRect.top - 6 - menuHeight >= safeTop) {
-                    top = bubbleRect.top - 6 - menuHeight;
-                } else {
+                if (anchorRect.bottom + 6 + menuHeight <= vh - pad) {
                     top = anchorRect.bottom + 6;
+                } else if (anchorRect.top - 6 - menuHeight >= pad) {
+                    top = anchorRect.top - 6 - menuHeight;
+                } else {
+                    top = Math.max(pad, vh - menuHeight - pad);
                 }
                 top = Math.max(pad, Math.min(top, vh - menuHeight - pad));
 
-                let left = isMine ? (bubbleRect.right - menuWidth) : bubbleRect.left;
+                // Sejajarkan persis dekat tombol panah (⌄) di dalam lebar gelembung agar tidak pernah jauh terpisah
+                let left;
+                if (isMine) {
+                    left = anchorRect.right - menuWidth;
+                } else {
+                    left = Math.max(bubbleRect.left, anchorRect.right - menuWidth);
+                }
                 left = Math.max(pad, Math.min(left, vw - menuWidth - pad));
 
                 menu.style.top = Math.round(top) + 'px';
@@ -2336,6 +2462,107 @@
             } else {
                 resetMessageMenuPosition(menu);
             }
+        }
+
+        // Modal Penampil Foto Penuh (Lightbox) ala WhatsApp
+        const imageViewerModal = document.getElementById('chat-image-viewer-modal');
+        const imageViewerImg = document.getElementById('chat-image-viewer-img');
+        const imageViewerStage = document.getElementById('chat-image-viewer-stage');
+        const imageViewerSender = document.getElementById('chat-image-viewer-sender');
+        const imageViewerMeta = document.getElementById('chat-image-viewer-meta');
+        const imageViewerCaptionBar = document.getElementById('chat-image-viewer-caption-bar');
+        const imageViewerCaption = document.getElementById('chat-image-viewer-caption');
+        const imageViewerZoomBtn = document.getElementById('chat-image-viewer-zoom-btn');
+        const imageViewerZoomIcon = document.getElementById('chat-image-viewer-zoom-icon');
+        const imageViewerDownloadBtn = document.getElementById('chat-image-viewer-download-btn');
+        const imageViewerCloseBtn = document.getElementById('chat-image-viewer-close-btn');
+        let imageViewerZoomed = false;
+        let imageViewerCurrentSrc = '';
+        let imageViewerCurrentName = 'foto.jpg';
+
+        function setImageViewerZoom(zoomed) {
+            imageViewerZoomed = Boolean(zoomed);
+            if (!imageViewerImg) return;
+            if (imageViewerZoomed) {
+                imageViewerImg.classList.remove('max-h-[80dvh]', 'max-w-[94vw]', 'cursor-zoom-in');
+                imageViewerImg.classList.add('max-w-none', 'max-h-none', 'cursor-zoom-out');
+                imageViewerImg.style.width = Math.min(window.innerWidth * 1.8, Math.max(imageViewerImg.naturalWidth || 900, window.innerWidth)) + 'px';
+            } else {
+                imageViewerImg.classList.add('max-h-[80dvh]', 'max-w-[94vw]', 'cursor-zoom-in');
+                imageViewerImg.classList.remove('max-w-none', 'max-h-none', 'cursor-zoom-out');
+                imageViewerImg.style.width = '';
+            }
+            if (imageViewerZoomIcon) {
+                imageViewerZoomIcon.className = imageViewerZoomed
+                    ? 'fa-solid fa-magnifying-glass-minus text-sm'
+                    : 'fa-solid fa-magnifying-glass-plus text-sm';
+            }
+        }
+
+        function openChatImageViewer(trigger) {
+            if (!imageViewerModal || !imageViewerImg || !trigger) return;
+            const src = trigger.getAttribute('data-image-src') || trigger.querySelector('img')?.src || '';
+            if (!src) return;
+            const row = trigger.closest('[data-message-id]');
+            const imgName = trigger.getAttribute('data-image-name') || row?.getAttribute('data-download-name') || 'Foto';
+            const imgSize = trigger.getAttribute('data-image-size') || '';
+            const senderName = row?.getAttribute('data-sender-name') || 'Foto';
+            const footerTime = row?.querySelector('[data-message-footer]')?.textContent?.replace(/Diedit\s*·\s*/i, '').trim() || '';
+            const caption = (row?.getAttribute('data-message-body') || '').trim();
+
+            imageViewerCurrentSrc = src;
+            imageViewerCurrentName = imgName;
+            setImageViewerZoom(false);
+            imageViewerImg.src = src;
+            imageViewerImg.alt = imgName;
+
+            if (imageViewerSender) {
+                imageViewerSender.textContent = senderName + (footerTime ? (' · ' + footerTime) : '');
+            }
+            if (imageViewerMeta) {
+                imageViewerMeta.textContent = imgName + (imgSize ? (' · ' + imgSize) : '');
+            }
+            if (imageViewerCaptionBar && imageViewerCaption) {
+                if (caption) {
+                    imageViewerCaption.textContent = caption;
+                    imageViewerCaptionBar.classList.remove('hidden');
+                } else {
+                    imageViewerCaption.textContent = '';
+                    imageViewerCaptionBar.classList.add('hidden');
+                }
+            }
+
+            closeAllMessageMenus(null);
+            imageViewerModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeChatImageViewer() {
+            if (!imageViewerModal) return;
+            imageViewerModal.classList.add('hidden');
+            setImageViewerZoom(false);
+            if (imageViewerImg) imageViewerImg.src = '';
+            document.body.style.overflow = '';
+        }
+
+        if (imageViewerCloseBtn) imageViewerCloseBtn.addEventListener('click', closeChatImageViewer);
+        if (imageViewerZoomBtn) imageViewerZoomBtn.addEventListener('click', function() { setImageViewerZoom(!imageViewerZoomed); });
+        if (imageViewerImg) imageViewerImg.addEventListener('click', function(ev) { ev.stopPropagation(); setImageViewerZoom(!imageViewerZoomed); });
+        if (imageViewerStage) {
+            imageViewerStage.addEventListener('click', function(ev) {
+                if (ev.target === imageViewerStage) closeChatImageViewer();
+            });
+        }
+        if (imageViewerDownloadBtn) {
+            imageViewerDownloadBtn.addEventListener('click', function() {
+                if (!imageViewerCurrentSrc) return;
+                const a = document.createElement('a');
+                a.href = imageViewerCurrentSrc;
+                a.download = imageViewerCurrentName || 'foto.jpg';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            });
         }
 
         if (box) {
@@ -2450,6 +2677,14 @@
                     return;
                 }
 
+                const imageViewerTrigger = e.target.closest('[data-action="open-image-viewer"]');
+                if (imageViewerTrigger) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openChatImageViewer(imageViewerTrigger);
+                    return;
+                }
+
                 const toggleBtn = e.target.closest('[data-action="toggle-msg-menu"]');
                 if (toggleBtn) {
                     e.stopPropagation();
@@ -2457,8 +2692,8 @@
                     return;
                 }
 
-                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, kutipan balasan, atau seleksi teks
-                if (e.target.closest('a, audio, [data-vn-player], [data-action="jump-reply"], [data-msg-menu]')) return;
+                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, foto, pemutar audio VN, kutipan balasan, atau seleksi teks
+                if (e.target.closest('a, audio, [data-vn-player], [data-action="jump-reply"], [data-action="open-image-viewer"], [data-msg-menu]')) return;
                 const selection = window.getSelection ? window.getSelection().toString() : '';
                 if (selection && selection.length > 0) return;
 
@@ -2493,6 +2728,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAllMessageMenus(null);
+                if (imageViewerModal && !imageViewerModal.classList.contains('hidden')) closeChatImageViewer();
                 if (editModal && !editModal.classList.contains('hidden')) closeEditModal();
                 if (deleteModal && !deleteModal.classList.contains('hidden')) closeDeleteModal();
                 if (e2eeModal && !e2eeModal.classList.contains('hidden')) e2eeModal.classList.add('hidden');

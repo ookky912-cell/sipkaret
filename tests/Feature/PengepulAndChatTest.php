@@ -5,6 +5,7 @@ use App\Models\ChatMessage;
 use App\Models\HasilSadapan;
 use App\Models\Penjualan;
 use App\Models\User;
+use App\Models\UserDeviceSession;
 use Database\Seeders\PengepulSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -997,5 +998,66 @@ test('chat mendukung enkripsi end-to-end zero-knowledge, cadangan pin kunci, lam
         ->assertSee('chat-e2ee-banner')
         ->assertSee('chat-e2ee-modal')
         ->assertSee('chat-e2ee-unlock-modal')
+        ->assertSee('chat-image-viewer-modal')
+        ->assertSee('chat-counterpart-online-text')
         ->assertSee('sipkaret-e2ee.js');
+});
+
+test('chat menampilkan status online real-time ketika lawan aktif di web dan menyembunyikannya saat offline', function (): void {
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Aktif']);
+    $pengepul = createUserWithRole('pengepul', [
+        'nama_lengkap' => 'Pembeli Aktif',
+        'nama_usaha' => 'Lapak Online Jaya',
+    ]);
+
+    $conversation = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now(),
+    ]);
+
+    // Awalnya pengepul belum aktif -> counterpart_online harus false (offline tidak menampilkan label khusus)
+    $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conversation->id_conversation).'?after_id=0')
+        ->assertOk()
+        ->assertJsonPath('counterpart_online', false)
+        ->assertJsonPath('inbox_meta.0.counterpart_online', false);
+
+    // Polling background (?bg=1) dari pengepul tidak menandai pengepul sebagai online
+    $this->actingAs($pengepul)
+        ->getJson(route('chat.unread').'?bg=1')
+        ->assertOk();
+
+    expect($pengepul->isOnline())->toBeFalse();
+
+    // Pengepul membuka halaman web secara aktif -> langsung terdeteksi online
+    UserDeviceSession::create([
+        'id_user' => $pengepul->id_user,
+        'session_id' => 'sess-online-pengepul',
+        'device_name' => 'Chrome Android',
+        'ip_address' => '127.0.0.1',
+        'last_active_at' => now(),
+        'created_at' => now(),
+    ]);
+
+    expect($pengepul->isOnline())->toBeTrue();
+
+    $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conversation->id_conversation).'?after_id=0')
+        ->assertOk()
+        ->assertJsonPath('counterpart_online', true)
+        ->assertJsonPath('inbox_meta.0.counterpart_online', true);
+
+    // Jika sesi pengepul sudah tidak aktif lebih dari 45 detik -> kembali offline (false)
+    UserDeviceSession::where('session_id', 'sess-online-pengepul')->update([
+        'last_active_at' => now()->subSeconds(60),
+    ]);
+
+    expect($pengepul->isOnline())->toBeFalse();
+
+    $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conversation->id_conversation).'?after_id=0')
+        ->assertOk()
+        ->assertJsonPath('counterpart_online', false)
+        ->assertJsonPath('inbox_meta.0.counterpart_online', false);
 });
