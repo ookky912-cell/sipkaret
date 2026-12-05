@@ -104,6 +104,11 @@ class AdminController extends Controller
         ]);
 
         $user = User::findOrFail($id);
+
+        if ($user->isProtectedAccount()) {
+            return back()->with('error', 'Akun ini dilindungi dan tidak dapat diubah perannya.');
+        }
+
         $user->role = $validated['role'];
         $user->save();
 
@@ -117,6 +122,10 @@ class AdminController extends Controller
     public function togglePengepulStatus(int $id): RedirectResponse
     {
         $user = User::where('role', 'pengepul')->findOrFail($id);
+
+        if ($user->isProtectedAccount()) {
+            return back()->with('error', 'Akun ini dilindungi dan tidak dapat diubah.');
+        }
         $user->status_beli_aktif = ! ($user->status_beli_aktif ?? true);
         $user->save();
 
@@ -137,6 +146,10 @@ class AdminController extends Controller
         }
 
         $user = User::findOrFail($id);
+
+        if ($user->isProtectedAccount()) {
+            return back()->with('error', 'Akun ini dilindungi dan tidak dapat dihapus.');
+        }
 
         if (Schema::hasTable('chat_messages') && Schema::hasTable('chat_conversations')) {
             $attachmentPaths = ChatMessage::query()

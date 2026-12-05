@@ -1308,3 +1308,31 @@ test('header chat ala whatsapp tampil dan bersihkan obrolan hanya berlaku untuk 
         ->assertOk()
         ->assertSee('iya bang');
 });
+
+test('akun admin utama yang dilindungi tidak dapat diubah perannya atau dihapus admin lain', function (): void {
+    $protected = createUserWithRole('admin', [
+        'nama_lengkap' => 'Bantuan Sipkaret',
+        'email' => 'bantuansipkaret@gmail.com',
+    ]);
+    $otherAdmin = createUserWithRole('admin', ['nama_lengkap' => 'Admin Lain']);
+
+    $this->actingAs($otherAdmin)
+        ->patch(route('admin.users.role', $protected->id_user), ['role' => 'petani'])
+        ->assertSessionHas('error');
+
+    $this->actingAs($otherAdmin)
+        ->patch(route('admin.users.role', $protected->id_user), ['role' => 'pengepul'])
+        ->assertSessionHas('error');
+
+    $this->actingAs($otherAdmin)
+        ->delete(route('admin.users.destroy', $protected->id_user))
+        ->assertSessionHas('error');
+
+    expect($protected->fresh())->not->toBeNull()
+        ->and($protected->fresh()->role)->toBe('admin');
+
+    $this->actingAs($otherAdmin)
+        ->get(route('admin.users'))
+        ->assertOk()
+        ->assertSee('Akun dilindungi');
+});

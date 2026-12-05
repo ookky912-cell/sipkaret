@@ -191,6 +191,18 @@ class User extends Authenticatable
     }
 
     /**
+     * Akun administrator utama yang tidak boleh diubah peran/dihapus oleh admin lain.
+     *
+     * @var list<string>
+     */
+    public const PROTECTED_ACCOUNT_EMAILS = ['bantuansipkaret@gmail.com'];
+
+    public function isProtectedAccount(): bool
+    {
+        return in_array(strtolower((string) $this->email), self::PROTECTED_ACCOUNT_EMAILS, true);
+    }
+
+    /**
      * Cek apakah pengguna adalah Petani
      */
     public function isPetani(): bool

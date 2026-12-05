@@ -79,6 +79,7 @@
                             'kabupaten' => $user->kabupaten ?: 'Wilayah belum diisi',
                             'role' => $roleKey,
                             'is_self' => $isSelf,
+                            'is_protected' => $user->isProtectedAccount(),
                             'is_pengepul' => $user->isPengepul(),
                             'is_buka' => (bool) ($user->status_beli_aktif ?? true),
                             'info' => $infoRingkas,
@@ -176,7 +177,9 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right">
-                                    @if(auth()->id() !== $user->id_user)
+                                    @if($user->isProtectedAccount() && auth()->id() !== $user->id_user)
+                                        <span class="inline-flex items-center gap-1 text-xs text-slate-500 italic"><i class="fa-solid fa-lock text-[10px]"></i> Akun dilindungi</span>
+                                    @elseif(auth()->id() !== $user->id_user)
                                         <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                             <form action="{{ route('admin.users.role', $user->id_user) }}" method="POST" class="inline-flex items-center gap-1">
                                                 @csrf
@@ -247,7 +250,7 @@
                 <p><span class="text-slate-500">Info:</span> <strong class="text-slate-800" x-text="selectedUser?.info"></strong></p>
             </div>
 
-            <template x-if="selectedUser && !selectedUser.is_self">
+            <template x-if="selectedUser && !selectedUser.is_self && !selectedUser.is_protected">
                 <div class="space-y-3 pt-2 border-t border-slate-100">
                     <form :action="selectedUser.role_url" method="POST" class="flex items-center gap-2">
                         @csrf
@@ -280,6 +283,10 @@
                         </form>
                     </div>
                 </div>
+            </template>
+
+            <template x-if="selectedUser && selectedUser.is_protected && !selectedUser.is_self">
+                <p class="text-xs text-slate-500 italic text-center pt-1">Akun dilindungi, tidak dapat diubah atau dihapus.</p>
             </template>
 
             <template x-if="selectedUser && selectedUser.is_self">
