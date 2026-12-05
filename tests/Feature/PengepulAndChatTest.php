@@ -1401,3 +1401,50 @@ test('endpoint inbox mengurutkan percakapan dengan pesan terbaru di paling atas'
         ->assertJsonPath('inbox_meta.0.unread_count', 1)
         ->assertJsonPath('total_unread', 1);
 });
+
+test('halaman edit profil tersendiri bergaya tiktok tampil sesuai peran dan menyimpan perubahan', function (): void {
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Profil', 'luas_lahan' => 1.5]);
+    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pengepul Profil', 'nama_usaha' => 'Lapak Maju']);
+    $admin = createUserWithRole('admin', ['nama_lengkap' => 'Admin Profil']);
+
+    $this->actingAs($petani)
+        ->get(route('akun'))
+        ->assertOk()
+        ->assertSee('Edit profil')
+        ->assertSee(route('akun.edit-profil'), false)
+        ->assertDontSee('Simpan Perubahan Profil');
+
+    $this->actingAs($petani)
+        ->get(route('akun.edit-profil'))
+        ->assertOk()
+        ->assertSee('Edit profil')
+        ->assertSee('Ubah foto')
+        ->assertSee('Tentang Anda')
+        ->assertSee('Luas Kebun');
+
+    $this->actingAs($pengepul)
+        ->get(route('akun.edit-profil'))
+        ->assertOk()
+        ->assertSee('Informasi Lapak')
+        ->assertSee('Harga Beli Hari Ini');
+
+    $this->actingAs($admin)
+        ->get(route('akun.edit-profil'))
+        ->assertOk()
+        ->assertSee('Profil Administrator')
+        ->assertDontSee('Luas Kebun')
+        ->assertDontSee('Informasi Lapak');
+
+    $this->actingAs($petani)
+        ->post(route('akun.profil'), [
+            'stay_on_edit' => '1',
+            'nama_lengkap' => 'Petani Profil Baru',
+            'luas_lahan' => '2.5',
+            'kabupaten' => 'Bengkalis',
+        ])
+        ->assertRedirect(route('akun.edit-profil'));
+
+    expect($petani->fresh()->nama_lengkap)->toBe('Petani Profil Baru')
+        ->and((float) $petani->fresh()->luas_lahan)->toBe(2.5)
+        ->and($petani->fresh()->kabupaten)->toBe('Bengkalis');
+});

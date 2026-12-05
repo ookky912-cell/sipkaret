@@ -149,6 +149,7 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
 
     // Akun Saya, Foto Profil Galeri, Keamanan Sesi, Verifikasi 2 Langkah, Privasi & Hapus Akun Mandiri
     Route::get('/akun', [AkunController::class, 'index'])->name('akun');
+    Route::get('/akun/edit-profil', [AkunController::class, 'editProfile'])->name('akun.edit-profil');
     Route::post('/akun/profil', [AkunController::class, 'updateProfile'])->name('akun.profil');
     Route::post('/akun/foto', [AkunController::class, 'updateAvatar'])->middleware('throttle:15,1')->name('akun.avatar.update');
     Route::delete('/akun/foto', [AkunController::class, 'destroyAvatar'])->middleware('throttle:15,1')->name('akun.avatar.destroy');

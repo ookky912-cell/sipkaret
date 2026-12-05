@@ -64,6 +64,17 @@ class AkunController extends Controller
     }
 
     /**
+     * Tampilkan halaman khusus Edit Profil bergaya TikTok (tersendiri dari ringkasan akun).
+     */
+    public function editProfile(HargaDaerahService $hargaDaerahService): View
+    {
+        return view('petani.edit-profil', [
+            'user' => Auth::user(),
+            'daftarKabupaten' => $hargaDaerahService->daftarKabupatenPerProvinsi(),
+        ]);
+    }
+
+    /**
      * Perbarui data profil pengguna (Petani: Nama, Luas Lahan, Kabupaten; Pengepul: Nama, Lapak, Harga Beli, Kabupaten).
      */
     public function updateProfile(Request $request, HargaDaerahService $hargaDaerahService): RedirectResponse
@@ -95,7 +106,9 @@ class AkunController extends Controller
         if ($user->isAdmin()) {
             $user->update($payload);
 
-            return redirect()->route('akun')->with('success', 'Profil administrator berhasil diperbarui.');
+            $targetRoute = $request->boolean('stay_on_edit') ? 'akun.edit-profil' : 'akun';
+
+            return redirect()->route($targetRoute)->with('success', 'Profil administrator berhasil diperbarui.');
         }
 
         $payload['kabupaten'] = ($data['kabupaten'] ?? null) ?: null;
@@ -126,7 +139,9 @@ class AkunController extends Controller
             );
         }
 
-        return redirect()->route('akun')->with('success', 'Profil berhasil diperbarui.');
+        $targetRoute = $request->boolean('stay_on_edit') ? 'akun.edit-profil' : 'akun';
+
+        return redirect()->route($targetRoute)->with('success', 'Profil berhasil diperbarui.');
     }
 
     /**
