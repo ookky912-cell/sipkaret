@@ -1314,6 +1314,74 @@
             });
         }
 
+        const CHAT_URL_REGEX = /(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
+
+        function renderLinkifiedText(container, text, isMine) {
+            if (!container) return;
+            container.textContent = '';
+            const str = String(text || '');
+            if (str === '') return;
+
+            CHAT_URL_REGEX.lastIndex = 0;
+            let lastIdx = 0;
+            let match;
+
+            while ((match = CHAT_URL_REGEX.exec(str)) !== null) {
+                const start = match.index;
+                let rawUrl = match[0];
+
+                // Pisahkan tanda baca penutup kalimat agar tidak ikut masuk ke URL
+                let trailing = '';
+                while (rawUrl.length > 0 && /[.,!?;:)\]]$/.test(rawUrl)) {
+                    const lastChar = rawUrl.slice(-1);
+                    if (lastChar === ')' && (rawUrl.match(/\(/g) || []).length >= (rawUrl.match(/\)/g) || []).length) {
+                        break;
+                    }
+                    trailing = lastChar + trailing;
+                    rawUrl = rawUrl.slice(0, -1);
+                }
+
+                if (start > lastIdx) {
+                    container.appendChild(document.createTextNode(str.slice(lastIdx, start)));
+                }
+
+                const candidateHref = /^https?:\/\//i.test(rawUrl) ? rawUrl : ('https://' + rawUrl);
+                let parsedUrl = null;
+                try {
+                    const u = new URL(candidateHref);
+                    if (u.protocol === 'http:' || u.protocol === 'https:') {
+                        parsedUrl = u;
+                    }
+                } catch (e) {
+                    parsedUrl = null;
+                }
+
+                if (parsedUrl) {
+                    const link = document.createElement('a');
+                    link.href = parsedUrl.href;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.className = isMine
+                        ? 'text-[#D9EF1A] underline decoration-[#D9EF1A]/75 hover:text-white break-all font-medium'
+                        : 'text-sky-700 underline decoration-sky-500/75 hover:text-sky-900 break-all font-medium';
+                    link.textContent = rawUrl;
+                    container.appendChild(link);
+                } else {
+                    container.appendChild(document.createTextNode(rawUrl));
+                }
+
+                if (trailing) {
+                    container.appendChild(document.createTextNode(trailing));
+                }
+
+                lastIdx = start + match[0].length;
+            }
+
+            if (lastIdx < str.length) {
+                container.appendChild(document.createTextNode(str.slice(lastIdx)));
+            }
+        }
+
         function applyBodyAndReplyToRow(row, rawText, isMine) {
             if (!row) return;
             const parsed = parseReplyEnvelope(rawText);
@@ -1366,7 +1434,7 @@
             const bodyEl = row.querySelector('[data-message-body]');
             if (bodyEl) {
                 if (parsed.text !== '') {
-                    bodyEl.textContent = parsed.text;
+                    renderLinkifiedText(bodyEl, parsed.text, isMine);
                     bodyEl.classList.remove('italic', 'opacity-80', 'hidden');
                 } else {
                     bodyEl.textContent = '';
@@ -1730,10 +1798,10 @@
                 }
             });
 
-            // Format kutipan balasan (Reply) untuk pesan non-E2EE yang sudah ter-render dari server
+            // Format kutipan balasan (Reply) & tautan yang dapat diklik untuk pesan non-E2EE yang sudah ter-render dari server
             box.querySelectorAll('[data-message-id][data-is-e2ee="0"]').forEach(function(row) {
                 const raw = row.getAttribute('data-message-body') || '';
-                if (REPLY_REGEX.test(raw)) {
+                if (raw !== '') {
                     const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
                     applyBodyAndReplyToRow(row, raw, isMine);
                 }
@@ -2060,7 +2128,7 @@
 
             if (isE2ee) {
                 decryptRowInPlace(row);
-            } else if (msg.body && REPLY_REGEX.test(String(msg.body))) {
+            } else if (msg.body && String(msg.body).trim() !== '') {
                 applyBodyAndReplyToRow(row, String(msg.body), isMine);
             }
         }
