@@ -768,7 +768,46 @@ class ChatController extends Controller
         $totalUnread = (int) $conversations->sum('unread_count');
         $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
 
-        $inboxMeta = $conversations->map(function (ChatConversation $conv) use ($userId, $onlineUserIds): array {
+        $inboxMeta = $this->buildInboxMeta($conversations, $userId, $onlineUserIds);
+
+        return response()->json([
+            'ok' => true,
+            'messages' => $newMessages,
+            'edited_messages' => $editedMessages,
+            'existing_message_ids' => $existingMessageIds,
+            'read_message_ids' => $readMessageIds,
+            'counterpart_public_key' => $counterpart?->e2ee_public_key,
+            'counterpart_online' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
+            'total_unread' => $totalUnread,
+            'inbox_meta' => $inboxMeta,
+        ]);
+    }
+
+    /**
+     * Ringkasan daftar Kotak Pesan (urutan terbaru di atas) untuk polling cepat di halaman daftar chat.
+     */
+    public function inbox(): JsonResponse
+    {
+        $userId = (int) Auth::id();
+
+        $conversations = $this->loadUserConversations($userId);
+        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, null);
+
+        return response()->json([
+            'ok' => true,
+            'total_unread' => (int) $conversations->sum('unread_count'),
+            'inbox_meta' => $this->buildInboxMeta($conversations, $userId, $onlineUserIds),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, ChatConversation>  $conversations
+     * @param  list<int>  $onlineUserIds
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildInboxMeta(Collection $conversations, int $userId, array $onlineUserIds): \Illuminate\Support\Collection
+    {
+        return $conversations->map(function (ChatConversation $conv) use ($userId, $onlineUserIds): array {
             $other = $conv->counterpartFor($userId);
             $latest = $this->visibleMessagesQuery($conv, $userId)->reorder('id_message', 'desc')->first();
             $latestE2ee = $latest !== null
@@ -789,18 +828,6 @@ class ChatController extends Controller
                 'last_time' => $latest?->created_at?->timezone('Asia/Jakarta')->format('H:i') ?? '',
             ];
         })->values();
-
-        return response()->json([
-            'ok' => true,
-            'messages' => $newMessages,
-            'edited_messages' => $editedMessages,
-            'existing_message_ids' => $existingMessageIds,
-            'read_message_ids' => $readMessageIds,
-            'counterpart_public_key' => $counterpart?->e2ee_public_key,
-            'counterpart_online' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
-            'total_unread' => $totalUnread,
-            'inbox_meta' => $inboxMeta,
-        ]);
     }
 
     /**

@@ -1366,3 +1366,38 @@ test('pengguna yang dijadikan admin kehilangan profil dan seluruh percakapan cha
         ->assertOk()
         ->assertDontSee('halo bos');
 });
+
+test('endpoint inbox mengurutkan percakapan dengan pesan terbaru di paling atas', function (): void {
+    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pengepul Inbox Cepat']);
+    $petaniLama = createUserWithRole('petani', ['nama_lengkap' => 'Petani Lama']);
+    $petaniBaru = createUserWithRole('petani', ['nama_lengkap' => 'Petani Baru']);
+
+    $convLama = ChatConversation::create([
+        'petani_id' => $petaniLama->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now()->subMinutes(10),
+    ]);
+    $convBaru = ChatConversation::create([
+        'petani_id' => $petaniBaru->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now()->subMinutes(5),
+    ]);
+
+    $this->actingAs($pengepul)
+        ->getJson(route('chat.inbox'))
+        ->assertOk()
+        ->assertJsonPath('inbox_meta.0.id', $convBaru->id_conversation)
+        ->assertJsonPath('inbox_meta.1.id', $convLama->id_conversation);
+
+    $this->actingAs($petaniLama)
+        ->postJson(route('chat.send', $convLama->id_conversation), ['body' => 'terbaru nih'])
+        ->assertCreated();
+
+    $this->actingAs($pengepul)
+        ->getJson(route('chat.inbox'))
+        ->assertOk()
+        ->assertJsonPath('inbox_meta.0.id', $convLama->id_conversation)
+        ->assertJsonPath('inbox_meta.0.last_preview', 'terbaru nih')
+        ->assertJsonPath('inbox_meta.0.unread_count', 1)
+        ->assertJsonPath('total_unread', 1);
+});

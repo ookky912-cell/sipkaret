@@ -2962,6 +2962,21 @@
                     }
                 }
             });
+
+            // Naikkan percakapan terbaru ke paling atas (ala WhatsApp) sesuai urutan dari server
+            const inboxListEl = document.getElementById('chat-inbox-list');
+            if (inboxListEl) {
+                const orderedItems = inboxMeta
+                    .map(function(meta) { return inboxListEl.querySelector('[data-conversation-item="' + meta.id + '"]'); })
+                    .filter(Boolean);
+                const currentItems = Array.from(inboxListEl.querySelectorAll(':scope > [data-conversation-item]'));
+                const orderChanged = orderedItems.some(function(el, i) { return currentItems[i] !== el; });
+                if (orderChanged) {
+                    const topBefore = inboxListEl.scrollTop;
+                    orderedItems.forEach(function(el) { inboxListEl.appendChild(el); });
+                    inboxListEl.scrollTop = topBefore;
+                }
+            }
         }
 
         function reconcileEditedMessages(editedMessages) {
@@ -5845,6 +5860,40 @@
         const backupUrl = @json(route('chat.e2ee.backup'));
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
+        let inboxPrivKey = null;
+        const fwdRe = /^\[\[fwd\]\]\r?\n?/;
+        const replyRe = /^\[\[reply:(\d+)\|([^\]|]*)\|([^\]]*)\]\]\r?\n?/;
+
+        async function decryptInboxItems() {
+            if (!inboxPrivKey) return;
+            const items = Array.from(document.querySelectorAll('[data-conversation-item][data-conv-last-e2ee="1"]'));
+            for (const item of items) {
+                const convId = Number(item.getAttribute('data-conversation-item') || '0');
+                const peerKey = item.getAttribute('data-conv-peer-key') || '';
+                const cipher = item.getAttribute('data-conv-last-cipher') || '';
+                const hasAtt = item.getAttribute('data-conv-last-has-attachment') === '1';
+                const previewEl = item.querySelector('[data-conv-preview]');
+                if (!convId || !peerKey || !previewEl) continue;
+                if (item.dataset.decryptedFor === cipher && cipher !== '') continue;
+                if (!cipher || !cipher.startsWith(window.SipkaretE2EE.PREFIX)) {
+                    if (hasAtt) previewEl.textContent = '🔒 Lampiran terenkripsi';
+                    continue;
+                }
+                try {
+                    const convKey = await window.SipkaretE2EE.deriveConversationKey(inboxPrivKey, peerKey, convId);
+                    const rawPlain = await window.SipkaretE2EE.decryptText(convKey, cipher);
+                    const cleaned = String(rawPlain || '').replace(fwdRe, '').replace(replyRe, '').replace(/\s+/g, ' ').trim();
+                    if (cleaned !== '') {
+                        previewEl.textContent = cleaned.length > 56 ? (cleaned.slice(0, 53) + '...') : cleaned;
+                    } else if (hasAtt) {
+                        previewEl.textContent = '🔒 Lampiran terenkripsi';
+                    }
+                    item.dataset.decryptedFor = cipher;
+                } catch (e) {}
+            }
+        }
+        window.addEventListener('sipkaret:inbox-updated', function() { decryptInboxItems(); });
+
         try {
             const localRecord = await window.SipkaretE2EE.getStoredKeyRecord(currentUserId);
             const serverFp = serverUserPublicKey ? window.SipkaretE2EE.publicKeyFingerprintInput(serverUserPublicKey) : null;
@@ -5896,36 +5945,95 @@
 
             // Dekripsi pratinjau pesan terakhir E2EE pada halaman daftar Kotak Pesan (ala WhatsApp)
             if (activePrivateJwk) {
-                const privKey = await window.SipkaretE2EE.importPrivateKey(activePrivateJwk);
-                const items = Array.from(document.querySelectorAll('[data-conversation-item][data-conv-last-e2ee="1"]'));
-                const fwdRe = /^\[\[fwd\]\]\r?\n?/;
-                const replyRe = /^\[\[reply:(\d+)\|([^\]|]*)\|([^\]]*)\]\]\r?\n?/;
-                for (const item of items) {
-                    const convId = Number(item.getAttribute('data-conversation-item') || '0');
-                    const peerKey = item.getAttribute('data-conv-peer-key') || '';
-                    const cipher = item.getAttribute('data-conv-last-cipher') || '';
-                    const hasAtt = item.getAttribute('data-conv-last-has-attachment') === '1';
-                    const previewEl = item.querySelector('[data-conv-preview]');
-                    if (!convId || !peerKey || !previewEl) continue;
-                    if (!cipher || !cipher.startsWith(window.SipkaretE2EE.PREFIX)) {
-                        if (hasAtt) previewEl.textContent = '🔒 Lampiran terenkripsi';
-                        continue;
-                    }
-                    try {
-                        const convKey = await window.SipkaretE2EE.deriveConversationKey(privKey, peerKey, convId);
-                        const rawPlain = await window.SipkaretE2EE.decryptText(convKey, cipher);
-                        const cleaned = String(rawPlain || '').replace(fwdRe, '').replace(replyRe, '').replace(/\s+/g, ' ').trim();
-                        if (cleaned !== '') {
-                            previewEl.textContent = cleaned.length > 56 ? (cleaned.slice(0, 53) + '...') : cleaned;
-                        } else if (hasAtt) {
-                            previewEl.textContent = '🔒 Lampiran terenkripsi';
-                        }
-                    } catch (e) {}
-                }
+                inboxPrivKey = await window.SipkaretE2EE.importPrivateKey(activePrivateJwk);
+                await decryptInboxItems();
             }
         } catch (err) {
             // Biarkan fallback server berjalan senyap
         }
+    })();
+
+    // Polling cepat Kotak Pesan: pesan baru langsung menaikkan percakapan ke paling atas (ala WhatsApp)
+    (function initIdleInboxLivePolling() {
+        const listEl = document.getElementById('chat-inbox-list');
+        if (!listEl) return;
+        const inboxUrl = @json(route('chat.inbox'));
+        let busy = false;
+
+        function applyMeta(inboxMeta) {
+            inboxMeta.forEach(function(meta) {
+                const item = listEl.querySelector('[data-conversation-item="' + meta.id + '"]');
+                if (!item) return;
+                const previewEl = item.querySelector('[data-conv-preview]');
+                const timeEl = item.querySelector('[data-conv-time]');
+                const unreadEl = item.querySelector('[data-conv-unread]');
+                const onlineDot = item.querySelector('[data-conv-online-dot]');
+                const onlineLabel = item.querySelector('[data-conv-online-label]');
+                const isOnline = Boolean(meta.counterpart_online);
+                if (onlineDot) onlineDot.classList.toggle('hidden', !isOnline);
+                if (onlineLabel) {
+                    onlineLabel.classList.toggle('hidden', !isOnline);
+                    onlineLabel.classList.toggle('inline-flex', isOnline);
+                }
+                if (meta.counterpart_public_key) item.setAttribute('data-conv-peer-key', meta.counterpart_public_key);
+
+                const prevCipher = item.getAttribute('data-conv-last-cipher') || '';
+                const nextCipher = meta.last_body_cipher || '';
+                const changed = prevCipher !== nextCipher
+                    || (timeEl && timeEl.textContent.trim() !== String(meta.last_time || '').trim());
+                item.setAttribute('data-conv-last-e2ee', meta.last_is_e2ee ? '1' : '0');
+                item.setAttribute('data-conv-last-cipher', nextCipher);
+                item.setAttribute('data-conv-last-has-attachment', meta.last_has_attachment ? '1' : '0');
+                if (previewEl && (changed || !meta.last_is_e2ee)) {
+                    previewEl.textContent = meta.last_preview;
+                }
+                if (timeEl) timeEl.textContent = meta.last_time;
+                if (unreadEl) {
+                    const hasUnread = Number(meta.unread_count) > 0;
+                    unreadEl.textContent = hasUnread ? String(meta.unread_count) : '';
+                    unreadEl.classList.toggle('hidden', !hasUnread);
+                    unreadEl.classList.toggle('inline-flex', hasUnread);
+                }
+            });
+
+            const ordered = inboxMeta
+                .map(function(meta) { return listEl.querySelector('[data-conversation-item="' + meta.id + '"]'); })
+                .filter(Boolean);
+            const current = Array.from(listEl.querySelectorAll(':scope > [data-conversation-item]'));
+            if (ordered.some(function(el, i) { return current[i] !== el; })) {
+                const top = listEl.scrollTop;
+                ordered.forEach(function(el) { listEl.appendChild(el); });
+                listEl.scrollTop = top;
+            }
+            window.dispatchEvent(new CustomEvent('sipkaret:inbox-updated'));
+        }
+
+        async function pollInbox() {
+            if (busy || document.hidden) return;
+            busy = true;
+            try {
+                const res = await fetch(inboxUrl, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.inbox_meta)) {
+                    const knownCount = listEl.querySelectorAll('[data-conversation-item]').length;
+                    if (data.inbox_meta.length !== knownCount) {
+                        window.location.reload();
+                        return;
+                    }
+                    applyMeta(data.inbox_meta);
+                }
+            } catch (e) {
+                // abaikan gangguan jaringan sesaat
+            } finally {
+                busy = false;
+            }
+        }
+
+        setInterval(pollInbox, 2000);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) pollInbox();
+        });
     })();
 </script>
 @endif

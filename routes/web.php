@@ -120,6 +120,7 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
     // Chat Terhubung Petani <-> Pembeli
     Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
     Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread');
+    Route::get('/chat/inbox', [ChatController::class, 'inbox'])->name('chat.inbox');
     Route::post('/chat/e2ee/kunci', [ChatController::class, 'saveE2eeKey'])->name('chat.e2ee.key');
     Route::get('/chat/e2ee/cadangan', [ChatController::class, 'getE2eeKeyBackup'])->name('chat.e2ee.backup');
     Route::post('/chat/mulai', [ChatController::class, 'start'])->name('chat.start');
