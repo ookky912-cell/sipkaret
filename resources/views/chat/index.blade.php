@@ -632,7 +632,7 @@
                             </div>
                         </div>
 
-                        <!-- Bar Rekaman Pesan Suara (VN) ala WhatsApp -->
+                        <!-- Bar Rekaman Pesan Suara ala WhatsApp -->
                         <div id="chat-vn-recording-bar" class="hidden p-2.5 sm:p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2.5">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="w-3 h-3 rounded-full bg-rose-600 animate-pulse shrink-0"></span>
@@ -3615,7 +3615,7 @@
                 if (thumbSrc) {
                     forwardPreviewText.textContent = plainBody ? ('📷 ' + plainBody) : ('📷 ' + (row.getAttribute('data-download-name') || 'Foto'));
                 } else if (isVn) {
-                    forwardPreviewText.textContent = '🎤 Pesan Suara (VN)';
+                    forwardPreviewText.textContent = '🎤 Pesan Suara';
                 } else if (hasAtt) {
                     forwardPreviewText.textContent = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran') + (plainBody ? (' — ' + plainBody) : '');
                 } else if (plainBody) {
@@ -4164,7 +4164,7 @@
                 snippet = plainBody ? ('📷 ' + plainBody) : '📷 Foto';
             } else if (!snippet) {
                 if (row.querySelector('[data-vn-player]')) {
-                    snippet = '🎤 Pesan Suara (VN)';
+                    snippet = '🎤 Pesan Suara';
                 } else if (row.getAttribute('data-has-attachment') === '1') {
                     snippet = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran');
                 } else {
@@ -4785,7 +4785,7 @@
             });
         }
 
-        // ===== Rekam & Kirim Pesan Suara (VN) ala WhatsApp (Mendukung E2EE Penuh) =====
+        // ===== Rekam & Kirim Pesan Suara ala WhatsApp (Mendukung E2EE Penuh) =====
         (function initVoiceNoteRecorder() {
             const vnBtn = document.getElementById('chat-vn-btn');
             const vnBar = document.getElementById('chat-vn-recording-bar');
@@ -4909,7 +4909,7 @@
             async function startRecording() {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
                     if (errEl) {
-                        errEl.textContent = 'Browser atau perangkat ini belum mendukung rekaman pesan suara (VN).';
+                        errEl.textContent = 'Browser atau perangkat ini belum mendukung rekaman pesan suara.';
                         errEl.classList.remove('hidden');
                     }
                     return;
@@ -4971,7 +4971,7 @@
                     stopStreamTracks();
                     if (errEl) {
                         errEl.textContent = err && err.name === 'NotAllowedError'
-                            ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk mengirim pesan suara (VN).'
+                            ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser untuk mengirim pesan suara.'
                             : 'Tidak dapat mengakses mikrofon perangkat.';
                         errEl.classList.remove('hidden');
                     }

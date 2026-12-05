@@ -117,7 +117,7 @@ test('aplikasi menyediakan manifest PWA dan service worker untuk notifikasi HP',
     $this->get(route('landing'))->assertOk()->assertSee('manifest.json', false);
 });
 
-test('pengguna dapat mengirim dan memutar pesan suara (VN) di chat', function (): void {
+test('pengguna dapat mengirim dan memutar pesan suara di chat', function (): void {
     Storage::fake('local');
     $petani = makeAvatarTestUser('petani');
     $pengepul = makeAvatarTestUser('pengepul');
@@ -141,7 +141,7 @@ test('pengguna dapat mengirim dan memutar pesan suara (VN) di chat', function ()
         ->assertJsonPath('message.is_audio', true);
 
     $msgId = (int) $resp->json('message.id');
-    expect(ChatMessage::findOrFail($msgId)->previewText())->toBe('Pesan suara (VN)');
+    expect(ChatMessage::findOrFail($msgId)->previewText())->toBe('Pesan suara');
 
     $this->actingAs($pengepul)
         ->get(route('chat.attachment', [$conversation->id_conversation, $msgId]))

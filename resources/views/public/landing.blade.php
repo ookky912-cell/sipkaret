@@ -306,7 +306,7 @@
                     </div>
                     <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Pesan Chat Langsung</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pengepul untuk kirim pesan suara (VN), rincian tawaran getah, foto panen, hingga dokumen nota.
+                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pengepul untuk kirim pesan suara, rincian tawaran getah, foto panen, hingga dokumen nota.
                     </p>
                 </div>
                 <a href="{{ route('chat.index') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">

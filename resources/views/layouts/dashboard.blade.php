@@ -841,7 +841,7 @@
                     },
                     {
                         element: '#tour-nav-pengepul-chat',
-                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat real-time ala WhatsApp dengan petani: kirim foto, pesan suara (VN), balas pesan, tautan, status Online & suara notifikasi khas.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat real-time ala WhatsApp dengan petani: kirim foto, pesan suara, balas pesan, tautan, status Online & suara notifikasi khas.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-pengepul-akun',
@@ -903,7 +903,7 @@
                     },
                     {
                         element: '#tour-nav-chat',
-                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat langsung dengan pengepul ala WhatsApp: kirim kartu tawaran, foto, pesan suara (VN), balas pesan (geser kanan / klik ⌄), status Online & suara notif khas.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat langsung dengan pengepul ala WhatsApp: kirim kartu tawaran, foto, pesan suara, balas pesan (geser kanan / klik ⌄), status Online & suara notif khas.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-akun',

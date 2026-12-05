@@ -200,7 +200,7 @@ class ChatMessage extends Model
 
         if ($this->hasAttachment()) {
             if ($this->isAudioAttachment()) {
-                return 'Pesan suara (VN)';
+                return 'Pesan suara';
             }
 
             $prefix = $this->isImageAttachment() ? 'Foto: ' : 'File: ';

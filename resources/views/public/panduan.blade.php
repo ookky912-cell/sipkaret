@@ -108,7 +108,7 @@
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Chat Pengepul &amp; Arsip</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Hubungi pengepul lewat <strong>Pesan Chat (E2EE)</strong> untuk kirim tawaran getah, foto hasil panen, atau pesan suara (VN), lalu pantau pembukuan di <strong>Riwayat</strong>.
+                        Hubungi pengepul lewat <strong>Pesan Chat (E2EE)</strong> untuk kirim tawaran getah, foto hasil panen, atau pesan suara, lalu pantau pembukuan di <strong>Riwayat</strong>.
                     </p>
                 </div>
             </div>
@@ -263,7 +263,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Pesan Chat (E2EE)</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Obrolan terenkripsi End-to-End ala WhatsApp: kirim teks/tautan, foto, file, pesan suara (VN), kartu tawaran, serta status <strong>Online</strong>.
+                            Obrolan terenkripsi End-to-End ala WhatsApp: kirim teks/tautan, foto, file, pesan suara, kartu tawaran, serta status <strong>Online</strong>.
                         </p>
                     </div>
                 </div>
