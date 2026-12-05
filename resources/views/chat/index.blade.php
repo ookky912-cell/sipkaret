@@ -206,7 +206,12 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <button type="button" id="chat-sound-toggle-btn"
+                                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-primary transition-colors"
+                                title="Suara notifikasi aktif (klik untuk membisukan / tes suara)" aria-label="Atur suara notifikasi chat">
+                            <i id="chat-sound-toggle-icon" class="fa-solid fa-volume-high text-xs"></i>
+                        </button>
                         <button type="button" id="chat-e2ee-badge"
                                 class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors"
                                 title="Lihat status Enkripsi End-to-End & Cadangan PIN">
@@ -2288,6 +2293,46 @@
             }
         }
 
+        const prevInboxUnreadMap = new Map();
+        document.querySelectorAll('[data-conversation-item]').forEach(function(item) {
+            const cid = Number(item.getAttribute('data-conversation-item') || '0');
+            const badge = item.querySelector('[data-conv-unread]');
+            const cnt = badge && !badge.classList.contains('hidden') ? Number(badge.textContent || '0') : 0;
+            if (cid > 0) prevInboxUnreadMap.set(cid, cnt);
+        });
+
+        // Sinkronisasi tombol suara notifikasi di header chat
+        (function initChatSoundToggle() {
+            const btn = document.getElementById('chat-sound-toggle-btn');
+            const icon = document.getElementById('chat-sound-toggle-icon');
+            if (!btn || !icon) return;
+
+            function syncUi(enabled) {
+                icon.className = enabled ? 'fa-solid fa-volume-high text-xs' : 'fa-solid fa-volume-xmark text-xs';
+                btn.classList.toggle('bg-emerald-50', enabled);
+                btn.classList.toggle('hover:bg-emerald-100', enabled);
+                btn.classList.toggle('border-emerald-200', enabled);
+                btn.classList.toggle('text-primary', enabled);
+                btn.classList.toggle('bg-slate-100', !enabled);
+                btn.classList.toggle('hover:bg-slate-200', !enabled);
+                btn.classList.toggle('border-slate-200', !enabled);
+                btn.classList.toggle('text-slate-500', !enabled);
+                btn.title = enabled
+                    ? 'Suara notifikasi aktif (klik untuk membisukan)'
+                    : 'Suara notifikasi dibisukan (klik untuk mengaktifkan & tes suara)';
+            }
+
+            syncUi(window.sipkaretSound ? window.sipkaretSound.isEnabled() : true);
+            window.addEventListener('sipkaret:sound-state', function(ev) {
+                syncUi(Boolean(ev.detail && ev.detail.enabled));
+            });
+            btn.addEventListener('click', function() {
+                if (window.sipkaretSound) {
+                    syncUi(window.sipkaretSound.toggle());
+                }
+            });
+        })();
+
         async function pollMessages() {
             if (isPolling || document.hidden) return;
             isPolling = true;
@@ -2302,14 +2347,50 @@
                         await refreshConversationKey(data.counterpart_public_key);
                     }
                     if (Array.isArray(data.messages) && data.messages.length > 0) {
+                        const incomingFromPeer = data.messages.filter(function(m) {
+                            return Number(m.sender_id) !== currentUserId;
+                        });
                         data.messages.forEach(appendMessageBubble);
                         scrollToBottom(false);
+                        if (incomingFromPeer.length > 0) {
+                            const newestPeerMsg = incomingFromPeer[incomingFromPeer.length - 1];
+                            if (window.sipkaretNotifications && typeof window.sipkaretNotifications.markNotifiedMessageId === 'function') {
+                                window.sipkaretNotifications.markNotifiedMessageId(newestPeerMsg.id);
+                            }
+                            if (window.sipkaretSound) {
+                                window.sipkaretSound.playInChatPop();
+                            }
+                        }
                     }
                     reconcileEditedMessages(data.edited_messages);
                     reconcileDeletedMessages(data.existing_message_ids);
                     updateReadReceipts(data.read_message_ids);
                     if (typeof data.counterpart_online === 'boolean') {
                         updateCounterpartOnlineUi(data.counterpart_online);
+                    }
+                    if (Array.isArray(data.inbox_meta)) {
+                        let newlyNotifiedOther = null;
+                        data.inbox_meta.forEach(function(meta) {
+                            const cid = Number(meta.id || 0);
+                            const nextUnread = Number(meta.unread_count || 0);
+                            const prevUnread = prevInboxUnreadMap.has(cid) ? prevInboxUnreadMap.get(cid) : nextUnread;
+                            if (cid > 0 && cid !== conversationId && nextUnread > prevUnread) {
+                                newlyNotifiedOther = meta;
+                            }
+                            if (cid > 0) prevInboxUnreadMap.set(cid, nextUnread);
+                        });
+                        if (newlyNotifiedOther) {
+                            if (window.sipkaretSound) {
+                                window.sipkaretSound.playIncomingAlert();
+                            }
+                            if (window.sipkaretNotifications && typeof window.sipkaretNotifications.showToastOnly === 'function') {
+                                window.sipkaretNotifications.showToastOnly({
+                                    sender_name: newlyNotifiedOther.counterpart_name || 'SIPKaret',
+                                    preview: newlyNotifiedOther.last_is_e2ee ? 'Pesan terenkripsi E2EE' : (newlyNotifiedOther.last_preview || 'Pesan baru masuk'),
+                                    url: '/chat/' + newlyNotifiedOther.id
+                                });
+                            }
+                        }
                     }
                     updateInboxMeta(data.inbox_meta);
                     if (typeof window.updateSipkaretChatBadges === 'function' && typeof data.total_unread === 'number') {
@@ -2993,14 +3074,116 @@
         const inspectChangeBtn = document.getElementById('chat-inspect-change-btn');
         const inspectSendBtn = document.getElementById('chat-inspect-send-btn');
 
+        const serverMaxUploadBytes = {{ (int) ($serverMaxUploadBytes ?? 2097152) }};
+        const safeUploadBytes = Math.max(512 * 1024, serverMaxUploadBytes - 64 * 1024);
+        const imageTargetMaxBytes = Math.min(1350 * 1024, Math.floor(safeUploadBytes * 0.78));
+
         let selectedInspectFile = null;
         let selectedInspectUrl = null;
+        let preparedAttachmentFile = null;
+        let attachmentPrepPromise = null;
+        let attachmentPrepToken = 0;
 
         function formatFileSizeLabel(bytes) {
             if (bytes >= 1048576) {
                 return (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
             }
             return Math.max(1, Math.ceil(bytes / 1024)) + ' KB';
+        }
+
+        function isCompressibleImage(file) {
+            if (!file) return false;
+            const mime = String(file.type || '').toLowerCase();
+            if (mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/png' || mime === 'image/webp') {
+                return true;
+            }
+            const name = String(file.name || '').toLowerCase();
+            return /\.(jpe?g|png|webp)$/.test(name);
+        }
+
+        function canvasToBlobAsync(canvas, mime, quality) {
+            return new Promise(function(resolve) {
+                if (typeof canvas.toBlob === 'function') {
+                    canvas.toBlob(function(blob) { resolve(blob); }, mime, quality);
+                } else {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function optimizeChatImageFile(file) {
+            if (!isCompressibleImage(file)) {
+                return { file: file, wasCompressed: false, originalSize: file.size || 0 };
+            }
+            const origSize = file.size || 0;
+            if (origSize <= 450 * 1024 && origSize <= imageTargetMaxBytes) {
+                return { file: file, wasCompressed: false, originalSize: origSize };
+            }
+
+            const tempUrl = URL.createObjectURL(file);
+            try {
+                const img = await new Promise(function(resolve, reject) {
+                    const el = new Image();
+                    el.onload = function() { resolve(el); };
+                    el.onerror = function() { reject(new Error('Gambar tidak dapat dibaca.')); };
+                    el.src = tempUrl;
+                });
+
+                const natW = img.naturalWidth || img.width || 0;
+                const natH = img.naturalHeight || img.height || 0;
+                if (natW <= 0 || natH <= 0) {
+                    return { file: file, wasCompressed: false, originalSize: origSize };
+                }
+
+                const maxSides = [1600, 1280, 960];
+                const qualities = [0.85, 0.74, 0.62, 0.50];
+                let bestBlob = null;
+
+                for (let s = 0; s < maxSides.length; s++) {
+                    const maxSide = maxSides[s];
+                    const scale = Math.min(1, maxSide / Math.max(natW, natH));
+                    const w = Math.max(1, Math.round(natW * scale));
+                    const h = Math.max(1, Math.round(natH * scale));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) break;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    for (let q = 0; q < qualities.length; q++) {
+                        const blob = await canvasToBlobAsync(canvas, 'image/jpeg', qualities[q]);
+                        if (!blob) continue;
+                        if (!bestBlob || blob.size < bestBlob.size) {
+                            bestBlob = blob;
+                        }
+                        if (blob.size <= imageTargetMaxBytes) {
+                            break;
+                        }
+                    }
+                    if (bestBlob && bestBlob.size <= imageTargetMaxBytes) {
+                        break;
+                    }
+                }
+
+                if (bestBlob && (bestBlob.size < origSize || origSize > safeUploadBytes)) {
+                    const baseName = String(file.name || 'foto').replace(/\.[^.]+$/, '') || 'foto';
+                    const optimizedFile = new File([bestBlob], baseName + '.jpg', {
+                        type: 'image/jpeg',
+                        lastModified: Date.now()
+                    });
+                    return { file: optimizedFile, wasCompressed: true, originalSize: origSize };
+                }
+
+                return { file: file, wasCompressed: false, originalSize: origSize };
+            } catch (err) {
+                return { file: file, wasCompressed: false, originalSize: origSize };
+            } finally {
+                URL.revokeObjectURL(tempUrl);
+            }
         }
 
         function closeAttachmentInspectModal() {
@@ -3089,6 +3272,9 @@
         }
 
         function clearAttachmentSelection() {
+            attachmentPrepToken++;
+            attachmentPrepPromise = null;
+            preparedAttachmentFile = null;
             closeAttachmentInspectModal();
             revokeInspectUrl();
             selectedInspectFile = null;
@@ -3103,21 +3289,32 @@
 
         function showAttachmentSelection(file) {
             if (!file || !previewBox) return;
-            if (file.size > 5 * 1024 * 1024) {
+            const canCompress = isCompressibleImage(file);
+            const hardMaxBytes = canCompress ? (15 * 1024 * 1024) : safeUploadBytes;
+            if (file.size > hardMaxBytes) {
                 clearAttachmentSelection();
                 if (errEl) {
-                    errEl.textContent = 'Ukuran foto atau file maksimal 5 MB.';
+                    errEl.textContent = canCompress
+                        ? 'Ukuran foto terlalu besar (maksimal 15 MB sebelum dioptimalkan).'
+                        : ('Ukuran file maksimal ' + formatFileSizeLabel(safeUploadBytes) + ' sesuai batas server.');
                     errEl.classList.remove('hidden');
                 }
                 return;
             }
+
+            const token = ++attachmentPrepToken;
             revokeInspectUrl();
             selectedInspectFile = file;
+            preparedAttachmentFile = file;
             selectedInspectUrl = URL.createObjectURL(file);
 
             if (errEl) errEl.classList.add('hidden');
             if (previewName) previewName.textContent = file.name || 'Lampiran';
-            if (previewSize) previewSize.textContent = formatFileSizeLabel(file.size || 0) + ' · Ketuk untuk periksa';
+            if (previewSize) {
+                previewSize.textContent = (canCompress && file.size > 450 * 1024)
+                    ? ('Mengoptimalkan foto (' + formatFileSizeLabel(file.size || 0) + ')...')
+                    : (formatFileSizeLabel(file.size || 0) + ' · Ketuk untuk periksa');
+            }
             previewBox.classList.remove('hidden');
 
             if (file.type && file.type.startsWith('image/') && previewThumb) {
@@ -3127,6 +3324,29 @@
             } else {
                 if (previewThumb) previewThumb.classList.add('hidden');
                 if (previewIcon) previewIcon.classList.remove('hidden');
+            }
+
+            if (canCompress && (file.size > 450 * 1024 || file.size > safeUploadBytes)) {
+                attachmentPrepPromise = optimizeChatImageFile(file).then(function(result) {
+                    if (token !== attachmentPrepToken) return null;
+                    preparedAttachmentFile = result.file;
+                    selectedInspectFile = result.file;
+                    revokeInspectUrl();
+                    selectedInspectUrl = URL.createObjectURL(result.file);
+                    if (previewThumb) {
+                        previewThumb.src = selectedInspectUrl;
+                        previewThumb.classList.remove('hidden');
+                    }
+                    if (previewName) previewName.textContent = result.file.name || file.name || 'Foto';
+                    if (previewSize) {
+                        previewSize.textContent = result.wasCompressed
+                            ? (formatFileSizeLabel(result.file.size) + ' (dioptimalkan dari ' + formatFileSizeLabel(result.originalSize) + ') · Ketuk untuk periksa')
+                            : (formatFileSizeLabel(result.file.size) + ' · Ketuk untuk periksa');
+                    }
+                    return result.file;
+                });
+            } else {
+                attachmentPrepPromise = Promise.resolve(file);
             }
         }
 
@@ -3218,6 +3438,14 @@
                 }
 
                 try {
+                    if (hasFile && attachmentPrepPromise) {
+                        await attachmentPrepPromise;
+                    }
+                    const fileToSend = hasFile ? (preparedAttachmentFile || (fileInput && fileInput.files ? fileInput.files[0] : null)) : null;
+                    if (fileToSend && fileToSend.size > safeUploadBytes) {
+                        throw new Error('Ukuran lampiran (' + formatFileSizeLabel(fileToSend.size) + ') melebihi batas unggah server (' + formatFileSizeLabel(safeUploadBytes) + '). Pilih file yang lebih kecil.');
+                    }
+
                     const csrfToken = getCsrfToken();
                     const formData = new FormData(form);
                     const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
@@ -3231,12 +3459,8 @@
                             const cipherBody = await window.SipkaretE2EE.encryptText(sharedKey, outgoingPlainBody);
                             formData.set('body', cipherBody);
                         }
-                        if (hasFile) {
-                            const selectedFile = fileInput.files[0];
-                            if (selectedFile.size > 5 * 1024 * 1024) {
-                                throw new Error('Ukuran foto atau file maksimal 5 MB.');
-                            }
-                            const enc = await window.SipkaretE2EE.encryptFile(sharedKey, selectedFile);
+                        if (fileToSend) {
+                            const enc = await window.SipkaretE2EE.encryptFile(sharedKey, fileToSend);
                             formData.set('attachment_meta_encrypted', enc.encryptedMeta);
                             formData.set('attachment', enc.blob, 'lampiran-terenkripsi.enc');
                         }
@@ -3244,6 +3468,9 @@
                         formData.set('is_e2ee', '0');
                         if (outgoingPlainBody !== '') {
                             formData.set('body', outgoingPlainBody);
+                        }
+                        if (fileToSend) {
+                            formData.set('attachment', fileToSend, fileToSend.name || 'lampiran');
                         }
                     }
 
@@ -3255,7 +3482,15 @@
                         },
                         body: formData
                     });
-                    const data = await res.json();
+                    if (res.status === 413) {
+                        throw new Error('Ukuran lampiran melebihi batas unggah server. Gunakan foto atau file yang lebih kecil.');
+                    }
+                    let data = null;
+                    try {
+                        data = await res.json();
+                    } catch (parseErr) {
+                        throw new Error('Server gagal memproses unggahan. Coba lagi atau gunakan ukuran file lebih kecil.');
+                    }
                     if (!res.ok || !data.ok) {
                         const firstErr = data?.errors ? Object.values(data.errors)[0]?.[0] : null;
                         throw new Error(firstErr || data.message || 'Pesan belum berhasil dikirim. Coba lagi.');
@@ -3263,6 +3498,9 @@
 
                     appendMessageBubble(data.message);
                     scrollToBottom(true);
+                    if (window.sipkaretSound) {
+                        window.sipkaretSound.playSentPop();
+                    }
 
                     textarea.value = '';
                     clearAttachmentSelection();
@@ -3392,6 +3630,9 @@
 
                     appendMessageBubble(data.message);
                     scrollToBottom(true);
+                    if (window.sipkaretSound) {
+                        window.sipkaretSound.playSentPop();
+                    }
                     clearReplySelection();
                     pollMessages();
                 } catch (err) {

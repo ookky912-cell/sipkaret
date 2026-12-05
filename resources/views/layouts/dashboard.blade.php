@@ -1011,30 +1011,169 @@
             });
         }
 
-        function playGentleChime() {
+        const soundPrefKey = 'sipkaret_sound_enabled';
+        const originalDocTitle = document.title;
+        let titleBlinkTimer = null;
+        let sharedAudioCtx = null;
+
+        function ensureAudioContext() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
+                if (!AudioCtx) return null;
+                if (!sharedAudioCtx) {
+                    sharedAudioCtx = new AudioCtx();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume().catch(function() {});
+                }
+                return sharedAudioCtx;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function unlockAudioOnFirstGesture() {
+            const ctx = ensureAudioContext();
+            if (ctx && ctx.state === 'running') {
+                ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(ev) {
+                    window.removeEventListener(ev, unlockAudioOnFirstGesture, true);
+                });
+            }
+        }
+        ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(ev) {
+            window.addEventListener(ev, unlockAudioOnFirstGesture, true);
+        });
+
+        function playToneNote(ctx, freq, startOffset, duration, peakGain, waveType) {
+            const now = ctx.currentTime + startOffset;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = waveType || 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peakGain, now + 0.014);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function isSoundEnabled() {
+            return localStorage.getItem(soundPrefKey) !== '0';
+        }
+
+        function dispatchSoundState() {
+            window.dispatchEvent(new CustomEvent('sipkaret:sound-state', { detail: { enabled: isSoundEnabled() } }));
+        }
+
+        window.sipkaretSound = {
+            isEnabled: isSoundEnabled,
+            setEnabled: function(enabled) {
+                localStorage.setItem(soundPrefKey, enabled ? '1' : '0');
+                dispatchSoundState();
+            },
+            toggle: function() {
+                const next = !isSoundEnabled();
+                localStorage.setItem(soundPrefKey, next ? '1' : '0');
+                dispatchSoundState();
+                if (next) {
+                    this.playIncomingAlert(true);
+                }
+                return next;
+            },
+            // Nada khas SIPKaret "Tetesan Getah / Marimba 3-Ketuk" (G5 -> B5 -> D6) untuk notifikasi pesan masuk
+            playIncomingAlert: function(force) {
+                if (!force && !isSoundEnabled()) return;
+                const ctx = ensureAudioContext();
+                if (!ctx) return;
+                const run = function() {
+                    try {
+                        playToneNote(ctx, 783.99, 0.00, 0.22, 0.13, 'triangle');
+                        playToneNote(ctx, 1567.98, 0.00, 0.14, 0.035, 'sine');
+                        playToneNote(ctx, 987.77, 0.095, 0.24, 0.12, 'triangle');
+                        playToneNote(ctx, 1174.66, 0.19, 0.34, 0.14, 'sine');
+                        playToneNote(ctx, 2349.32, 0.19, 0.18, 0.03, 'sine');
+                    } catch (e) {}
+                };
                 if (ctx.state === 'suspended') {
-                    ctx.close().catch(function() {});
+                    ctx.resume().then(run).catch(function() {});
+                } else {
+                    run();
+                }
+            },
+            // Nada lembut 2-ketuk khas saat pesan lawan masuk langsung di ruang chat yang sedang terbuka
+            playInChatPop: function() {
+                if (!isSoundEnabled()) return;
+                const ctx = ensureAudioContext();
+                if (!ctx) return;
+                const run = function() {
+                    try {
+                        playToneNote(ctx, 698.46, 0.00, 0.13, 0.10, 'triangle');
+                        playToneNote(ctx, 1046.50, 0.075, 0.22, 0.11, 'sine');
+                        playToneNote(ctx, 2093.00, 0.075, 0.11, 0.025, 'sine');
+                    } catch (e) {}
+                };
+                if (ctx.state === 'suspended') {
+                    ctx.resume().then(run).catch(function() {});
+                } else {
+                    run();
+                }
+            },
+            // Pop lembut & singkat saat pesan terkirim
+            playSentPop: function() {
+                if (!isSoundEnabled()) return;
+                const ctx = ensureAudioContext();
+                if (!ctx || ctx.state !== 'running') return;
+                try {
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(460, now);
+                    osc.frequency.exponentialRampToValueAtTime(660, now + 0.055);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.045, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.095);
+                } catch (e) {}
+            }
+        };
+
+        function stopTitleBlink() {
+            if (titleBlinkTimer) {
+                clearInterval(titleBlinkTimer);
+                titleBlinkTimer = null;
+            }
+            document.title = originalDocTitle;
+        }
+
+        function startTitleBlink(senderName) {
+            if (!document.hidden) return;
+            stopTitleBlink();
+            const alertTitle = '💬 Pesan baru dari ' + (senderName || 'SIPKaret');
+            let toggle = false;
+            document.title = alertTitle;
+            titleBlinkTimer = setInterval(function() {
+                if (!document.hidden) {
+                    stopTitleBlink();
                     return;
                 }
-                const now = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(660, now);
-                osc.frequency.setValueAtTime(880, now + 0.09);
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.3);
-                setTimeout(function() { ctx.close().catch(function() {}); }, 450);
-            } catch (err) {}
+                toggle = !toggle;
+                document.title = toggle ? originalDocTitle : alertTitle;
+            }, 1400);
+        }
+
+        window.addEventListener('focus', stopTitleBlink);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) stopTitleBlink();
+        });
+
+        function playGentleChime() {
+            window.sipkaretSound.playIncomingAlert();
         }
 
         function showInAppChatToast(payload) {
@@ -1163,6 +1302,18 @@
                 );
                 return 'granted';
             },
+            markNotifiedMessageId: function(msgId) {
+                const idNum = Number(msgId || 0);
+                if (!idNum) return;
+                const prevStored = Number(localStorage.getItem(storageKey) || '0');
+                if (idNum > prevStored) {
+                    localStorage.setItem(storageKey, String(idNum));
+                }
+            },
+            showToastOnly: function(payload) {
+                if (!payload || !payload.sender_name) return;
+                showInAppChatToast(payload);
+            },
             notifyIncomingChat: async function(payload) {
                 if (!payload || !payload.id) return;
                 const msgId = Number(payload.id);
@@ -1174,6 +1325,11 @@
                     && window.location.pathname === ('/chat/' + payload.conversation_id);
                 if (onSameChatPage) return;
 
+                playGentleChime();
+                if (document.hidden) {
+                    startTitleBlink(payload.sender_name);
+                }
+
                 if (getPermissionState() === 'granted') {
                     await showOsNotification(
                         'Pesan dari ' + (payload.sender_name || 'SIPKaret'),
@@ -1184,7 +1340,6 @@
                 }
                 if (!document.hidden) {
                     showInAppChatToast(payload);
-                    playGentleChime();
                 }
             }
         };
@@ -1202,14 +1357,10 @@
         async function refreshUnread() {
             if (pollInFlight) return;
             const inActiveChatRoom = Boolean(document.getElementById('chat-messages-box'));
-            const notifGranted = getPermissionState() === 'granted';
 
-            // Di luar ruang chat aktif (termasuk daftar inbox): jalan saat layar aktif agar badge & status Online tetap segar.
-            // Di dalam ruang chat aktif: cukup jalan saat tab tersembunyi + izin notif HP aktif (polling ruang chat sudah berjalan).
-            if (inActiveChatRoom && (!document.hidden || !notifGranted)) {
-                return;
-            }
-            if (!inActiveChatRoom && document.hidden && !notifGranted) {
+            // Di dalam ruang chat aktif saat tab terbuka, polling ruang chat sudah menangani pesan & suara.
+            // Saat tab tersembunyi (pindah tab lain) atau di halaman selain ruang chat aktif, cek ringan tetap berjalan agar suara & notif masuk langsung berbunyi.
+            if (inActiveChatRoom && !document.hidden) {
                 return;
             }
 
@@ -1240,9 +1391,9 @@
             }
         }
 
-        // Cek awal ringan 3 detik setelah halaman tampil
+        // Cek awal ringan 3 detik setelah halaman tampil, lalu tiap 12 detik agar notifikasi suara & status Online selalu segar
         setTimeout(refreshUnread, 3000);
-        setInterval(refreshUnread, 15000);
+        setInterval(refreshUnread, 12000);
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden) {
                 refreshUnread();

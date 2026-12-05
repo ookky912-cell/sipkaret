@@ -40,6 +40,7 @@ class ChatController extends Controller
 
         $counterpart = $activeConversation?->counterpartFor($userId);
         $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
+        $serverMaxUploadBytes = $this->resolveServerMaxUploadBytes();
 
         return view('chat.index', [
             'user' => $user,
@@ -48,6 +49,7 @@ class ChatController extends Controller
             'counterpart' => $counterpart,
             'counterpartOnline' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
             'onlineUserIds' => $onlineUserIds,
+            'serverMaxUploadBytes' => $serverMaxUploadBytes,
             'messages' => $messages,
             'kontakTersedia' => $this->loadAvailableContacts($user),
         ]);
@@ -71,6 +73,7 @@ class ChatController extends Controller
 
         $counterpart = $conversation->counterpartFor($userId);
         $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
+        $serverMaxUploadBytes = $this->resolveServerMaxUploadBytes();
 
         return view('chat.index', [
             'user' => $user,
@@ -79,6 +82,7 @@ class ChatController extends Controller
             'counterpart' => $counterpart,
             'counterpartOnline' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
             'onlineUserIds' => $onlineUserIds,
+            'serverMaxUploadBytes' => $serverMaxUploadBytes,
             'messages' => $messages,
             'kontakTersedia' => $this->loadAvailableContacts($user),
         ]);
@@ -299,10 +303,14 @@ class ChatController extends Controller
                 : 'nullable|file|max:5120|mimes:jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,txt,csv,zip,webm,ogg,oga,mp3,wav,m4a,mp4,aac',
         ];
 
+        $maxServerLabel = $this->formatBytesLabel($this->resolveServerMaxUploadBytes());
+
         $data = $request->validate($rules, [
             'body.max' => $isE2ee ? 'Muatan pesan terenkripsi melebihi batas.' : 'Pesan maksimal 1.000 karakter.',
             'offer_kg.numeric' => 'Jumlah getah (kg) harus berupa angka.',
             'offer_price.numeric' => 'Harga tawaran harus berupa angka.',
+            'attachment.uploaded' => 'Lampiran gagal diunggah karena ukuran file melebihi batas unggah server (maks. '.$maxServerLabel.'). Kecilkan ukuran file terlebih dahulu.',
+            'attachment.file' => 'Lampiran tidak dapat dibaca oleh server. Coba pilih ulang file.',
             'attachment.max' => 'Ukuran foto, suara, atau file maksimal 5 MB.',
             'attachment.mimes' => 'Format lampiran yang diizinkan: JPG, PNG, WEBP, GIF, pesan suara (WEBM/OGG/MP3/M4A/WAV), PDF, Word, Excel, TXT, CSV, atau ZIP.',
         ]);
@@ -707,6 +715,50 @@ class ChatController extends Controller
         }
 
         return User::onlineUserIds($ids);
+    }
+
+    /**
+     * Hitung batas ukuran unggah maksimum efektif server (mempertimbangkan upload_max_filesize, post_max_size, dan batas aplikasi 5 MB).
+     */
+    private function resolveServerMaxUploadBytes(): int
+    {
+        $appLimit = 5 * 1024 * 1024;
+        $uploadMax = $this->parseIniSizeToBytes((string) ini_get('upload_max_filesize'));
+        $postMax = $this->parseIniSizeToBytes((string) ini_get('post_max_size'));
+
+        $limits = array_filter([$appLimit, $uploadMax, $postMax], static fn (int $v): bool => $v > 0);
+
+        return $limits !== [] ? min($limits) : $appLimit;
+    }
+
+    /**
+     * Ubah nilai ukuran konfigurasi PHP INI (mis. "2M", "8M", "512K") menjadi byte.
+     */
+    private function parseIniSizeToBytes(string $raw): int
+    {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return 0;
+        }
+
+        $unit = strtolower(substr($trimmed, -1));
+        $value = (float) $trimmed;
+
+        return match ($unit) {
+            'g' => (int) round($value * 1024 * 1024 * 1024),
+            'm' => (int) round($value * 1024 * 1024),
+            'k' => (int) round($value * 1024),
+            default => (int) round($value),
+        };
+    }
+
+    private function formatBytesLabel(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return str_replace('.', ',', number_format($bytes / 1048576, 1)).' MB';
+        }
+
+        return max(1, (int) ceil($bytes / 1024)).' KB';
     }
 
     /**
