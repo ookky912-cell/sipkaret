@@ -23,7 +23,7 @@ class DataController extends Controller
         return response()->json([
             'current' => [
                 'price' => $current?->harga_per_kg ?? 12000,
-                'sumber' => $current?->sumber_harga ?? 'Pembeli',
+                'sumber' => $current?->sumber_harga ?? 'Pengepul',
                 'tanggal' => $current?->tanggal ?? date('Y-m-d'),
             ],
             'history' => $history,

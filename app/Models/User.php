@@ -211,7 +211,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Cek apakah pengguna adalah Pembeli / Pengepul getah karet.
+     * Cek apakah pengguna adalah Pengepul getah karet.
      */
     public function isPengepul(): bool
     {
@@ -252,7 +252,7 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             'admin' => 'Administrator',
-            'pengepul' => 'Pembeli',
+            'pengepul' => 'Pengepul',
             default => 'Petani Karet',
         };
     }
@@ -290,7 +290,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Percakapan chat ketika pengguna berperan sebagai Pembeli / Pengepul.
+     * Percakapan chat ketika pengguna berperan sebagai Pengepul.
      */
     public function pengepulConversations(): HasMany
     {

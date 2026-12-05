@@ -146,16 +146,16 @@
                             placeholder="Contoh: 12500" oninput="hitungPendapatanOtomatis()"
                             class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
                     </div>
-                    <span class="text-xs text-slate-600 mt-1 block">Sesuai harga beli pembeli setempat</span>
+                    <span class="text-xs text-slate-600 mt-1 block">Sesuai harga beli pengepul setempat</span>
                     @error('harga_per_kg')
                         <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <!-- 4. Nama Pembeli -->
+                <!-- 4. Nama Pengepul -->
                 <div>
                     <label for="nama_pembeli" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        Nama Pembeli <span class="text-slate-500 font-normal lowercase">(opsional)</span>
+                        Nama Pengepul <span class="text-slate-500 font-normal lowercase">(opsional)</span>
                     </label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -165,7 +165,7 @@
                             placeholder="Contoh: Pak Haji Samsul / Lapak Desa"
                             class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all">
                     </div>
-                    <span class="text-xs text-slate-600 mt-1 block">Nama pembeli tempat Anda menjual getah</span>
+                    <span class="text-xs text-slate-600 mt-1 block">Nama pengepul tempat Anda menjual getah</span>
                     @error('nama_pembeli')
                         <p class="text-xs text-rose-600 mt-1 font-semibold">{{ $message }}</p>
                     @enderror

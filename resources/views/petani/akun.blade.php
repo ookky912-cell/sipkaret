@@ -54,7 +54,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 <h2 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $user->nama_lengkap }}</h2>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0 {{ $user->isAdmin() ? 'bg-purple-100 text-purple-800' : ($user->isPengepul() ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
-                    {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pembeli' : 'Petani') }}
+                    {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pengepul' : 'Petani') }}
                 </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 truncate mt-0.5">{{ $user->email }}</p>
@@ -162,11 +162,11 @@
         @endif
     </div>
 
-    <!-- TAB 1: PROFIL PENGGUNA (Adaptif: Admin / Pembeli / Petani) -->
+    <!-- TAB 1: PROFIL PENGGUNA (Adaptif: Admin / Pengepul / Petani) -->
     <div x-show="tab === 'profil'" x-cloak class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
         <div class="pb-3 border-b border-slate-100 mb-4">
             <h3 class="text-sm sm:text-base font-extrabold text-slate-900">
-                {{ $user->isAdmin() ? 'Profil Administrator' : ($user->isPengepul() ? 'Profil Pembeli' : 'Profil Petani') }}
+                {{ $user->isAdmin() ? 'Profil Administrator' : ($user->isPengepul() ? 'Profil Pengepul' : 'Profil Petani') }}
             </h3>
             <p class="text-xs text-slate-500 mt-0.5">
                 {{ $user->isAdmin() ? 'Identitas akun Administrator SIPKaret' : ($user->isPengepul() ? 'Nama lapak, harga beli harian, dan wilayah operasional Anda' : 'Nama lengkap, luas kebun, dan kabupaten kebun Anda') }}
@@ -644,7 +644,7 @@
                 </div>
 
                 <p id="akun-notif-hint" class="text-[11px] text-slate-600 leading-relaxed bg-slate-50 border border-slate-200/70 rounded-xl p-3">
-                    Aktifkan agar pesan chat penting dari petani/pembeli muncul di bilah notifikasi HP. Untuk iPhone/iOS, tambahkan SIPKaret ke <strong>Layar Utama (Add to Home Screen)</strong> terlebih dahulu lewat Safari.
+                    Aktifkan agar pesan chat penting dari petani/pengepul muncul di bilah notifikasi HP. Untuk iPhone/iOS, tambahkan SIPKaret ke <strong>Layar Utama (Add to Home Screen)</strong> terlebih dahulu lewat Safari.
                 </p>
 
                 <div class="flex flex-wrap items-center gap-2">

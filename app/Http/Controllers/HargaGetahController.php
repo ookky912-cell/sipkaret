@@ -59,7 +59,7 @@ class HargaGetahController extends Controller
             ?? 12000
         );
 
-        // 5. Harga beli aktif yang ditetapkan langsung oleh masing-masing pembeli per daerah
+        // 5. Harga beli aktif yang ditetapkan langsung oleh masing-masing pengepul per daerah
         $hargaPembeliAktif = User::query()
             ->where('role', 'pengepul')
             ->where('status_beli_aktif', true)

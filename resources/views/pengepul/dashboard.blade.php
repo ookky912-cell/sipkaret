@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Beranda Pembeli')
-@section('header_title', 'Beranda Pembeli Getah')
+@section('title', 'Beranda Pengepul')
+@section('header_title', 'Beranda Pengepul Getah')
 
 @section('subcontent')
 @php
@@ -39,7 +39,7 @@
         </div>
     </div>
 
-    <!-- Ringkasan 4 Indikator Utama Pembeli (Ringan & Fokus 1 Layar) -->
+    <!-- Ringkasan 4 Indikator Utama Pengepul (Ringan & Fokus 1 Layar) -->
     <div id="tour-pengepul-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <!-- 1. Harga Beli Aktif -->
         <a href="{{ route('pengepul.harga') }}" class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs hover:border-primary/40 transition-colors block">
@@ -109,7 +109,7 @@
                 <p class="font-bold text-slate-900">Syarat Pembelian Lapak Anda</p>
                 <p class="mt-0.5">{{ $user->catatan_pembelian }}</p>
             @else
-                <p class="font-bold text-slate-900">Tips Pembeli Harian</p>
+                <p class="font-bold text-slate-900">Tips Pengepul Harian</p>
                 <p class="mt-0.5">Perbarui harga beli setiap pagi di menu <strong>Harga &amp; Lapak</strong> agar lapak Anda selalu tampil di urutan atas petani sekitar.</p>
             @endif
         </div>

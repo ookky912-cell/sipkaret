@@ -16,7 +16,7 @@
                     SIP<span class="text-accent">Karet</span>
                 </span>
                 <span class="text-[8px] sm:text-[9px] font-bold text-emerald-200/75 tracking-[0.1em] sm:tracking-[0.14em] uppercase whitespace-nowrap">
-                    Platform Petani &amp; Pembeli Karet
+                    Platform Petani &amp; Pengepul Karet
                 </span>
             </div>
         </a>
@@ -123,11 +123,11 @@
                     </div>
                     <div>
                         <span class="font-bold text-white text-base">SIP<span class="text-accent">Karet</span></span>
-                        <span class="text-emerald-200/70 text-[10px] block uppercase tracking-wider">Platform Petani &amp; Pembeli Karet</span>
+                        <span class="text-emerald-200/70 text-[10px] block uppercase tracking-wider">Platform Petani &amp; Pengepul Karet</span>
                     </div>
                 </div>
                 <p class="text-emerald-100/75 text-xs leading-relaxed">
-                    Platform web praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli lapak per daerah, hingga chat langsung terenkripsi dengan pesan suara antara petani dan pembeli.
+                    Platform web praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli lapak per daerah, hingga chat langsung terenkripsi dengan pesan suara antara petani dan pengepul.
                 </p>
             </div>
 
@@ -179,7 +179,7 @@ function mulaiTurPublik() {
                 element: '#public-header',
                 popover: {
                     title: 'Header & Navigasi SIPKaret',
-                    description: 'Bagian atas menampilkan logo SIPKaret — Platform Petani & Pembeli Karet. Di layar HP, sentuh ikon ☰ untuk membuka daftar menu.',
+                    description: 'Bagian atas menampilkan logo SIPKaret — Platform Petani & Pengepul Karet. Di layar HP, sentuh ikon ☰ untuk membuka daftar menu.',
                     side: 'bottom',
                     align: 'start'
                 }
@@ -197,7 +197,7 @@ function mulaiTurPublik() {
                 element: '#tour-btn-masuk',
                 popover: {
                     title: 'Tombol Masuk',
-                    description: 'Sudah punya akun? Klik di sini untuk masuk ke Dashboard Petani atau Pembeli (mendukung Kata Sandi, Kode Email, Google, dan Kunci HP/PC).',
+                    description: 'Sudah punya akun? Klik di sini untuk masuk ke Dashboard Petani atau Pengepul (mendukung Kata Sandi, Kode Email, Google, dan Kunci HP/PC).',
                     side: 'bottom',
                     align: 'end'
                 }
@@ -206,7 +206,7 @@ function mulaiTurPublik() {
                 element: '#tour-btn-daftar',
                 popover: {
                     title: 'Tombol Daftar Akun',
-                    description: 'Belum punya akun? Daftar 100% gratis dan pilih peran sebagai Petani Karet maupun Pembeli Getah.',
+                    description: 'Belum punya akun? Daftar 100% gratis dan pilih peran sebagai Petani Karet maupun Pengepul Getah.',
                     side: 'bottom',
                     align: 'end'
                 }
@@ -215,7 +215,7 @@ function mulaiTurPublik() {
                 element: '#tour-hero-info-card',
                 popover: {
                     title: 'Informasi Harian',
-                    description: 'Menampilkan harga beli getah terbaik dari pembeli aktif per daerah beserta prakiraan cuaca dan saran sadap hari ini.',
+                    description: 'Menampilkan harga beli getah terbaik dari pengepul aktif per daerah beserta prakiraan cuaca dan saran sadap hari ini.',
                     side: 'left',
                     align: 'center'
                 }
@@ -224,7 +224,7 @@ function mulaiTurPublik() {
                 element: '#tour-trust-strip',
                 popover: {
                     title: 'Keunggulan SIPKaret',
-                    description: 'Sensor cuaca 10 sentra karet Riau, harga langsung dari pembeli daerah, chat terenkripsi E2EE, dan ringan dipasang ke layar utama HP.',
+                    description: 'Sensor cuaca 10 sentra karet Riau, harga langsung dari pengepul daerah, chat terenkripsi E2EE, dan ringan dipasang ke layar utama HP.',
                     side: 'top',
                     align: 'center'
                 }
@@ -232,8 +232,8 @@ function mulaiTurPublik() {
             {
                 element: '#tour-4-fitur',
                 popover: {
-                    title: '6 Fitur Utama Petani & Pembeli',
-                    description: 'Lengkap dari Cuaca & Waktu Sadap, Catat Hasil, Harga Beli per Daerah, Riwayat & Pembukuan, Daftar Pembeli Getah, hingga Pesan Chat Langsung E2EE.',
+                    title: '6 Fitur Utama Petani & Pengepul',
+                    description: 'Lengkap dari Cuaca & Waktu Sadap, Catat Hasil, Harga Beli per Daerah, Riwayat & Pembukuan, Daftar Pengepul Getah, hingga Pesan Chat Langsung E2EE.',
                     side: 'top',
                     align: 'center'
                 }

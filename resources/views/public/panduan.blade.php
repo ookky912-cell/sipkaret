@@ -13,11 +13,11 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 text-center">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-accent text-xs font-bold tracking-wide mb-4 shadow-xs">
             <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-            <span>Panduan Praktis Petani &amp; Pembeli</span>
+            <span>Panduan Praktis Petani &amp; Pengepul</span>
         </div>
         <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">Panduan Penggunaan SIPKaret</h1>
         <p class="text-emerald-100 text-sm sm:text-base max-w-2xl mx-auto mt-3 font-normal leading-relaxed">
-            Alur singkat penggunaan SIPKaret untuk Petani Karet dan Pembeli Getah: dari mendaftar, cek cuaca kebun, catat sadapan, pasang harga lapak, hingga chat terenkripsi E2EE.
+            Alur singkat penggunaan SIPKaret untuk Petani Karet dan Pengepul Getah: dari mendaftar, cek cuaca kebun, catat sadapan, pasang harga lapak, hingga chat terenkripsi E2EE.
         </p>
     </div>
 </section>
@@ -26,7 +26,7 @@
 <section class="py-14 sm:py-20 bg-slate-50/50">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-14">
 
-        <!-- 1. Alur Harian Interaktif (Petani & Pembeli) -->
+        <!-- 1. Alur Harian Interaktif (Petani & Pengepul) -->
         <div x-data="{ peran: 'petani' }">
             <div class="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
                 <span class="text-xs font-black uppercase tracking-widest text-primary bg-emerald-50 border border-emerald-200/70 px-3.5 py-1 rounded-full inline-block">
@@ -52,7 +52,7 @@
                             :class="peran === 'pembeli' ? 'bg-[#144842] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'"
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-all">
                             <i class="fa-solid fa-store text-xs"></i>
-                            <span>Untuk Pembeli</span>
+                            <span>Untuk Pengepul</span>
                         </button>
                     </div>
                 </div>
@@ -93,9 +93,9 @@
                         </div>
                         <span class="text-xs font-black text-primary/40">03</span>
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Catat Hasil &amp; Cek Pembeli</h3>
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Catat Hasil &amp; Cek Pengepul</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Input timbangan harian (kg) di <strong>Catat Hasil</strong> dengan kalkulasi otomatis, lalu bandingkan harga beli lapak aktif di <strong>Harga Getah</strong> &amp; <strong>Daftar Pembeli</strong>.
+                        Input timbangan harian (kg) di <strong>Catat Hasil</strong> dengan kalkulasi otomatis, lalu bandingkan harga beli lapak aktif di <strong>Harga Getah</strong> &amp; <strong>Daftar Pengepul</strong>.
                     </p>
                 </div>
 
@@ -106,14 +106,14 @@
                         </div>
                         <span class="text-xs font-black text-[#A1B307]/70">04</span>
                     </div>
-                    <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Chat Pembeli &amp; Arsip</h3>
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Chat Pengepul &amp; Arsip</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Hubungi pembeli lewat <strong>Pesan Chat (E2EE)</strong> untuk kirim tawaran getah, foto hasil panen, atau pesan suara (VN), lalu pantau pembukuan di <strong>Riwayat</strong>.
+                        Hubungi pengepul lewat <strong>Pesan Chat (E2EE)</strong> untuk kirim tawaran getah, foto hasil panen, atau pesan suara (VN), lalu pantau pembukuan di <strong>Riwayat</strong>.
                     </p>
                 </div>
             </div>
 
-            <!-- 4 Langkah Pembeli Getah -->
+            <!-- 4 Langkah Pengepul Getah -->
             <div x-show="peran === 'pembeli'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all">
                     <div class="flex items-center justify-between mb-4">
@@ -137,7 +137,7 @@
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900 mb-1.5">Aktifkan Status Lapak</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Aktifkan status <strong>Lapak Buka</strong> agar harga beli terbaru Anda tampil di Beranda dan Direktori Pembeli sehingga mudah ditemukan petani sekitar.
+                        Aktifkan status <strong>Lapak Buka</strong> agar harga beli terbaru Anda tampil di Beranda dan Direktori Pengepul sehingga mudah ditemukan petani sekitar.
                     </p>
                 </div>
 
@@ -191,7 +191,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Beranda</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Ringkasan harian 1 layar: cuaca &amp; statistik panen bagi petani, atau status lapak &amp; harga beli aktif bagi pembeli.
+                            Ringkasan harian 1 layar: cuaca &amp; statistik panen bagi petani, atau status lapak &amp; harga beli aktif bagi pengepul.
                         </p>
                     </div>
                 </div>
@@ -215,7 +215,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Catat Hasil</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Formulir praktis untuk mencatat timbangan harian (kg), harga beli pembeli, serta estimasi total pendapatan otomatis.
+                            Formulir praktis untuk mencatat timbangan harian (kg), harga beli pengepul, serta estimasi total pendapatan otomatis.
                         </p>
                     </div>
                 </div>
@@ -227,7 +227,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Harga Getah &amp; Lapak</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Petani dapat membandingkan harga pembeli per kabupaten; pembeli memperbarui harga beli harian &amp; info lapak di sini.
+                            Petani dapat membandingkan harga pengepul per kabupaten; pengepul memperbarui harga beli harian &amp; info lapak di sini.
                         </p>
                     </div>
                 </div>
@@ -249,9 +249,9 @@
                         <i class="fa-solid fa-store"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900">Daftar Pembeli / Petani</h3>
+                        <h3 class="text-sm font-bold text-slate-900">Daftar Pengepul / Petani</h3>
                         <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                            Temukan pembeli aktif lengkap dengan harga beli &amp; alamat lapak, atau lihat direktori petani sekitar untuk mulai chat.
+                            Temukan pengepul aktif lengkap dengan harga beli &amp; alamat lapak, atau lihat direktori petani sekitar untuk mulai chat.
                         </p>
                     </div>
                 </div>
@@ -331,7 +331,7 @@
             <div class="text-center sm:text-left">
                 <h3 class="text-lg sm:text-xl font-extrabold">Siap Mencoba SIPKaret Sekarang?</h3>
                 <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">
-                    Masuk ke dashboard Anda atau buat akun gratis sebagai Petani Karet maupun Pembeli Getah.
+                    Masuk ke dashboard Anda atau buat akun gratis sebagai Petani Karet maupun Pengepul Getah.
                 </p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">

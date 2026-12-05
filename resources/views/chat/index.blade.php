@@ -8,7 +8,7 @@
 @endphp
 
 @section('title', 'Pesan Chat')
-@section('header_title', $isAdminUser ? 'Pesan Chat Petani & Pembeli' : ($isPengepulUser ? 'Pesan Chat Petani' : 'Pesan Chat Pembeli'))
+@section('header_title', $isAdminUser ? 'Pesan Chat Petani & Pengepul' : ($isPengepulUser ? 'Pesan Chat Petani' : 'Pesan Chat Pengepul'))
 
 @section('subcontent')
 
@@ -30,7 +30,7 @@
                     <div>
                         <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Kotak Pesan</h2>
                         <p class="text-xs text-slate-600">
-                            {{ $isPengepulUser ? 'Terhubung dengan petani karet' : 'Terhubung dengan pembeli getah' }}
+                            {{ $isPengepulUser ? 'Terhubung dengan petani karet' : 'Terhubung dengan pengepul getah' }}
                         </p>
                     </div>
                     <button type="button" @click="showBaru = !showBaru"
@@ -50,7 +50,7 @@
                 <!-- Drawer Mulai Chat Baru -->
                 <div x-show="showBaru" x-cloak class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2 max-h-56 overflow-y-auto">
                     <p class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-900">
-                        {{ $isPengepulUser ? 'Pilih Petani untuk Memulai Chat' : 'Pilih Pembeli' }}
+                        {{ $isPengepulUser ? 'Pilih Petani untuk Memulai Chat' : 'Pilih Pengepul' }}
                     </p>
                     @forelse($kontakTersedia as $kontak)
                         <form action="{{ route('chat.start') }}" method="POST">
@@ -123,7 +123,7 @@
                             </div>
                             <p class="text-xs text-emerald-800 font-semibold truncate">
                                 @if($other?->isPengepul())
-                                    {{ $other->harga_beli_per_kg ? 'Rp '.number_format($other->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Pembeli' }}
+                                    {{ $other->harga_beli_per_kg ? 'Rp '.number_format($other->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Pengepul' }}
                                     @if($other->kabupaten) &bull; {{ $other->kabupaten }} @endif
                                 @else
                                     Petani{{ $other?->kabupaten ? ' • '.$other->kabupaten : '' }}
@@ -146,7 +146,7 @@
                         </div>
                         <p class="text-sm font-extrabold text-slate-800">Belum Ada Percakapan</p>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            Tekan tombol <strong>Chat Baru</strong> di atas untuk langsung menghubungi {{ $isPengepulUser ? 'petani karet' : 'pembeli getah' }}.
+                            Tekan tombol <strong>Chat Baru</strong> di atas untuk langsung menghubungi {{ $isPengepulUser ? 'petani karet' : 'pengepul getah' }}.
                         </p>
                     </div>
                 @endforelse
@@ -183,7 +183,7 @@
                                 <div class="flex items-center gap-2">
                                     <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-primary truncate transition-colors">{{ $counterpart->displayName() }}</h3>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $counterpart->isPengepul() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200' }} shrink-0">
-                                        {{ $counterpart->isPengepul() ? 'Pembeli' : 'Petani' }}
+                                        {{ $counterpart->isPengepul() ? 'Pengepul' : 'Petani' }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-slate-600 truncate flex items-center gap-1.5">
@@ -712,7 +712,7 @@
                         <i class="fa-solid fa-comments"></i>
                     </div>
                     <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
-                        {{ $isAdminUser ? 'Ruang Chat Petani & Pembeli' : ($isPengepulUser ? 'Ruang Chat dengan Petani' : 'Ruang Chat dengan Pembeli') }}
+                        {{ $isAdminUser ? 'Ruang Chat Petani & Pengepul' : ($isPengepulUser ? 'Ruang Chat dengan Petani' : 'Ruang Chat dengan Pengepul') }}
                     </h3>
                     <p class="text-xs sm:text-sm text-slate-600 max-w-md leading-relaxed">
                         Pilih salah satu nama di sebelah kiri atau tekan <strong>Chat Baru</strong> untuk membicarakan harga getah dan jadwal timbang.
@@ -720,7 +720,7 @@
                     <a href="{{ $isPengepulUser ? route('pengepul.petani') : route('petani.pengepul') }}"
                        class="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
                         <i class="fa-solid {{ $isPengepulUser ? 'fa-people-group' : 'fa-store' }}"></i>
-                        <span>{{ $isPengepulUser ? 'Lihat Daftar Petani' : 'Bandingkan Harga Pembeli' }}</span>
+                        <span>{{ $isPengepulUser ? 'Lihat Daftar Petani' : 'Bandingkan Harga Pengepul' }}</span>
                     </a>
                 </div>
             @endif
@@ -853,7 +853,7 @@
             'user_id' => (int) $fOther->id_user,
             'name' => $fOther->displayName(),
             'sub' => $fOther->isPengepul()
-                ? ('Pembeli'.($fOther->kabupaten ? ' • '.$fOther->kabupaten : ''))
+                ? ('Pengepul'.($fOther->kabupaten ? ' • '.$fOther->kabupaten : ''))
                 : ('Petani'.($fOther->kabupaten ? ' • '.$fOther->kabupaten : '')),
             'avatar' => $fOther->avatarUrl(),
             'is_pengepul' => $fOther->isPengepul(),
@@ -872,7 +872,7 @@
             'user_id' => (int) $fKontak->id_user,
             'name' => $fKontak->displayName(),
             'sub' => $fKontak->isPengepul()
-                ? ('Pembeli'.($fKontak->kabupaten ? ' • '.$fKontak->kabupaten : ''))
+                ? ('Pengepul'.($fKontak->kabupaten ? ' • '.$fKontak->kabupaten : ''))
                 : ('Petani'.($fKontak->kabupaten ? ' • '.$fKontak->kabupaten : '')),
             'avatar' => $fKontak->avatarUrl(),
             'is_pengepul' => $fKontak->isPengepul(),
@@ -1024,7 +1024,7 @@
                 <div>
                     <h4 class="text-base font-extrabold text-slate-900">{{ $counterpart->displayName() }}</h4>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        {{ $counterpart->isPengepul() ? 'Pembeli Getah Karet' : 'Petani Karet' }}
+                        {{ $counterpart->isPengepul() ? 'Pengepul Getah Karet' : 'Petani Karet' }}
                         &bull; <span id="chat-live-status" class="text-emerald-700 font-bold">Terhubung</span>
                     </p>
                 </div>

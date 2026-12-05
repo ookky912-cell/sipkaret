@@ -74,7 +74,7 @@ class HasilSadapanController extends Controller
         $hargaPerKg = (float) ($data['harga_per_kg'] ?? 0);
         if ($hargaPerKg > 0 && (float) $data['jumlah_kg'] > 0) {
             $totalPendapatan = (float) $data['jumlah_kg'] * $hargaPerKg;
-            $namaPembeli = ! empty($data['nama_pembeli']) ? $data['nama_pembeli'] : 'Pembeli';
+            $namaPembeli = ! empty($data['nama_pembeli']) ? $data['nama_pembeli'] : 'Pengepul';
 
             $refHarga = HargaGetah::where('tanggal', $data['tanggal'])->first();
 

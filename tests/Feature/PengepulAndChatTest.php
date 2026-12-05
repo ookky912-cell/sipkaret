@@ -45,7 +45,7 @@ test('registrasi sebagai pembeli atau pengepul menetapkan role pengepul dan meno
 
     $this->assertDatabaseMissing('users', ['email' => 'penyerang@example.com']);
 
-    // Registrasi sah sebagai Pembeli / Pengepul
+    // Registrasi sah sebagai Pengepul
     $this->post(route('register.submit'), [
         'jenis_akun' => 'pengepul',
         'nama_lengkap' => 'H. Rudi Hartono',
@@ -91,15 +91,15 @@ test('batas otorisasi memisahkan rute pengepul dan rute petani dengan benar', fu
         ->get(route('landing'))
         ->assertOk()
         ->assertSee(route('pengepul.dashboard'))
-        ->assertSee('Harga Beli Pembeli')
+        ->assertSee('Harga Beli Pengepul')
         ->assertSee('Lapak Uji')
-        ->assertSee('Daftar Pembeli Getah')
+        ->assertSee('Daftar Pengepul Getah')
         ->assertSee('Pesan Chat Langsung');
     $this->actingAs($pengepul)->get(route('kontak'))->assertOk()->assertSee(route('landing'))->assertSee(route('pengepul.dashboard'));
     $this->actingAs($pengepul)->get(route('pengepul.dashboard'))->assertOk()->assertSee('Lapak Uji')->assertSee('tour-side-pengaturan-akun')->assertSee('Pengaturan Akun');
     $this->actingAs($pengepul)->get(route('pengepul.petani'))->assertOk();
     $this->actingAs($pengepul)->get(route('chat.index'))->assertOk();
-    $this->actingAs($pengepul)->get(route('akun'))->assertOk()->assertSee('Profil Pembeli');
+    $this->actingAs($pengepul)->get(route('akun'))->assertOk()->assertSee('Profil Pengepul');
 
     // Pengepul ditolak (403) saat mengakses rute khusus petani
     $this->actingAs($pengepul)->get(route('catat-hasil'))->assertForbidden();
@@ -303,11 +303,11 @@ test('daftar petani menampilkan jumlah getah terkumpul dan login pengepul tidak 
         'tanggal_jual' => '2026-11-26',
         'jumlah_kg' => 10.0,
         'harga_per_kg' => 12500,
-        'nama_pembeli' => 'Pembeli Lokal',
+        'nama_pembeli' => 'Pengepul Lokal',
         'total' => 125000,
     ]);
 
-    // Beranda Pembeli hanya ringkasan (tanpa form harga, riwayat harga, daftar petani, atau pesan masuk)
+    // Beranda Pengepul hanya ringkasan (tanpa form harga, riwayat harga, daftar petani, atau pesan masuk)
     $this->actingAs($pengepul)
         ->get(route('pengepul.dashboard'))
         ->assertOk()
@@ -375,7 +375,7 @@ test('admin melihat statistik pengepul dan dapat mencari, mengubah peran, serta 
         ->assertSee('Menu Administrator')
         ->assertDontSee('Pantau &amp; Pratinjau', false)
         ->assertDontSee('Tampilan Petani')
-        ->assertDontSee('Tampilan Pembeli')
+        ->assertDontSee('Tampilan Pengepul')
         ->assertDontSee('MENU UTAMA')
         ->assertDontSee('Harga Acuan Getah')
         ->assertDontSee('Input Harga Acuan')
@@ -386,7 +386,7 @@ test('admin melihat statistik pengepul dan dapat mencari, mengubah peran, serta 
         ->assertSee('sidebar-logout-btn')
         ->assertSee('Pengguna Online')
         ->assertSee('Wilayah Terjangkau')
-        ->assertSee('Pembeli Terdaftar')
+        ->assertSee('Pengepul Terdaftar')
         ->assertSee('Petani Terdaftar');
 
     // Akses /admin/kontak lama diarahkan rapi ke Dashboard Admin
@@ -411,7 +411,7 @@ test('admin melihat statistik pengepul dan dapat mencari, mengubah peran, serta 
     $this->actingAs($petani)
         ->get(route('harga-getah'))
         ->assertOk()
-        ->assertSee('Harga Beli dari Pembeli per Daerah')
+        ->assertSee('Harga Beli dari Pengepul per Daerah')
         ->assertSee('Lapak Moderasi')
         ->assertSee('13.100')
         ->assertDontSee('Input Harga Acuan (Admin)');
@@ -755,16 +755,16 @@ test('end-to-end kompatibilitas akun legacy user, lupa sandi auth vs guest, sink
         ->assertDontSee('id="tab-lupa-otp"', false)
         ->assertSee('Kembali ke Pengaturan Akun');
 
-    // 3. Pembeli yang mengubah harga beli melalui halaman Akun otomatis menyinkronkan tabel harga_getah
+    // 3. Pengepul yang mengubah harga beli melalui halaman Akun otomatis menyinkronkan tabel harga_getah
     $pembeli = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli Akun Sync',
+        'nama_lengkap' => 'Pengepul Akun Sync',
         'nama_usaha' => 'Lapak Sync Riau',
         'kabupaten' => 'Siak',
     ]);
 
     $this->actingAs($pembeli)
         ->post(route('akun.profil'), [
-            'nama_lengkap' => 'Pembeli Akun Sync',
+            'nama_lengkap' => 'Pengepul Akun Sync',
             'nama_usaha' => 'Lapak Sync Riau',
             'harga_beli_per_kg' => 14200,
             'kabupaten' => 'Siak',
@@ -822,7 +822,7 @@ test('chat mendukung enkripsi end-to-end zero-knowledge, cadangan pin kunci, lam
 
     $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani E2EE']);
     $pengepul = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli E2EE',
+        'nama_lengkap' => 'Pengepul E2EE',
         'nama_usaha' => 'Lapak Aman E2EE',
         'harga_beli_per_kg' => 14500,
     ]);
@@ -1011,7 +1011,7 @@ test('chat mendukung enkripsi end-to-end zero-knowledge, cadangan pin kunci, lam
 test('chat menampilkan status online real-time ketika lawan aktif di web dan menyembunyikannya saat offline', function (): void {
     $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Aktif']);
     $pengepul = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli Aktif',
+        'nama_lengkap' => 'Pengepul Aktif',
         'nama_usaha' => 'Lapak Online Jaya',
     ]);
 
@@ -1072,11 +1072,11 @@ test('chat mendukung hapus untuk semua dengan bekas, hapus untuk saya, teruskan 
 
     $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani WA']);
     $pengepulA = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli A',
+        'nama_lengkap' => 'Pengepul A',
         'nama_usaha' => 'Lapak A',
     ]);
     $pengepulB = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli B',
+        'nama_lengkap' => 'Pengepul B',
         'nama_usaha' => 'Lapak B',
     ]);
 
@@ -1234,7 +1234,7 @@ test('chat mendukung hapus untuk semua dengan bekas, hapus untuk saya, teruskan 
 test('menu chat menampilkan daftar percakapan tanpa langsung membuka isi chat dan pratinjau selalu pesan terakhir', function (): void {
     $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Inbox']);
     $pengepul = createUserWithRole('pengepul', [
-        'nama_lengkap' => 'Pembeli Inbox',
+        'nama_lengkap' => 'Pengepul Inbox',
         'nama_usaha' => 'Lapak Sumber Jaya',
     ]);
 
@@ -1268,7 +1268,7 @@ test('menu chat menampilkan daftar percakapan tanpa langsung membuka isi chat da
 
 test('header chat ala whatsapp tampil dan bersihkan obrolan hanya berlaku untuk pengguna yang membersihkan', function (): void {
     $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Bersih']);
-    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pembeli Bersih']);
+    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pengepul Bersih']);
     $outsider = createUserWithRole('petani', ['nama_lengkap' => 'Orang Luar']);
 
     $conv = ChatConversation::create([

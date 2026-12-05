@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Daftar Pembeli')
-@section('header_title', 'Daftar Pembeli Getah')
+@section('title', 'Daftar Pengepul')
+@section('header_title', 'Daftar Pengepul Getah')
 
 @section('subcontent')
 @php
@@ -13,12 +13,12 @@
     <!-- Header Ringkas 1 Baris -->
     <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Daftar Pembeli Getah</h2>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Daftar Pengepul Getah</h2>
             <p class="text-xs text-slate-500 truncate">
                 @if($hargaTertinggi)
                     Tertinggi <strong class="text-primary">Rp {{ number_format($hargaTertinggi, 0, ',', '.') }}/Kg</strong> &bull;
                 @endif
-                Ketuk pembeli atau ikon <i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i> untuk detail
+                Ketuk pengepul atau ikon <i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i> untuk detail
             </p>
         </div>
         <a href="{{ route('chat.index') }}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold shadow-xs transition-colors">
@@ -32,7 +32,7 @@
         <div class="flex items-center gap-2">
             <div class="relative flex-1 min-w-0">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="q" name="q" value="{{ $cari }}" placeholder="Cari nama lapak atau pembeli..."
+                <input type="text" id="q" name="q" value="{{ $cari }}" placeholder="Cari nama lapak atau pengepul..."
                     class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary">
             </div>
             <button type="button" @click="showFilter = !showFilter"
@@ -96,17 +96,17 @@
         @endif
     </form>
 
-    <!-- Daftar Pembeli Ringkas (List Padat & Rapi, Info Lengkap di Modal via Klik / Titik 3) -->
+    <!-- Daftar Pengepul Ringkas (List Padat & Rapi, Info Lengkap di Modal via Klik / Titik 3) -->
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
         @if($daftarPengepul->isEmpty())
             <div class="p-8 text-center space-y-2">
                 <i class="fa-solid fa-store-slash text-2xl text-slate-300"></i>
                 @if($cari !== '' || $hasActiveFilter)
-                    <p class="text-sm font-bold text-slate-700">Belum ada pembeli yang cocok</p>
+                    <p class="text-sm font-bold text-slate-700">Belum ada pengepul yang cocok</p>
                     <p class="text-xs text-slate-500">Coba ubah kata kunci atau reset filter pencarian.</p>
                 @else
-                    <p class="text-sm font-bold text-slate-700">Belum ada pembeli yang terdaftar</p>
-                    <p class="text-xs text-slate-500">Lapak pembeli akan muncul otomatis begitu ada pembeli mendaftar.</p>
+                    <p class="text-sm font-bold text-slate-700">Belum ada pengepul yang terdaftar</p>
+                    <p class="text-xs text-slate-500">Lapak pengepul akan muncul otomatis begitu ada pengepul mendaftar.</p>
                 @endif
             </div>
         @else
@@ -134,7 +134,7 @@
                         ];
                     @endphp
                     <div class="flex items-center justify-between gap-2.5 px-3.5 py-3 hover:bg-slate-50/80 transition-colors {{ $isBest ? 'bg-emerald-50/35' : '' }}">
-                        <!-- Area Klik Kiri: Buka Detail Pembeli -->
+                        <!-- Area Klik Kiri: Buka Detail Pengepul -->
                         <button type="button"
                             data-detail="{{ json_encode($detailPayload, JSON_UNESCAPED_UNICODE) }}"
                             @click="selected = JSON.parse($el.dataset.detail)"
@@ -218,7 +218,7 @@
         </div>
     @endif
 
-    <!-- Modal Detail Info Pembeli (Tampil pas di tengah layar HP & Desktop) -->
+    <!-- Modal Detail Info Pengepul (Tampil pas di tengah layar HP & Desktop) -->
     <div x-show="selected !== null" x-cloak
         class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4"
         @click.self="selected = null">

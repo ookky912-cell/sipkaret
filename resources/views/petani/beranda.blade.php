@@ -75,7 +75,7 @@
             <p class="text-base sm:text-xl font-extrabold text-primary truncate">
                 {{ $hargaTerkini ? 'Rp '.number_format($hargaTerkini->harga_per_kg, 0, ',', '.') : 'Belum Ada' }}
             </p>
-            <p class="text-[11px] text-slate-500 truncate">{{ $hargaTerkini ? ($hargaTerkini->sumber_harga ?: 'Pembeli') : 'Menunggu pembeli' }}</p>
+            <p class="text-[11px] text-slate-500 truncate">{{ $hargaTerkini ? ($hargaTerkini->sumber_harga ?: 'Pengepul') : 'Menunggu pengepul' }}</p>
         </div>
 
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1.5">

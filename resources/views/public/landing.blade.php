@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 
 @section('title', 'Beranda')
 
@@ -22,16 +22,16 @@
             <div class="lg:col-span-7 space-y-6 sip-enter">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-accent text-xs font-bold tracking-wide shadow-xs">
                     <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-                    <span>Platform Digital Petani &amp; Pembeli Karet</span>
+                    <span>Platform Digital Petani &amp; Pengepul Karet</span>
                 </div>
 
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
                     Pantau Cuaca &amp; Harga, <br/>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent via-[#d4e815] to-emerald-300 font-black">Catat Hasil &amp; Chat Pembeli</span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent via-[#d4e815] to-emerald-300 font-black">Catat Hasil &amp; Chat Pengepul</span>
                 </h1>
 
                 <p class="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xl font-normal">
-                    Aplikasi web praktis untuk petani karet dan pembeli getah. Cek prakiraan cuaca, catat timbangan harian, bandingkan harga beli per daerah, dan terhubung langsung lewat chat.
+                    Aplikasi web praktis untuk petani karet dan pengepul getah. Cek prakiraan cuaca, catat timbangan harian, bandingkan harga beli per daerah, dan terhubung langsung lewat chat.
                 </p>
             </div>
 
@@ -48,13 +48,13 @@
                         </span>
                     </div>
 
-                    <!-- Highlight Harga Beli dari Pembeli Aktif per Daerah -->
+                    <!-- Highlight Harga Beli dari Pengepul Aktif per Daerah -->
                     <div class="my-4 p-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-white border border-emerald-100/90 shadow-2xs">
                         @if(! empty($pembeliTerbaik))
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Beli Pembeli</span>
+                                <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Beli Pengepul</span>
                                 <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                                    <i class="fa-solid fa-store text-[9px] text-emerald-600"></i> {{ $jumlahPembeliAktif ?? 1 }} Pembeli Aktif
+                                    <i class="fa-solid fa-store text-[9px] text-emerald-600"></i> {{ $jumlahPembeliAktif ?? 1 }} Pengepul Aktif
                                 </span>
                             </div>
                             <div class="text-2xl sm:text-3xl font-black text-primary mt-1 tracking-tight">
@@ -84,14 +84,14 @@
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Beli per Daerah</span>
                                 <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-                                    Harga Pembeli
+                                    Harga Pengepul
                                 </span>
                             </div>
                             <div class="text-lg font-extrabold text-slate-800 mt-1">
-                                Dipasang Langsung Pembeli
+                                Dipasang Langsung Pengepul
                             </div>
                             <p class="text-[11px] text-slate-600 mt-1">
-                                Setiap pembeli terdaftar dapat memasang harga beli getah harian sesuai daerah masing-masing.
+                                Setiap pengepul terdaftar dapat memasang harga beli getah harian sesuai daerah masing-masing.
                             </p>
                         @endif
                     </div>
@@ -141,7 +141,7 @@
             </div>
             <div>
                 <span class="text-xs font-black text-slate-900 block leading-tight">Harga per Daerah</span>
-                <span class="text-[11px] text-slate-500 leading-tight">Dipasang Langsung Pembeli</span>
+                <span class="text-[11px] text-slate-500 leading-tight">Dipasang Langsung Pengepul</span>
             </div>
         </div>
         <!-- Stat 3 -->
@@ -175,10 +175,10 @@
                 Fitur Lengkap Platform
             </span>
             <h2 class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Fitur Utama untuk Petani &amp; Pembeli Karet
+                Fitur Utama untuk Petani &amp; Pengepul Karet
             </h2>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Dirancang praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli pembeli per daerah, hingga bertransaksi lewat chat langsung.
+                Dirancang praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli pengepul per daerah, hingga bertransaksi lewat chat langsung.
             </p>
         </div>
 
@@ -218,7 +218,7 @@
                     </div>
                     <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Catat Hasil Sadapan</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Formulir pencatatan minimal: tanggal, timbangan getah (kg), harga beli pembeli, serta kalkulator estimasi pendapatan otomatis.
+                        Formulir pencatatan minimal: tanggal, timbangan getah (kg), harga beli pengepul, serta kalkulator estimasi pendapatan otomatis.
                     </p>
                 </div>
                 <a href="{{ route('catat-hasil') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
@@ -235,12 +235,12 @@
                             <i class="fa-solid fa-tags"></i>
                         </div>
                         <span class="text-[10px] font-bold text-[#5D6803] bg-[#A1B307]/15 border border-[#A1B307]/30 px-2 py-0.5 rounded-full">
-                            Harga Pembeli
+                            Harga Pengepul
                         </span>
                     </div>
                     <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Harga Beli per Daerah</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Bandingkan harga beli getah yang dipasang langsung oleh masing-masing pembeli aktif di setiap daerah serta catatan penjualan petani.
+                        Bandingkan harga beli getah yang dipasang langsung oleh masing-masing pengepul aktif di setiap daerah serta catatan penjualan petani.
                     </p>
                 </div>
                 <a href="{{ route('harga-getah') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
@@ -262,7 +262,7 @@
                     </div>
                     <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Riwayat &amp; Pembukuan</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Arsip lengkap seluruh catatan hasil timbangan getah harian dan transaksi penjualan ke pembeli untuk memantau pendapatan.
+                        Arsip lengkap seluruh catatan hasil timbangan getah harian dan transaksi penjualan ke pengepul untuk memantau pendapatan.
                     </p>
                 </div>
                 <a href="{{ route('riwayat') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
@@ -271,7 +271,7 @@
                 </a>
             </div>
 
-            <!-- Fitur 5: Daftar Pembeli Getah -->
+            <!-- Fitur 5: Daftar Pengepul Getah -->
             <div id="fitur-pembeli" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
@@ -282,13 +282,13 @@
                             Lapak Daerah
                         </span>
                     </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Daftar Pembeli Getah</h3>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Daftar Pengepul Getah</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Temukan pembeli getah aktif di sekitar kabupaten Anda lengkap dengan harga beli harian, alamat lapak, dan syarat pembelian.
+                        Temukan pengepul getah aktif di sekitar kabupaten Anda lengkap dengan harga beli harian, alamat lapak, dan syarat pembelian.
                     </p>
                 </div>
                 <a href="{{ route('petani.pengepul') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Lihat Daftar Pembeli</span>
+                    <span>Lihat Daftar Pengepul</span>
                     <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
                 </a>
             </div>
@@ -306,7 +306,7 @@
                     </div>
                     <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Pesan Chat Langsung</h3>
                     <p class="text-xs text-slate-600 leading-relaxed">
-                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pembeli untuk kirim pesan suara (VN), rincian tawaran getah, foto panen, hingga dokumen nota.
+                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pengepul untuk kirim pesan suara (VN), rincian tawaran getah, foto panen, hingga dokumen nota.
                     </p>
                 </div>
                 <a href="{{ route('chat.index') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">

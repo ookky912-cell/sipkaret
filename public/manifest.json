@@ -1,7 +1,7 @@
 {
   "name": "SIPKaret - Sistem Informasi Petani Karet",
   "short_name": "SIPKaret",
-  "description": "Aplikasi pencatatan hasil sadapan, cuaca kebun, harga getah, dan chat langsung petani serta pembeli karet.",
+  "description": "Aplikasi pencatatan hasil sadapan, cuaca kebun, harga getah, dan chat langsung petani serta pengepul karet.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

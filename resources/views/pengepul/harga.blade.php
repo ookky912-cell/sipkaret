@@ -52,7 +52,7 @@
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
         <div class="pb-3 border-b border-slate-100 mb-4">
             <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Atur Harga Beli &amp; Info Lapak</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Harga yang Anda simpan langsung tampil di daftar pembeli petani.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Harga yang Anda simpan langsung tampil di daftar pengepul petani.</p>
         </div>
 
         <form action="{{ route('pengepul.harga.update') }}" method="POST" class="space-y-3.5">

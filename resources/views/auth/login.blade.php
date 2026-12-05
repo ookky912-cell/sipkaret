@@ -43,7 +43,7 @@
                     </div>
                 </a>
                 <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Masuk Akun</h2>
-                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Masukkan email dan kata sandi akun petani atau pembeli Anda</p>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Masukkan email dan kata sandi akun petani atau pengepul Anda</p>
             </div>
 
             @if(session('success'))

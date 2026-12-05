@@ -40,7 +40,7 @@
 
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2.5">
             <div class="min-w-0">
-                <span class="text-[11px] text-slate-500 font-bold block truncate">Pembeli Terdaftar</span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Pengepul Terdaftar</span>
                 <span class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5 block">{{ $totalPengepul }}</span>
             </div>
             <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-sm sm:text-base shrink-0">

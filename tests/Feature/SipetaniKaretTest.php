@@ -147,7 +147,7 @@ class SipetaniKaretTest extends TestCase
         HargaGetah::create([
             'tanggal' => now()->toDateString(),
             'harga_per_kg' => 12500,
-            'sumber_harga' => 'Pembeli',
+            'sumber_harga' => 'Pengepul',
         ]);
 
         HasilSadapan::create([

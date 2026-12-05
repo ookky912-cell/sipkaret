@@ -9,7 +9,7 @@
     <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Harga Getah Karet</h2>
-            <p class="text-xs text-slate-500 truncate">Bandingkan harga beli pembeli &amp; median petani per daerah</p>
+            <p class="text-xs text-slate-500 truncate">Bandingkan harga beli pengepul &amp; median petani per daerah</p>
         </div>
         <a href="{{ route('chat.index') }}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold shadow-xs transition-colors">
             <i class="fa-solid fa-comments text-[11px]"></i>
@@ -38,7 +38,7 @@
                         <span class="text-xs font-bold text-slate-500">/ Kg</span>
                     </div>
                     <p class="text-xs text-slate-600 mt-0.5 truncate">
-                        Pembeli: <strong>{{ $penjualanTerakhir->nama_pembeli ?: 'Pembeli Lokal' }}</strong> &bull; {{ \Carbon\Carbon::parse($penjualanTerakhir->tanggal_jual)->isoFormat('D MMM Y') }}
+                        Pengepul: <strong>{{ $penjualanTerakhir->nama_pembeli ?: 'Pengepul Lokal' }}</strong> &bull; {{ \Carbon\Carbon::parse($penjualanTerakhir->tanggal_jual)->isoFormat('D MMM Y') }}
                     </p>
                 @else
                     <div class="text-lg font-extrabold text-slate-500 mt-0.5">Belum Ada</div>
@@ -79,12 +79,12 @@
         </div>
     </div>
 
-    <!-- BAGIAN 1: HARGA BELI DARI PEMBELI PER DAERAH (List Ringkas + Klik / Titik 3) -->
+    <!-- BAGIAN 1: HARGA BELI DARI PENGEPUL PER DAERAH (List Ringkas + Klik / Titik 3) -->
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
             <div class="min-w-0">
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Harga Beli dari Pembeli per Daerah</h3>
-                <p class="text-[11px] sm:text-xs text-slate-500 truncate">Harga aktif yang dipasang langsung oleh pembeli terdaftar</p>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Harga Beli dari Pengepul per Daerah</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500 truncate">Harga aktif yang dipasang langsung oleh pengepul terdaftar</p>
             </div>
             <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary shrink-0">
                 {{ ($hargaPembeliAktif ?? collect())->count() }} aktif
@@ -93,7 +93,7 @@
 
         @if(($hargaPembeliAktif ?? collect())->isEmpty())
             <div class="p-6 text-center text-slate-500 text-xs sm:text-sm">
-                Belum ada pembeli yang memasang harga beli aktif saat ini.
+                Belum ada pengepul yang memasang harga beli aktif saat ini.
             </div>
         @else
             <div class="divide-y divide-slate-100">
@@ -130,7 +130,7 @@
                             <form action="{{ route('chat.start') }}" method="POST" class="inline">
                                 @csrf
                                 <input type="hidden" name="target_user_id" value="{{ $pembeli->id_user }}">
-                                <button type="submit" class="w-8 h-8 rounded-xl bg-emerald-50 hover:bg-[#144842] text-[#144842] hover:text-white border border-emerald-200/80 flex items-center justify-center transition-colors" title="Chat Pembeli" aria-label="Chat {{ $pembeli->displayName() }}">
+                                <button type="submit" class="w-8 h-8 rounded-xl bg-emerald-50 hover:bg-[#144842] text-[#144842] hover:text-white border border-emerald-200/80 flex items-center justify-center transition-colors" title="Chat Pengepul" aria-label="Chat {{ $pembeli->displayName() }}">
                                     <i class="fa-solid fa-comments text-xs"></i>
                                 </button>
                             </form>
@@ -138,7 +138,7 @@
                                 data-buyer="{{ json_encode($buyerDetail, JSON_UNESCAPED_UNICODE) }}"
                                 @click="selectedBuyer = JSON.parse($el.dataset.buyer)"
                                 class="w-8 h-8 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors"
-                                title="Detail pembeli" aria-label="Detail {{ $pembeli->displayName() }}">
+                                title="Detail pengepul" aria-label="Detail {{ $pembeli->displayName() }}">
                                 <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
                             </button>
                         </div>
@@ -299,7 +299,7 @@
         </div>
     </div>
 
-    <!-- Modal Detail Pembeli -->
+    <!-- Modal Detail Pengepul -->
     <div x-show="selectedBuyer !== null" x-cloak class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4" @click.self="selectedBuyer = null">
         <div x-show="selectedBuyer !== null" class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
@@ -325,7 +325,7 @@
                     <input type="hidden" name="target_user_id" :value="selectedBuyer?.id">
                     <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold inline-flex items-center justify-center gap-2">
                         <i class="fa-solid fa-comments"></i>
-                        <span>Chat Pembeli</span>
+                        <span>Chat Pengepul</span>
                     </button>
                 </form>
                 <button type="button" @click="selectedBuyer = null" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>

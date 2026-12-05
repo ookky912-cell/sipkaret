@@ -44,7 +44,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Buka ruang percakapan tertentu antara Petani dan Pembeli / Pengepul.
+     * Buka ruang percakapan tertentu antara Petani dan Pengepul.
      */
     public function show(ChatConversation $conversation): View
     {
@@ -77,7 +77,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Mulai atau lanjutkan percakapan unik antara Petani dan Pembeli / Pengepul.
+     * Mulai atau lanjutkan percakapan unik antara Petani dan Pengepul.
      */
     public function start(Request $request): RedirectResponse
     {
@@ -105,7 +105,7 @@ class ChatController extends Controller
             $petaniId = (int) $user->id_user;
             $pengepulId = (int) $target->id_user;
         } else {
-            return back()->withErrors(['chat' => 'Percakapan hanya dapat dilakukan antara Petani dan Pembeli.']);
+            return back()->withErrors(['chat' => 'Percakapan hanya dapat dilakukan antara Petani dan Pengepul.']);
         }
 
         $conversation = ChatConversation::firstOrCreate(
@@ -165,7 +165,7 @@ class ChatController extends Controller
         } else {
             return response()->json([
                 'ok' => false,
-                'message' => 'Percakapan hanya dapat dilakukan antara Petani dan Pembeli.',
+                'message' => 'Percakapan hanya dapat dilakukan antara Petani dan Pengepul.',
             ], 422);
         }
 
@@ -713,7 +713,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Polling pesan baru secara ringan untuk sinkronisasi real-time antara Petani dan Pembeli/Pengepul.
+     * Polling pesan baru secara ringan untuk sinkronisasi real-time antara Petani dan Pengepul.
      */
     public function poll(Request $request, ChatConversation $conversation): JsonResponse
     {

@@ -25,7 +25,7 @@
                 <div>
                     <span class="text-lg font-bold tracking-tight text-white block leading-tight">SIP<span class="text-accent">Karet</span></span>
                     <span class="text-[9px] font-semibold text-emerald-200 tracking-wider uppercase block">
-                        {{ $isAdminUser ? 'Administrator' : ($isPengepulUser ? 'Pembeli Getah' : 'Petani Karet') }}
+                        {{ $isAdminUser ? 'Administrator' : ($isPengepulUser ? 'Pengepul Getah' : 'Petani Karet') }}
                     </span>
                 </div>
             </a>
@@ -49,13 +49,13 @@
                 </a>
             @elseif($isPengepulUser)
                 <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mb-1.5">
-                    <span>Menu Pembeli</span>
+                    <span>Menu Pengepul</span>
                 </div>
 
-                <!-- 1. Beranda Pembeli -->
+                <!-- 1. Beranda Pengepul -->
                 <a href="{{ route('pengepul.dashboard') }}" id="tour-side-pengepul-beranda" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.dashboard') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-house w-5 text-center transition-colors {{ request()->routeIs('pengepul.dashboard') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
-                    <span>Beranda Pembeli</span>
+                    <span>Beranda Pengepul</span>
                 </a>
 
                 <!-- 2. Harga & Lapak -->
@@ -115,12 +115,12 @@
                     <span>Riwayat Sadapan</span>
                 </a>
 
-                <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mt-3.5 mb-1.5">Pembeli &amp; Komunikasi</div>
+                <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mt-3.5 mb-1.5">Pengepul &amp; Komunikasi</div>
 
-                <!-- 6. Direktori Pembeli -->
+                <!-- 6. Direktori Pengepul -->
                 <a href="{{ route('petani.pengepul') }}" id="tour-side-pengepul" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('petani.pengepul*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-store w-5 text-center transition-colors {{ request()->routeIs('petani.pengepul*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
-                    <span>Daftar Pembeli</span>
+                    <span>Daftar Pengepul</span>
                 </a>
 
                 <!-- 7. Pesan Chat Terhubung -->
@@ -190,7 +190,7 @@
                     </div>
                     <div>
                         <span class="text-base font-extrabold tracking-tight text-white leading-none block">SIP<span class="text-accent">Karet</span></span>
-                        <span class="text-[10px] font-bold text-emerald-100 tracking-wide uppercase block">{{ $isAdminUser ? 'Administrator' : ($isPengepulUser ? 'Pembeli Getah' : 'Petani Karet') }}</span>
+                        <span class="text-[10px] font-bold text-emerald-100 tracking-wide uppercase block">{{ $isAdminUser ? 'Administrator' : ($isPengepulUser ? 'Pengepul Getah' : 'Petani Karet') }}</span>
                     </div>
                 </a>
 
@@ -212,12 +212,12 @@
                     @elseif($isPengepulUser && auth()->user()?->hasTwoFactorEnabled())
                         <a href="{{ route('akun') }}#keamanan-2fa" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold hover:bg-emerald-100 transition-colors" title="Verifikasi 2 Langkah aktif">
                             <i class="fa-solid fa-store text-[10px]"></i>
-                            <span>Pembeli Terverifikasi</span>
+                            <span>Pengepul Terverifikasi</span>
                         </a>
                     @elseif($isPengepulUser)
                         <a href="{{ route('akun') }}#keamanan-2fa" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200/80 text-[11px] font-bold hover:bg-teal-100 transition-colors" title="Aktifkan Verifikasi 2 Langkah di Pengaturan Akun">
                             <i class="fa-solid fa-store text-[10px]"></i>
-                            <span>Pembeli</span>
+                            <span>Pengepul</span>
                         </a>
                     @elseif(auth()->user()?->hasTwoFactorEnabled())
                         <a href="{{ route('akun') }}#keamanan-2fa" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-bold hover:bg-emerald-100 transition-colors" title="Verifikasi 2 Langkah aktif">
@@ -461,10 +461,10 @@
                 <span class="text-[11px] leading-tight">Catat</span>
             </button>
 
-            <!-- 3. Daftar Pembeli -->
+            <!-- 3. Daftar Pengepul -->
             <a href="{{ route('petani.pengepul') }}" id="tour-nav-pengepul" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('petani.pengepul*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-store text-base mb-1 {{ request()->routeIs('petani.pengepul*') ? 'text-primary' : 'text-slate-600' }}"></i>
-                <span class="text-[11px] leading-tight">Pembeli</span>
+                <span class="text-[11px] leading-tight">Pengepul</span>
             </a>
 
             <!-- 4. Pesan Chat -->
@@ -784,11 +784,11 @@
                 steps.push(
                     {
                         element: '#tour-nav-admin-dashboard',
-                        popover: { title: 'Tab Dashboard Admin', description: 'Ringkasan total petani, pembeli aktif, catatan getah, dan statistik platform secara real-time.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Dashboard Admin', description: 'Ringkasan total petani, pengepul aktif, catatan getah, dan statistik platform secara real-time.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-admin-users',
-                        popover: { title: 'Tab Kelola Pengguna', description: 'Cari pengguna, ubah peran (Petani / Pembeli / Admin), moderasi status lapak, atau hapus akun.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Kelola Pengguna', description: 'Cari pengguna, ubah peran (Petani / Pengepul / Admin), moderasi status lapak, atau hapus akun.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-admin-akun',
@@ -803,7 +803,7 @@
                     },
                     {
                         element: '#tour-side-admin-users',
-                        popover: { title: 'Kelola Pengguna', description: 'Kelola peran, status lapak pembeli, dan informasi akun pengguna terdaftar.', side: 'right', align: 'center' }
+                        popover: { title: 'Kelola Pengguna', description: 'Kelola peran, status lapak pengepul, dan informasi akun pengguna terdaftar.', side: 'right', align: 'center' }
                     }
                 );
             }
@@ -817,7 +817,7 @@
             if (document.getElementById('tour-admin-stats')) {
                 steps.push({
                     element: '#tour-admin-stats',
-                    popover: { title: '6 Metrik Global Platform', description: 'Memantau jumlah petani, pembeli, lapak buka, pengguna online, wilayah terjangkau, dan obrolan aktif.', side: 'top', align: 'center' }
+                    popover: { title: '6 Metrik Global Platform', description: 'Memantau jumlah petani, pengepul, lapak buka, pengguna online, wilayah terjangkau, dan obrolan aktif.', side: 'top', align: 'center' }
                 });
             }
         } else if (userRole === 'pembeli') {
@@ -825,7 +825,7 @@
                 steps.push(
                     {
                         element: '#tour-dash-bottom-nav',
-                        popover: { title: 'Bar Menu Utama Pembeli', description: '5 tab praktis di bawah layar agar mudah diakses satu jempol saat mengelola lapak.', side: 'top', align: 'center' }
+                        popover: { title: 'Bar Menu Utama Pengepul', description: '5 tab praktis di bawah layar agar mudah diakses satu jempol saat mengelola lapak.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-pengepul-beranda',
@@ -852,7 +852,7 @@
                 steps.push(
                     {
                         element: '#tour-side-pengepul-beranda',
-                        popover: { title: 'Beranda Pembeli', description: 'Ringkasan singkat status lapak, harga beli aktif, dan aktivitas harian Anda.', side: 'right', align: 'center' }
+                        popover: { title: 'Beranda Pengepul', description: 'Ringkasan singkat status lapak, harga beli aktif, dan aktivitas harian Anda.', side: 'right', align: 'center' }
                     },
                     {
                         element: '#tour-side-pengepul-harga',
@@ -878,7 +878,7 @@
             if (document.getElementById('tour-pengepul-stats')) {
                 steps.push({
                     element: '#tour-pengepul-stats',
-                    popover: { title: '4 Indikator Utama Pembeli', description: 'Ketuk kartu Harga Beli atau Status Lapak untuk langsung memperbarui info pembelian harian.', side: 'top', align: 'center' }
+                    popover: { title: '4 Indikator Utama Pengepul', description: 'Ketuk kartu Harga Beli atau Status Lapak untuk langsung memperbarui info pembelian harian.', side: 'top', align: 'center' }
                 });
             }
         } else {
@@ -899,11 +899,11 @@
                     },
                     {
                         element: '#tour-nav-pengepul',
-                        popover: { title: 'Tab Daftar Pembeli', description: 'Bandingkan harga beli harian dari pembeli aktif per kabupaten dan langsung mulai chat.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Daftar Pengepul', description: 'Bandingkan harga beli harian dari pengepul aktif per kabupaten dan langsung mulai chat.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-chat',
-                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat langsung dengan pembeli ala WhatsApp: kirim kartu tawaran, foto, pesan suara (VN), balas pesan (geser kanan / klik ⌄), status Online & suara notif khas.', side: 'top', align: 'center' }
+                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat langsung dengan pengepul ala WhatsApp: kirim kartu tawaran, foto, pesan suara (VN), balas pesan (geser kanan / klik ⌄), status Online & suara notif khas.', side: 'top', align: 'center' }
                     },
                     {
                         element: '#tour-nav-akun',
@@ -914,7 +914,7 @@
                 steps.push(
                     {
                         element: '#tour-sidebar-menu',
-                        popover: { title: 'Sidebar Menu Utama', description: 'Navigasi lengkap untuk seluruh fitur kebun, harga daerah, daftar pembeli, dan chat.', side: 'right', align: 'start' }
+                        popover: { title: 'Sidebar Menu Utama', description: 'Navigasi lengkap untuk seluruh fitur kebun, harga daerah, daftar pengepul, dan chat.', side: 'right', align: 'start' }
                     },
                     {
                         element: '#tour-side-cuaca',
@@ -922,11 +922,11 @@
                     },
                     {
                         element: '#tour-side-catat',
-                        popover: { title: 'Catat Hasil Sadapan', description: 'Catat berat getah (kg) dan harga beli pembeli dengan kalkulator estimasi pendapatan otomatis.', side: 'right', align: 'center' }
+                        popover: { title: 'Catat Hasil Sadapan', description: 'Catat berat getah (kg) dan harga beli pengepul dengan kalkulator estimasi pendapatan otomatis.', side: 'right', align: 'center' }
                     },
                     {
                         element: '#tour-side-harga',
-                        popover: { title: 'Harga Getah', description: 'Bandingkan harga beli pembeli aktif per daerah dan catatan penjualan petani sekitar.', side: 'right', align: 'center' }
+                        popover: { title: 'Harga Getah', description: 'Bandingkan harga beli pengepul aktif per daerah dan catatan penjualan petani sekitar.', side: 'right', align: 'center' }
                     },
                     {
                         element: '#tour-side-riwayat',
@@ -934,7 +934,7 @@
                     },
                     {
                         element: '#tour-side-pengepul',
-                        popover: { title: 'Daftar Pembeli', description: 'Lihat daftar pembeli getah aktif lengkap dengan harga beli harian dan alamat lapaknya.', side: 'right', align: 'center' }
+                        popover: { title: 'Daftar Pengepul', description: 'Lihat daftar pengepul getah aktif lengkap dengan harga beli harian dan alamat lapaknya.', side: 'right', align: 'center' }
                     },
                     {
                         element: '#tour-side-chat',
@@ -1027,7 +1027,7 @@
         driverObj.drive();
     }
 
-    // Auto-show tur interaktif saat Petani atau Pembeli pertama kali masuk beranda dashboard
+    // Auto-show tur interaktif saat Petani atau Pengepul pertama kali masuk beranda dashboard
     document.addEventListener('DOMContentLoaded', function() {
         const userRole = @json($isAdminUser ? 'admin' : ($isPengepulUser ? 'pembeli' : 'petani'));
         const isFirstRunHome = Boolean(document.getElementById('tour-dash-hero') || document.getElementById('tour-pengepul-hero'));
@@ -1355,7 +1355,7 @@
                     if (perm === 'granted') {
                         await showOsNotification(
                             'Notifikasi SIPKaret Aktif',
-                            'Pesan chat penting dari petani & pembeli akan muncul di HP Anda.',
+                            'Pesan chat penting dari petani & pengepul akan muncul di HP Anda.',
                             @json(route('chat.index')),
                             'sipkaret-welcome'
                         );

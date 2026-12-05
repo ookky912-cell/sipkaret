@@ -42,7 +42,7 @@ class ChatConversation extends Model
     }
 
     /**
-     * Relasi ke akun Pembeli / Pengepul dalam percakapan.
+     * Relasi ke akun Pengepul dalam percakapan.
      */
     public function pengepul(): BelongsTo
     {

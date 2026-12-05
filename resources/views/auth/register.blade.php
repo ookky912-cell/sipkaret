@@ -23,7 +23,7 @@
                     <strong class="font-extrabold">Petani Karet Indonesia</strong>
                 </h1>
                 <p class="text-xs text-emerald-100/80 leading-relaxed">
-                    Kelola catatan sadapan harian, transaksi pembeli, dan perbandingan harga daerah dalam satu tempat.
+                    Kelola catatan sadapan harian, transaksi pengepul, dan perbandingan harga daerah dalam satu tempat.
                 </p>
             </div>
         </div>
@@ -37,17 +37,17 @@
                     </div>
                     <div class="text-left">
                         <span class="text-lg font-extrabold tracking-tight text-[#1A5A54] block leading-tight">SIP<span class="text-slate-900">Karet</span></span>
-                        <span class="text-[9px] font-bold text-slate-400 tracking-[0.18em] uppercase block">PETANI &amp; PEMBELI</span>
+                        <span class="text-[9px] font-bold text-slate-400 tracking-[0.18em] uppercase block">PETANI &amp; PENGEPUL</span>
                     </div>
                 </a>
-                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight" x-text="jenisAkun === 'pengepul' ? 'Pendaftaran Akun Pembeli' : 'Pendaftaran Akun Petani'">Pendaftaran Akun Petani</h2>
+                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight" x-text="jenisAkun === 'pengepul' ? 'Pendaftaran Akun Pengepul' : 'Pendaftaran Akun Petani'">Pendaftaran Akun Petani</h2>
                 <p class="text-xs sm:text-sm text-slate-600 mt-1">Pilih jenis akun dan isi data singkat di bawah ini</p>
             </div>
 
             <form action="{{ route('register.submit') }}" method="POST" class="space-y-3.5">
                 @csrf
 
-                <!-- Pemilih Jenis Akun: Petani Karet atau Pembeli / Pengepul -->
+                <!-- Pemilih Jenis Akun: Petani Karet atau Pengepul -->
                 <div>
                     <span class="block text-xs font-bold text-slate-700 mb-1.5">
                         Daftar Sebagai <span class="text-rose-500">*</span>
@@ -74,7 +74,7 @@
                                 <i class="fa-solid fa-store"></i>
                             </span>
                             <span class="min-w-0">
-                                <span class="block text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Pembeli</span>
+                                <span class="block text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Pengepul</span>
                                 <span class="block text-[11px] text-slate-600">Pasang harga &amp; chat</span>
                             </span>
                         </label>
@@ -163,7 +163,7 @@
                     </div>
                 </div>
 
-                <!-- Harga Beli & Alamat Lapak (Muncul jika memilih Pembeli / Pengepul) -->
+                <!-- Harga Beli & Alamat Lapak (Muncul jika memilih Pengepul) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" x-show="jenisAkun === 'pengepul'" x-cloak>
                     <div>
                         <label for="harga_beli_per_kg" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
@@ -227,7 +227,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="w-full py-3 rounded-xl bg-[#1A5A54] hover:bg-[#134540] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-[#1A5A54]/20 transition-all mt-2 transform active:scale-98" x-text="jenisAkun === 'pengepul' ? 'Daftar Akun Pembeli' : 'Daftar Akun Petani'">
+                <button type="submit" class="w-full py-3 rounded-xl bg-[#1A5A54] hover:bg-[#134540] text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-[#1A5A54]/20 transition-all mt-2 transform active:scale-98" x-text="jenisAkun === 'pengepul' ? 'Daftar Akun Pengepul' : 'Daftar Akun Petani'">
                     Daftar Akun Petani
                 </button>
             </form>

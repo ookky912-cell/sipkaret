@@ -137,7 +137,7 @@
                             'tanggal_raw' => (string) $jual->tanggal_jual,
                             'tanggal_label' => \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('dddd, D MMMM Y'),
                             'tanggal_singkat' => \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('D MMM Y'),
-                            'pembeli' => (string) ($jual->nama_pembeli ?: 'Pembeli Lokal'),
+                            'pembeli' => (string) ($jual->nama_pembeli ?: 'Pengepul Lokal'),
                             'pembeli_raw' => (string) ($jual->nama_pembeli ?? ''),
                             'kg' => (float) $jual->jumlah_kg,
                             'kg_label' => number_format($jual->jumlah_kg, 1, ',', '.').' Kg',
@@ -155,7 +155,7 @@
                                 {{ \Carbon\Carbon::parse($jual->tanggal_jual)->locale('id')->isoFormat('D MMM Y') }} &bull; {{ number_format($jual->jumlah_kg, 1, ',', '.') }} Kg
                             </span>
                             <span class="text-xs text-slate-500 block truncate">
-                                {{ $jual->nama_pembeli ?: 'Pembeli Lokal' }} &bull; Rp {{ number_format($jual->harga_per_kg, 0, ',', '.') }}/Kg
+                                {{ $jual->nama_pembeli ?: 'Pengepul Lokal' }} &bull; Rp {{ number_format($jual->harga_per_kg, 0, ',', '.') }}/Kg
                             </span>
                         </button>
                         <div class="flex items-center gap-1 shrink-0">
@@ -185,7 +185,7 @@
                             <th class="px-5 py-3.5">Tanggal Jual</th>
                             <th class="px-5 py-3.5">Berat (Kg)</th>
                             <th class="px-5 py-3.5">Harga / Kg</th>
-                            <th class="px-5 py-3.5">Pembeli</th>
+                            <th class="px-5 py-3.5">Pengepul</th>
                             <th class="px-5 py-3.5">Total Pendapatan</th>
                             <th class="px-5 py-3.5 text-right">Tindakan</th>
                         </tr>
@@ -203,7 +203,7 @@
                                     Rp {{ number_format($jual->harga_per_kg, 0, ',', '.') }}
                                 </td>
                                 <td class="px-5 py-3.5 font-medium text-slate-700">
-                                    {{ $jual->nama_pembeli ?: 'Pembeli Lokal' }}
+                                    {{ $jual->nama_pembeli ?: 'Pengepul Lokal' }}
                                 </td>
                                 <td class="px-5 py-3.5 font-extrabold text-emerald-800">
                                     Rp {{ number_format($jual->total, 0, ',', '.') }}
@@ -238,7 +238,7 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="text-base font-extrabold text-slate-900" x-text="selectedSale?.tanggal_label"></h3>
-                    <p class="text-xs text-slate-500" x-text="'Pembeli: ' + (selectedSale?.pembeli || '')"></p>
+                    <p class="text-xs text-slate-500" x-text="'Pengepul: ' + (selectedSale?.pembeli || '')"></p>
                 </div>
                 <button type="button" @click="selectedSale = null" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="Tutup">
                     <i class="fa-solid fa-xmark"></i>
@@ -306,7 +306,7 @@
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pembeli</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pengepul</label>
                     <input type="text" id="edit-jual-pembeli" name="nama_pembeli"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm">
                 </div>
@@ -434,12 +434,12 @@
     function tutupModalSampah() {
         document.getElementById('modal-sampah-penjualan')?.classList.add('hidden');
     }
-    function bukaModalEditPenjualan(id, tanggal, jumlahKg, harga, pembeli) {
+    function bukaModalEditPenjualan(id, tanggal, jumlahKg, harga, pengepul) {
         document.getElementById('form-edit-penjualan').action = '/harga-getah/penjualan/' + id;
         document.getElementById('edit-jual-tanggal').value = tanggal;
         document.getElementById('edit-jual-kg').value = jumlahKg;
         document.getElementById('edit-jual-harga').value = harga;
-        document.getElementById('edit-jual-pembeli').value = pembeli;
+        document.getElementById('edit-jual-pembeli').value = pengepul;
         document.getElementById('modal-edit-penjualan').classList.remove('hidden');
     }
     function tutupModalEditPenjualan() {

@@ -36,7 +36,7 @@
                     Membantu Pencatatan Kebun, Transparansi Harga &amp; Referensi Cuaca
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Petani karet di pedesaan sering menghadapi perubahan cuaca yang cepat serta perbedaan harga getah antar pembeli. SIPKaret hadir sebagai web ringan di ponsel untuk mencatat hasil panen dan membandingkan harga getah antar daerah secara terbuka, dilengkapi informasi prakiraan cuaca wilayah sebagai referensi tambahan sebelum ke kebun (karena data prakiraan cuaca tidak selalu akurat untuk setiap desa pelosok).
+                    Petani karet di pedesaan sering menghadapi perubahan cuaca yang cepat serta perbedaan harga getah antar pengepul. SIPKaret hadir sebagai web ringan di ponsel untuk mencatat hasil panen dan membandingkan harga getah antar daerah secara terbuka, dilengkapi informasi prakiraan cuaca wilayah sebagai referensi tambahan sebelum ke kebun (karena data prakiraan cuaca tidak selalu akurat untuk setiap desa pelosok).
                 </p>
             </div>
             <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-md space-y-4.5">

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 class PengepulController extends Controller
 {
     /**
-     * Beranda Pembeli / Pengepul: ringkasan singkat status lapak, harga aktif, pesan, dan petani terdaftar.
+     * Beranda Pengepul: ringkasan singkat status lapak, harga aktif, pesan, dan petani terdaftar.
      */
     public function dashboard(): View
     {
@@ -47,7 +47,7 @@ class PengepulController extends Controller
     }
 
     /**
-     * Menu khusus Harga & Lapak Pembeli: atur harga beli harian, status lapak, dan riwayat harga lapak sendiri.
+     * Menu khusus Harga & Lapak Pengepul: atur harga beli harian, status lapak, dan riwayat harga lapak sendiri.
      */
     public function harga(HargaDaerahService $hargaDaerahService): View
     {
@@ -87,7 +87,7 @@ class PengepulController extends Controller
             'catatan_pembelian' => 'nullable|string|max:255',
             'status_beli_aktif' => 'nullable|boolean',
         ], [
-            'nama_usaha.required' => 'Nama lapak atau usaha pembeli wajib diisi.',
+            'nama_usaha.required' => 'Nama lapak atau usaha pengepul wajib diisi.',
             'harga_beli_per_kg.required' => 'Harga beli per kg wajib diisi.',
             'harga_beli_per_kg.numeric' => 'Harga beli harus berupa angka.',
             'harga_beli_per_kg.min' => 'Harga beli minimal Rp 1.000/Kg.',
@@ -174,7 +174,7 @@ class PengepulController extends Controller
     }
 
     /**
-     * Direktori Pembeli / Pengepul bagi Petani untuk membandingkan harga beli dan langsung membuka chat.
+     * Direktori Pengepul bagi Petani untuk membandingkan harga beli dan langsung membuka chat.
      */
     public function daftarPengepul(Request $request, HargaDaerahService $hargaDaerahService): View
     {

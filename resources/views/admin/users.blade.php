@@ -9,11 +9,11 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div class="min-w-0">
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Daftar Pengguna Sistem</h2>
-            <p class="text-xs text-slate-500 truncate">Kelola peran dan status akun Petani, Pembeli, dan Administrator</p>
+            <p class="text-xs text-slate-500 truncate">Kelola peran dan status akun Petani, Pengepul, dan Administrator</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">Petani: {{ $petaniCount }}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">Pembeli: {{ $pengepulCount }}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">Pengepul: {{ $pengepulCount }}</span>
             <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200">Admin: {{ $adminCount }}</span>
         </div>
     </div>
@@ -28,7 +28,7 @@
         <select id="role" name="role" aria-label="Filter Peran" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
             <option value="">Semua Peran</option>
             <option value="petani" {{ $roleFilter === 'petani' ? 'selected' : '' }}>Petani</option>
-            <option value="pengepul" {{ $roleFilter === 'pengepul' ? 'selected' : '' }}>Pembeli</option>
+            <option value="pengepul" {{ $roleFilter === 'pengepul' ? 'selected' : '' }}>Pengepul</option>
             <option value="admin" {{ $roleFilter === 'admin' ? 'selected' : '' }}>Admin</option>
         </select>
         <button type="submit" class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors shrink-0">
@@ -70,7 +70,7 @@
                         $infoRingkas = $user->isAdmin()
                             ? 'Akun Administrator'
                             : ($user->isPengepul()
-                                ? ($user->nama_usaha ?: 'Lapak Pembeli').' · '.($user->harga_beli_per_kg ? 'Rp '.number_format($user->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Belum pasang harga')
+                                ? ($user->nama_usaha ?: 'Lapak Pengepul').' · '.($user->harga_beli_per_kg ? 'Rp '.number_format($user->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Belum pasang harga')
                                 : ($user->luas_lahan ? number_format($user->luas_lahan, 2).' Ha' : 'Luas kebun belum diisi'));
                         $userDetail = [
                             'id' => (int) $user->id_user,
@@ -108,7 +108,7 @@
                         </button>
                         <div class="flex items-center gap-1 shrink-0">
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase {{ $user->isAdmin() ? 'bg-purple-100 text-purple-800' : ($user->isPengepul() ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800') }}">
-                                {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pembeli' : 'Petani') }}
+                                {{ $user->isAdmin() ? 'Admin' : ($user->isPengepul() ? 'Pengepul' : 'Petani') }}
                             </span>
                             <button type="button"
                                 data-user="{{ json_encode($userDetail, JSON_UNESCAPED_UNICODE) }}"
@@ -155,7 +155,7 @@
                                         </span>
                                     @elseif($user->role === 'pengepul')
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px] uppercase">
-                                            <i class="fa-solid fa-store"></i> Pembeli
+                                            <i class="fa-solid fa-store"></i> Pengepul
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px] uppercase">
@@ -167,7 +167,7 @@
                                     @if($user->role === 'admin')
                                         <span class="text-slate-500 italic">Akun Administrator</span>
                                     @elseif($user->role === 'pengepul')
-                                        <span class="font-semibold text-slate-900 block">{{ $user->nama_usaha ?: 'Lapak Pembeli' }}</span>
+                                        <span class="font-semibold text-slate-900 block">{{ $user->nama_usaha ?: 'Lapak Pengepul' }}</span>
                                         <span class="text-emerald-800 font-bold block">
                                             {{ $user->harga_beli_per_kg ? 'Rp '.number_format($user->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Harga belum dipasang' }}
                                             &middot; {{ ($user->status_beli_aktif ?? true) ? 'Buka' : 'Tutup' }}
@@ -187,7 +187,7 @@
                                                 <select name="role" aria-label="Ubah peran {{ $user->nama_lengkap }}"
                                                     class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
                                                     <option value="petani" {{ $user->isPetani() ? 'selected' : '' }}>Petani</option>
-                                                    <option value="pengepul" {{ $user->isPengepul() ? 'selected' : '' }}>Pembeli</option>
+                                                    <option value="pengepul" {{ $user->isPengepul() ? 'selected' : '' }}>Pengepul</option>
                                                     <option value="admin" {{ $user->isAdmin() ? 'selected' : '' }}>Admin</option>
                                                 </select>
                                                 <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-primary text-slate-800 hover:text-white font-bold text-xs transition-colors">
@@ -257,7 +257,7 @@
                         @method('PATCH')
                         <select name="role" :value="selectedUser.role" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                             <option value="petani">Petani</option>
-                            <option value="pengepul">Pembeli</option>
+                            <option value="pengepul">Pengepul</option>
                             <option value="admin">Admin</option>
                         </select>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold">Ubah Peran</button>

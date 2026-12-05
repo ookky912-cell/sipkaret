@@ -413,7 +413,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Proses registrasi akun baru (Petani atau Pembeli/Pengepul; panjang min. 8 karakter + cek blocklist NIST SP 800-63B-4).
+     * Proses registrasi akun baru (Petani atau Pengepul; panjang min. 8 karakter + cek blocklist NIST SP 800-63B-4).
      */
     public function register(
         Request $request,

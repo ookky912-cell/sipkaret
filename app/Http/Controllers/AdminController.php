@@ -89,7 +89,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Ubah peran akun pengguna (Petani / Pembeli-Pengepul / Admin) dengan proteksi anti-lockout diri sendiri.
+     * Ubah peran akun pengguna (Petani / Pengepul / Admin) dengan proteksi anti-lockout diri sendiri.
      */
     public function updateUserRole(Request $request, int $id): RedirectResponse
     {
@@ -117,7 +117,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Buka atau tutup sementara status lapak Pembeli / Pengepul untuk moderasi.
+     * Buka atau tutup sementara status lapak Pengepul untuk moderasi.
      */
     public function togglePengepulStatus(int $id): RedirectResponse
     {

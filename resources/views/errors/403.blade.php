@@ -30,14 +30,14 @@
         </h1>
 
         <p class="text-xs sm:text-sm text-slate-600 mb-4 leading-relaxed">
-            Halaman ini khusus untuk peran pengguna lain. Misalnya, menu khusus Petani (seperti Catat Hasil atau Beranda Petani) tidak dibuka dengan akun Pembeli, dan sebaliknya.
+            Halaman ini khusus untuk peran pengguna lain. Misalnya, menu khusus Petani (seperti Catat Hasil atau Beranda Petani) tidak dibuka dengan akun Pengepul, dan sebaliknya.
         </p>
 
         @auth
             @php
                 $statusAkses = match (true) {
                     auth()->user()->isAdmin() => 'Administrator',
-                    auth()->user()->isPengepul() => auth()->user()->hasTwoFactorEnabled() ? 'Pembeli Terverifikasi' : 'Pembeli',
+                    auth()->user()->isPengepul() => auth()->user()->hasTwoFactorEnabled() ? 'Pengepul Terverifikasi' : 'Pengepul',
                     default => auth()->user()->hasTwoFactorEnabled() ? 'Petani Terverifikasi' : 'Petani',
                 };
                 $berandaUrl = match (true) {
@@ -47,7 +47,7 @@
                 };
                 $berandaLabel = match (true) {
                     auth()->user()->isAdmin() => 'Kembali ke Panel Admin',
-                    auth()->user()->isPengepul() => 'Kembali ke Beranda Pembeli',
+                    auth()->user()->isPengepul() => 'Kembali ke Beranda Pengepul',
                     default => 'Kembali ke Beranda Petani',
                 };
             @endphp
