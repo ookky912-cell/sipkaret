@@ -6,7 +6,7 @@
 @section('subcontent')
 <div class="w-full space-y-4">
     <!-- Top Welcome Banner Ringkas & Motif Batik Daun Karet -->
-    <div class="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-primary bg-batik-daun text-white shadow-sm border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <div id="tour-admin-hero" class="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-primary bg-batik-daun text-white shadow-sm border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div class="min-w-0">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent/20 text-[#D9EF1A] text-[10px] font-bold uppercase tracking-wider mb-1.5 border border-accent/30">
                 <i class="fa-solid fa-shield-halved"></i>
@@ -27,7 +27,7 @@
     </div>
 
     <!-- 6 Metrik Global Platform (Padat & Fokus Ringkasan Admin) -->
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+    <div id="tour-admin-stats" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2.5">
             <div class="min-w-0">
                 <span class="text-[11px] text-slate-500 font-bold block truncate">Petani Terdaftar</span>

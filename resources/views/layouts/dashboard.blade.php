@@ -38,12 +38,12 @@
                     <span>Menu Administrator</span>
                 </div>
 
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('admin.dashboard') }}" id="tour-side-admin-dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-chart-pie w-5 text-center transition-colors {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Dashboard Admin</span>
                 </a>
 
-                <a href="{{ route('admin.users') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('admin.users*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('admin.users') }}" id="tour-side-admin-users" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('admin.users*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-users-gear w-5 text-center transition-colors {{ request()->routeIs('admin.users*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Kelola Pengguna</span>
                 </a>
@@ -53,25 +53,25 @@
                 </div>
 
                 <!-- 1. Beranda Pembeli -->
-                <a href="{{ route('pengepul.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.dashboard') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('pengepul.dashboard') }}" id="tour-side-pengepul-beranda" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.dashboard') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-house w-5 text-center transition-colors {{ request()->routeIs('pengepul.dashboard') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Beranda Pembeli</span>
                 </a>
 
                 <!-- 2. Harga & Lapak -->
-                <a href="{{ route('pengepul.harga') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.harga*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('pengepul.harga') }}" id="tour-side-pengepul-harga" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.harga*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-tags w-5 text-center transition-colors {{ request()->routeIs('pengepul.harga*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Harga &amp; Lapak</span>
                 </a>
 
                 <!-- 3. Daftar Petani -->
-                <a href="{{ route('pengepul.petani') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.petani*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('pengepul.petani') }}" id="tour-side-pengepul-petani" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('pengepul.petani*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <i class="fa-solid fa-people-group w-5 text-center transition-colors {{ request()->routeIs('pengepul.petani*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                     <span>Daftar Petani</span>
                 </a>
 
                 <!-- 4. Pesan Chat Petani -->
-                <a href="{{ route('chat.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('chat.*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
+                <a href="{{ route('chat.index') }}" id="tour-side-pengepul-chat" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('chat.*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
                     <span class="flex items-center gap-3">
                         <i class="fa-solid fa-comments w-5 text-center transition-colors {{ request()->routeIs('chat.*') ? 'text-accent' : 'text-emerald-200 group-hover:text-accent' }}"></i>
                         <span>Pesan Chat</span>
@@ -387,39 +387,39 @@
 
     @if($isAdminUser)
         <div class="grid grid-cols-3 items-center h-16 max-w-md mx-auto px-1 relative z-40 bg-white/98">
-            <a href="{{ route('admin.dashboard') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('admin.dashboard') }}" id="tour-nav-admin-dashboard" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-chart-pie text-base mb-1 {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.index') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Admin</span>
             </a>
 
-            <a href="{{ route('admin.users') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('admin.users*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('admin.users') }}" id="tour-nav-admin-users" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('admin.users*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-users-gear text-base mb-1 {{ request()->routeIs('admin.users*') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Pengguna</span>
             </a>
 
-            <a href="{{ route('akun') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('akun*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('akun') }}" id="tour-nav-admin-akun" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('akun*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-user text-base mb-1 {{ request()->routeIs('akun*') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Akun</span>
             </a>
         </div>
     @elseif($isPengepulUser)
         <div class="grid grid-cols-5 items-center h-16 max-w-md mx-auto px-1 relative z-40 bg-white/98">
-            <a href="{{ route('pengepul.dashboard') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('pengepul.dashboard') }}" id="tour-nav-pengepul-beranda" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-house text-base mb-1 {{ request()->routeIs('pengepul.dashboard') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Beranda</span>
             </a>
 
-            <a href="{{ route('pengepul.harga') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.harga*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('pengepul.harga') }}" id="tour-nav-pengepul-harga" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.harga*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-tags text-base mb-1 {{ request()->routeIs('pengepul.harga*') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Harga</span>
             </a>
 
-            <a href="{{ route('pengepul.petani') }}" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.petani*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('pengepul.petani') }}" id="tour-nav-pengepul-petani" class="flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('pengepul.petani*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-people-group text-base mb-1 {{ request()->routeIs('pengepul.petani*') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Petani</span>
             </a>
 
-            <a href="{{ route('chat.index') }}" class="relative flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('chat.*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('chat.index') }}" id="tour-nav-pengepul-chat" class="relative flex flex-col items-center justify-center py-1 transition-all active:scale-95 {{ request()->routeIs('chat.*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <span class="relative inline-flex">
                     <i class="fa-solid fa-comments text-base mb-1 {{ request()->routeIs('chat.*') ? 'text-primary' : 'text-slate-600' }}"></i>
                     <span data-chat-unread-badge class="{{ $unreadChatCount > 0 ? 'inline-flex' : 'hidden' }} -top-1 -right-2.5 absolute items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
@@ -429,7 +429,7 @@
                 <span class="text-[11px] leading-tight">Chat</span>
             </a>
 
-            <a href="{{ route('akun') }}" class="flex flex-col items-center justify-center py-1 transition-all {{ request()->routeIs('akun*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
+            <a href="{{ route('akun') }}" id="tour-nav-pengepul-akun" class="flex flex-col items-center justify-center py-1 transition-all {{ request()->routeIs('akun*') ? 'text-primary font-extrabold' : 'text-slate-600 hover:text-slate-900 font-semibold' }}">
                 <i class="fa-solid fa-user text-base mb-1 {{ request()->routeIs('akun*') ? 'text-primary' : 'text-slate-600' }}"></i>
                 <span class="text-[11px] leading-tight">Akun</span>
             </a>
@@ -612,7 +612,14 @@
             Ada kendala saat menggunakan fitur aplikasi, masalah akun, atau pertanyaan lainnya? Hubungi kami langsung melalui WhatsApp atau halaman Kontak.
         </p>
 
-        <div class="space-y-3 mb-6">
+        <div class="space-y-2.5 mb-5">
+            <!-- Tombol Putar Ulang Tur Panduan Interaktif -->
+            <button type="button" onclick="tutupModalBantuan(); mulaiTurDashboard();"
+                class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-primary border border-emerald-200 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-compass text-sm"></i>
+                <span>Putar Ulang Tur Panduan Aplikasi</span>
+            </button>
+
             <!-- Tombol Chat WhatsApp Langsung (085181507600) -->
             <a href="https://wa.me/6285181507600?text={{ urlencode('Halo Layanan SIPKaret, saya butuh bantuan terkait aplikasi.') }}"
                 target="_blank" rel="noopener noreferrer"
@@ -628,12 +635,20 @@
                 <span>Email: bantuansipkaret@gmail.com</span>
             </a>
 
-            <!-- Tombol Buka Halaman Kontak di Tab Baru -->
-            <a href="{{ route('kontak') }}" target="_blank"
-                class="w-full py-2 px-4 text-primary hover:text-primary-dark text-xs font-bold transition-all flex items-center justify-center gap-1.5">
-                <span>Buka Halaman Kontak & Bantuan</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-            </a>
+            <!-- Tombol Buka Halaman Panduan & Kontak -->
+            <div class="flex items-center justify-center gap-4 pt-1">
+                <a href="{{ route('panduan') }}" target="_blank"
+                    class="text-primary hover:text-primary-dark text-xs font-bold transition-all inline-flex items-center gap-1.5">
+                    <span>Panduan Lengkap</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+                <span class="text-slate-300">&bull;</span>
+                <a href="{{ route('kontak') }}" target="_blank"
+                    class="text-primary hover:text-primary-dark text-xs font-bold transition-all inline-flex items-center gap-1.5">
+                    <span>Halaman Kontak</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 text-left space-y-1">
@@ -743,196 +758,250 @@
         }
 
         const isMobile = window.innerWidth < 1024;
+        const userRole = @json($isAdminUser ? 'admin' : ($isPengepulUser ? 'pembeli' : 'petani'));
         const steps = [];
 
-        // 1. Topbar / Header
+        // 1. Header Dashboard
         steps.push({
             element: 'header',
             popover: {
-                title: 'Header Dashboard',
+                title: 'Header Dashboard SIPKaret',
                 description: isMobile
-                    ? 'Bagian atas menampilkan logo SIPKaret, tombol Panduan Tur, pusat Bantuan WhatsApp, dan tombol Keluar akun.'
-                    : 'Bagian atas menampilkan judul halaman aktif dan tanggal hari ini.',
+                    ? 'Bagian atas menampilkan logo peran Anda, tombol aktifkan Notif HP (bila belum aktif), pusat Bantuan WhatsApp (termasuk putar ulang tur ini), dan tombol Keluar.'
+                    : 'Bagian atas menampilkan judul halaman aktif, tanggal hari ini, tombol Notifikasi pesan, serta profil cepat Anda.',
                 side: 'bottom',
                 align: 'start'
             }
         });
 
-        // 2. Tombol Panduan Tur & Bantuan WhatsApp (Mobile: Topbar, Desktop: Sidebar)
-        steps.push({
-            element: isMobile ? '#tour-dash-btn-panduan' : '#tour-side-panduan',
-            popover: {
-                title: 'Tombol Tur Panduan',
-                description: 'Kapan pun Anda lupa fungsi tombol di layar, klik ikon kompas ini untuk memutar ulang panduan interaktif.',
-                side: isMobile ? 'bottom' : 'right',
-                align: 'center'
+        // 2. Navigasi sesuai Peran & Ukuran Layar
+        if (userRole === 'admin') {
+            if (isMobile) {
+                steps.push(
+                    {
+                        element: '#tour-nav-admin-dashboard',
+                        popover: { title: 'Tab Dashboard Admin', description: 'Ringkasan total petani, pembeli aktif, catatan getah, dan statistik platform secara real-time.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-admin-users',
+                        popover: { title: 'Tab Kelola Pengguna', description: 'Cari pengguna, ubah peran (Petani / Pembeli / Admin), moderasi status lapak, atau hapus akun.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-admin-akun',
+                        popover: { title: 'Tab Akun Admin', description: 'Kelola foto profil, kata sandi, Verifikasi 2 Langkah (2FA), dan sesi perangkat aktif.', side: 'top', align: 'center' }
+                    }
+                );
+            } else {
+                steps.push(
+                    {
+                        element: '#tour-side-admin-dashboard',
+                        popover: { title: 'Dashboard Admin', description: 'Pantau seluruh metrik utama platform SIPKaret dalam satu layar ringkas.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-admin-users',
+                        popover: { title: 'Kelola Pengguna', description: 'Kelola peran, status lapak pembeli, dan informasi akun pengguna terdaftar.', side: 'right', align: 'center' }
+                    }
+                );
             }
-        });
 
+            if (document.getElementById('tour-admin-hero')) {
+                steps.push({
+                    element: '#tour-admin-hero',
+                    popover: { title: 'Panel Administrator', description: 'Akses cepat ke halaman Kelola Pengguna langsung dari spanduk atas.', side: 'bottom', align: 'start' }
+                });
+            }
+            if (document.getElementById('tour-admin-stats')) {
+                steps.push({
+                    element: '#tour-admin-stats',
+                    popover: { title: '6 Metrik Global Platform', description: 'Memantau jumlah petani, pembeli, lapak buka, total timbangan getah, dan aktivitas harian.', side: 'top', align: 'center' }
+                });
+            }
+        } else if (userRole === 'pembeli') {
+            if (isMobile) {
+                steps.push(
+                    {
+                        element: '#tour-dash-bottom-nav',
+                        popover: { title: 'Bar Menu Utama Pembeli', description: '5 tab praktis di bawah layar agar mudah diakses satu jempol saat mengelola lapak.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul-beranda',
+                        popover: { title: 'Tab Beranda', description: 'Ringkasan 1 layar: status lapak buka/tutup, harga beli aktif, dan jumlah petani sekitar.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul-harga',
+                        popover: { title: 'Tab Harga & Lapak', description: 'Perbarui harga beli getah harian per kg, nama lapak, alamat, dan status buka/tutup lapak.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul-petani',
+                        popover: { title: 'Tab Daftar Petani', description: 'Lihat petani karet aktif per kabupaten dan langsung mulai obrolan chat.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul-chat',
+                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat real-time ala WhatsApp dengan petani: kirim foto, pesan suara (VN), balas pesan, tautan, status Online & suara notifikasi khas.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul-akun',
+                        popover: { title: 'Tab Pengaturan Akun', description: 'Atur foto profil galeri, keamanan 2FA, Kunci HP/PC, dan notifikasi HP.', side: 'top', align: 'center' }
+                    }
+                );
+            } else {
+                steps.push(
+                    {
+                        element: '#tour-side-pengepul-beranda',
+                        popover: { title: 'Beranda Pembeli', description: 'Ringkasan singkat status lapak, harga beli aktif, dan aktivitas harian Anda.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-pengepul-harga',
+                        popover: { title: 'Harga & Lapak', description: 'Atur harga beli per kg terbaru, nama usaha, alamat lapak, serta status buka/tutup.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-pengepul-petani',
+                        popover: { title: 'Daftar Petani', description: 'Temukan petani karet di sekitar daerah Anda dan langsung ajak komunikasi.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-pengepul-chat',
+                        popover: { title: 'Pesan Chat Terenkripsi (E2EE)', description: 'Terima tawaran getah, foto hasil panen (otomatis tajam & ringan), voice note, balasan ala WhatsApp, indikator Online, dan suara notif khas.', side: 'right', align: 'center' }
+                    }
+                );
+            }
+
+            if (document.getElementById('tour-pengepul-hero')) {
+                steps.push({
+                    element: '#tour-pengepul-hero',
+                    popover: { title: 'Identitas Lapak Anda', description: 'Menampilkan foto profil, status Lapak Buka/Tutup, wilayah, dan nama lapak Anda.', side: 'bottom', align: 'start' }
+                });
+            }
+            if (document.getElementById('tour-pengepul-stats')) {
+                steps.push({
+                    element: '#tour-pengepul-stats',
+                    popover: { title: '4 Indikator Utama Pembeli', description: 'Ketuk kartu Harga Beli atau Status Lapak untuk langsung memperbarui info pembelian harian.', side: 'top', align: 'center' }
+                });
+            }
+        } else {
+            // Peran Petani Karet
+            if (isMobile) {
+                steps.push(
+                    {
+                        element: '#tour-dash-bottom-nav',
+                        popover: { title: 'Bar Menu Utama di Bawah', description: 'Dirancang ergonomis di bawah layar agar mudah dijangkau satu jempol petani saat di kebun.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-beranda',
+                        popover: { title: 'Tab Beranda', description: 'Ringkasan kebun: status cuaca hari ini, statistik panen bulanan, harga daerah, dan riwayat terakhir.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-catat',
+                        popover: { title: 'Tab Catat & Menu Kebun (^)', description: 'Ketuk ikon Catat dengan panah ke atas untuk membuka Catat Hasil, Cuaca & Sadap, Harga Getah, dan Riwayat Sadapan.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-pengepul',
+                        popover: { title: 'Tab Daftar Pembeli', description: 'Bandingkan harga beli harian dari pembeli aktif per kabupaten dan langsung mulai chat.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-chat',
+                        popover: { title: 'Tab Pesan Chat (E2EE)', description: 'Chat langsung dengan pembeli ala WhatsApp: kirim kartu tawaran, foto, pesan suara (VN), balas pesan (geser kanan / klik ⌄), status Online & suara notif khas.', side: 'top', align: 'center' }
+                    },
+                    {
+                        element: '#tour-nav-akun',
+                        popover: { title: 'Tab Pengaturan Akun', description: 'Ubah foto profil galeri, data kebun, keamanan 2FA, Kunci HP/PC, dan notifikasi HP.', side: 'top', align: 'center' }
+                    }
+                );
+            } else {
+                steps.push(
+                    {
+                        element: '#tour-sidebar-menu',
+                        popover: { title: 'Sidebar Menu Utama', description: 'Navigasi lengkap untuk seluruh fitur kebun, harga daerah, daftar pembeli, dan chat.', side: 'right', align: 'start' }
+                    },
+                    {
+                        element: '#tour-side-cuaca',
+                        popover: { title: 'Cuaca & Rekomendasi', description: 'Prakiraan cuaca 10 sentra karet dan saran awal Sadap atau Tunda sebelum berangkat ke kebun.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-catat',
+                        popover: { title: 'Catat Hasil Sadapan', description: 'Catat berat getah (kg) dan harga beli pembeli dengan kalkulator estimasi pendapatan otomatis.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-harga',
+                        popover: { title: 'Harga Getah', description: 'Bandingkan harga beli pembeli aktif per daerah dan catatan penjualan petani sekitar.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-riwayat',
+                        popover: { title: 'Riwayat Sadapan', description: 'Arsip pembukuan lengkap dengan filter bulan/tahun, detail transaksi, serta tombol ubah & hapus.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-pengepul',
+                        popover: { title: 'Daftar Pembeli', description: 'Lihat daftar pembeli getah aktif lengkap dengan harga beli harian dan alamat lapaknya.', side: 'right', align: 'center' }
+                    },
+                    {
+                        element: '#tour-side-chat',
+                        popover: { title: 'Pesan Chat Terenkripsi (E2EE)', description: 'Chat real-time ala WhatsApp: kirim tawaran getah, foto (diperiksa sebelum kirim & klik untuk zoom), voice note, balas pesan, status Online & suara notifikasi khas.', side: 'right', align: 'center' }
+                    }
+                );
+            }
+
+            if (document.getElementById('tour-dash-hero')) {
+                steps.push({
+                    element: '#tour-dash-hero',
+                    popover: { title: 'Kartu Selamat Datang Petani', description: 'Menampilkan profil kebun Anda beserta jalan pintas cepat untuk Cek Cuaca dan Catat Sadapan.', side: 'bottom', align: 'start' }
+                });
+            }
+            if (document.getElementById('tour-dash-cuaca-summary')) {
+                steps.push({
+                    element: '#tour-dash-cuaca-summary',
+                    popover: { title: 'Status Cuaca & Saran Hari Ini', description: 'Indikator cepat: hijau untuk SADAP (kondisi kondusif) atau merah untuk TUNDA saat berisiko hujan.', side: 'top', align: 'center' }
+                });
+            }
+            if (document.getElementById('tour-dash-stats')) {
+                steps.push({
+                    element: '#tour-dash-stats',
+                    popover: { title: 'Statistik & Indikator Pasar', description: '4 kartu pantau: Harga getah terkini, Total panen bulan ini, Sadapan hari ini, dan Waktu sadap terbaik.', side: 'top', align: 'center' }
+                });
+            }
+        }
+
+        // 3. Bantuan & Pengaturan Akun + Keluar
         steps.push({
             element: isMobile ? '#tour-dash-btn-bantuan' : '#tour-side-bantuan',
             popover: {
-                title: 'Bantuan Langsung WhatsApp',
-                description: 'Mengalami kendala akun atau cara catat timbangan? Klik untuk terhubung langsung dengan admin SIPKaret via WhatsApp.',
+                title: 'Pusat Bantuan & Putar Ulang Tur',
+                description: 'Butuh bantuan via WhatsApp atau ingin memutar ulang panduan interaktif ini kapan saja? Ketuk tombol Bantuan ini.',
                 side: isMobile ? 'bottom' : 'right',
                 align: 'center'
             }
         });
 
-        // 4. Navigasi: Mobile Bottom Nav vs Desktop Sidebar
-        if (isMobile) {
+        if (!isMobile) {
             steps.push({
-                element: '#tour-dash-bottom-nav',
+                element: '#tour-side-pengaturan-akun',
                 popover: {
-                    title: 'Bar Menu Utama di Bawah',
-                    description: 'Dirancang ergonomis di bawah layar agar mudah dijangkau satu jempol petani saat di kebun.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-nav-beranda',
-                popover: {
-                    title: 'Tab Beranda',
-                    description: 'Halaman ringkasan: ucapan selamat datang, cuaca hari ini, statistik bulanan, dan riwayat terakhir.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-nav-catat',
-                popover: {
-                    title: 'Tab Catat & Menu Lainnya (^)',
-                    description: 'Ketuk ikon Catat dengan panah ke atas untuk membuka menu Catat Hasil, Cuaca, Harga Getah, dan Riwayat Sadapan.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-nav-pengepul',
-                popover: {
-                    title: 'Tab Daftar Pembeli',
-                    description: 'Bandingkan harga beli getah dari pembeli aktif dan ajukan penjualan.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-nav-chat',
-                popover: {
-                    title: 'Tab Pesan Chat',
-                    description: 'Terhubung langsung dengan pembeli untuk negosiasi harga dan jadwal timbang.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-nav-akun',
-                popover: {
-                    title: 'Tab Pengaturan Akun',
-                    description: 'Ubah data profil pribadi, luas kebun karet, atau ganti kata sandi akun Anda.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-        } else {
-            steps.push({
-                element: '#tour-sidebar-menu',
-                popover: {
-                    title: 'Sidebar Menu Utama',
-                    description: 'Daftar menu navigasi lengkap untuk berpindah antar fitur SIPKaret di layar komputer/laptop.',
-                    side: 'right',
-                    align: 'start'
-                }
-            });
-            steps.push({
-                element: '#tour-side-cuaca',
-                popover: {
-                    title: 'Menu Cuaca & Rekomendasi',
-                    description: 'Prakiraan cuaca 10 sentra kebun karet dan rekomendasi jam sadap terbaik (07.00 - 11.30 WIB).',
-                    side: 'right',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-side-catat',
-                popover: {
-                    title: 'Menu Catat Hasil Sadapan',
-                    description: 'Formulir pencatatan bobot panen getah harian dengan kalkulator estimasi otomatis.',
-                    side: 'right',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-side-harga',
-                popover: {
-                    title: 'Menu Harga Getah',
-                    description: 'Pantau harga beli dari pembeli per daerah dan catatan penjualan petani di berbagai wilayah.',
-                    side: 'right',
-                    align: 'center'
-                }
-            });
-            steps.push({
-                element: '#tour-side-riwayat',
-                popover: {
-                    title: 'Menu Riwayat & Pembukuan',
-                    description: 'Rekapitulasi total kilogram dan pemasukan penjualan dengan filter bulan & tahun.',
+                    title: 'Pengaturan Akun & Keamanan',
+                    description: 'Atur foto profil galeri, data wilayah, privasi, Verifikasi 2 Langkah (2FA), Kunci Perangkat, serta notifikasi.',
                     side: 'right',
                     align: 'center'
                 }
             });
         }
 
-        // 5. Elemen spesifik jika sedang di halaman Beranda
-        if (document.getElementById('tour-dash-hero')) {
-            steps.push({
-                element: '#tour-dash-hero',
-                popover: {
-                    title: 'Kartu Selamat Datang Petani',
-                    description: 'Menampilkan identitas kebun Anda dan 2 tombol jalan pintas cepat: Cek Cuaca dan Catat Sadapan.',
-                    side: 'bottom',
-                    align: 'start'
-                }
-            });
-        }
-
-        if (document.getElementById('tour-dash-cuaca-summary')) {
-            steps.push({
-                element: '#tour-dash-cuaca-summary',
-                popover: {
-                    title: 'Status Cuaca & Rekomendasi Hari Ini',
-                    description: 'Indikator cepat: hijau untuk SADAP (kondisi kondusif) atau merah untuk TUNDA (hujan berisiko lateks tersapu air).',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-        }
-
-        if (document.getElementById('tour-dash-stats')) {
-            steps.push({
-                element: '#tour-dash-stats',
-                popover: {
-                    title: 'Statistik & Indikator Pasar',
-                    description: '4 kartu pantau: Harga getah terkini, Total panen bulan ini, Sadapan hari ini, dan Jadwal waktu sadap terbaik.',
-                    side: 'top',
-                    align: 'center'
-                }
-            });
-        }
-
-        // 6. Tombol Akun & Keluar
         steps.push({
-            element: isMobile ? '#tour-dash-btn-keluar' : '#tour-side-akun',
+            element: isMobile ? '#tour-dash-btn-keluar' : '#sidebar-logout-btn',
             popover: {
-                title: isMobile ? 'Tombol Keluar (Logout)' : 'Akun Saya & Keluar',
-                description: isMobile
-                    ? 'Gunakan tombol ini saat selesai menggunakan aplikasi untuk menjaga kerahasiaan catatan pembukuan Anda.'
-                    : 'Klik nama Anda untuk membuka pengaturan Akun, atau klik ikon panah keluar di kanan kartu untuk logout.',
+                title: 'Tombol Keluar (Logout)',
+                description: 'Gunakan tombol ini saat selesai memakai aplikasi pada perangkat bersama agar akun Anda tetap aman.',
                 side: isMobile ? 'bottom' : 'right',
                 align: 'end'
             }
         });
 
+        const visibleSteps = steps.filter(function(step) {
+            const el = document.querySelector(step.element);
+            if (!el) return false;
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+        });
+
+        if (visibleSteps.length === 0) return;
+
+        const tourKey = 'sipkaret_dashboard_tour_v2_' + userRole;
         const driverObj = window.driver.js.driver({
             showProgress: true,
             animate: true,
@@ -943,9 +1012,10 @@
             prevBtnText: '&larr; Kembali',
             doneBtnText: 'Selesai &check;',
             progressText: '@{{current}} dari @{{total}}',
-            steps: steps,
+            steps: visibleSteps,
             onDestroyStarted: () => {
                 driverObj.destroy();
+                localStorage.setItem(tourKey, '1');
                 localStorage.setItem('sipkaret_dashboard_tour_seen', '1');
             }
         });
@@ -953,10 +1023,12 @@
         driverObj.drive();
     }
 
-    // Auto-show tur interaktif saat petani pertama kali masuk dashboard
+    // Auto-show tur interaktif saat Petani atau Pembeli pertama kali masuk beranda dashboard
     document.addEventListener('DOMContentLoaded', function() {
-        const isPetaniBeranda = Boolean(document.getElementById('tour-dash-hero'));
-        if (isPetaniBeranda && !localStorage.getItem('sipkaret_dashboard_tour_seen')) {
+        const userRole = @json($isAdminUser ? 'admin' : ($isPengepulUser ? 'pembeli' : 'petani'));
+        const isFirstRunHome = Boolean(document.getElementById('tour-dash-hero') || document.getElementById('tour-pengepul-hero'));
+        const tourKey = 'sipkaret_dashboard_tour_v2_' + userRole;
+        if (isFirstRunHome && !localStorage.getItem(tourKey) && !localStorage.getItem('sipkaret_dashboard_tour_seen')) {
             setTimeout(() => {
                 mulaiTurDashboard();
             }, 1200);

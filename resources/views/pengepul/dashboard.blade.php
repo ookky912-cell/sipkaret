@@ -11,7 +11,7 @@
 
 <div class="w-full space-y-4">
     <!-- Ringkasan Singkat Identitas Lapak + Motif Batik Daun Karet -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex items-center gap-3.5">
+    <div id="tour-pengepul-hero" class="relative overflow-hidden bg-gradient-to-r from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun rounded-2xl p-4 sm:p-5 text-white border border-emerald-500/20 shadow-sm flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-full overflow-hidden bg-white/10 border border-white/20 flex items-center justify-center text-accent shrink-0 shadow-xs">
             @if($avatarUrl)
                 <img src="{{ $avatarUrl }}" alt="Foto {{ $user->displayName() }}" class="w-full h-full object-cover">
@@ -40,7 +40,7 @@
     </div>
 
     <!-- Ringkasan 4 Indikator Utama Pembeli (Ringan & Fokus 1 Layar) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div id="tour-pengepul-stats" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <!-- 1. Harga Beli Aktif -->
         <a href="{{ route('pengepul.harga') }}" class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs hover:border-primary/40 transition-colors block">
             <div class="flex items-center justify-between gap-2 mb-2">

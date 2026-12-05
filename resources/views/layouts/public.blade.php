@@ -178,8 +178,8 @@ function mulaiTurPublik() {
             {
                 element: '#public-header',
                 popover: {
-                    title: 'Header & Navigasi Web',
-                    description: 'Bagian atas ini berisi Logo SIPKaret dan menu navigasi. Di layar HP, Anda bisa menyentuh ikon ☰ untuk membuka menu.',
+                    title: 'Header & Navigasi SIPKaret',
+                    description: 'Bagian atas menampilkan logo SIPKaret — Platform Petani & Pembeli Karet. Di layar HP, sentuh ikon ☰ untuk membuka daftar menu.',
                     side: 'bottom',
                     align: 'start'
                 }
@@ -188,7 +188,7 @@ function mulaiTurPublik() {
                 element: '#tour-public-nav',
                 popover: {
                     title: 'Menu Navigasi Utama',
-                    description: 'Berpindah ke halaman Tentang Kami, Panduan Penggunaan, atau Kontak Kami dengan satu klik.',
+                    description: 'Akses cepat ke halaman Beranda, Tentang Kami, Panduan Penggunaan, dan Kontak Kami.',
                     side: 'bottom',
                     align: 'center'
                 }
@@ -197,7 +197,7 @@ function mulaiTurPublik() {
                 element: '#tour-btn-masuk',
                 popover: {
                     title: 'Tombol Masuk',
-                    description: 'Jika sudah memiliki akun, klik di sini untuk masuk langsung ke Dashboard Petani.',
+                    description: 'Sudah punya akun? Klik di sini untuk masuk ke Dashboard Petani atau Pembeli (mendukung Kata Sandi, Kode Email, Google, dan Kunci HP/PC).',
                     side: 'bottom',
                     align: 'end'
                 }
@@ -206,7 +206,7 @@ function mulaiTurPublik() {
                 element: '#tour-btn-daftar',
                 popover: {
                     title: 'Tombol Daftar Akun',
-                    description: 'Belum punya akun? Klik di sini untuk membuat akun baru secara 100% gratis.',
+                    description: 'Belum punya akun? Daftar 100% gratis dan pilih peran sebagai Petani Karet maupun Pembeli Getah.',
                     side: 'bottom',
                     align: 'end'
                 }
@@ -215,7 +215,7 @@ function mulaiTurPublik() {
                 element: '#tour-hero-info-card',
                 popover: {
                     title: 'Informasi Harian',
-                    description: 'Menampilkan harga tengah laporan petani hari ini serta prakiraan cuaca dan saran awal sebelum berangkat ke kebun.',
+                    description: 'Menampilkan harga beli getah terbaik dari pembeli aktif per daerah beserta prakiraan cuaca dan saran sadap hari ini.',
                     side: 'left',
                     align: 'center'
                 }
@@ -223,8 +223,8 @@ function mulaiTurPublik() {
             {
                 element: '#tour-trust-strip',
                 popover: {
-                    title: 'Keunggulan Sistem',
-                    description: 'Prakiraan cuaca wilayah sebagai referensi tambahan, harga tengah laporan petani per daerah, kalkulasi otomatis, dan web ringan tanpa instal aplikasi.',
+                    title: 'Keunggulan SIPKaret',
+                    description: 'Sensor cuaca 10 sentra karet Riau, harga langsung dari pembeli daerah, chat terenkripsi E2EE, dan ringan dipasang ke layar utama HP.',
                     side: 'top',
                     align: 'center'
                 }
@@ -232,19 +232,21 @@ function mulaiTurPublik() {
             {
                 element: '#tour-4-fitur',
                 popover: {
-                    title: '4 Fitur Inti Petani Karet',
-                    description: 'Fitur utama untuk mendukung petani: Cek Cuaca, Catat Hasil Sadapan, Info Harga Daerah, dan Riwayat Pembukuan.',
+                    title: '6 Fitur Utama Petani & Pembeli',
+                    description: 'Lengkap dari Cuaca & Waktu Sadap, Catat Hasil, Harga Beli per Daerah, Riwayat & Pembukuan, Daftar Pembeli Getah, hingga Pesan Chat Langsung E2EE.',
                     side: 'top',
                     align: 'center'
                 }
             }
         ].filter(step => {
             const el = document.querySelector(step.element);
-            return el && el.offsetParent !== null;
+            if (!el) return false;
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
         }),
         onDestroyStarted: () => {
             driverObj.destroy();
-            localStorage.setItem('sipkaret_public_tour_seen', '1');
+            localStorage.setItem('sipkaret_public_tour_v2_seen', '1');
         }
     });
 
@@ -257,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Auto-start tour jika pengunjung pertama kali buka web publik dan di halaman landing
     @if(request()->routeIs('landing'))
-        if (!localStorage.getItem('sipkaret_public_tour_seen')) {
+        if (!localStorage.getItem('sipkaret_public_tour_v2_seen') && !localStorage.getItem('sipkaret_public_tour_seen')) {
             setTimeout(() => {
                 mulaiTurPublik();
             }, 1200);
