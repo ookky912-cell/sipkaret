@@ -55,7 +55,7 @@
                     };
                 @endphp
                 <a href="{{ $dashboardUrl }}" class="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all">
-                    <i class="fa-solid fa-gauge-high text-xs"></i>
+                    <i class="fa-solid fa-house text-xs"></i>
                     <span>Dashboard</span>
                 </a>
             @else
