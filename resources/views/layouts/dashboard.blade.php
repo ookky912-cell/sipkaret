@@ -174,8 +174,8 @@
         </div>
     </aside>
 
-    <!-- Main Content Wrapper (Ringan tanpa layer blur berat agar lancar di semua HP) -->
-    <div class="flex-1 flex flex-col min-w-0 bg-[#F8FAFA] relative overflow-hidden">
+    <!-- Main Content Wrapper (Ringan tanpa layer blur berat; tanpa overflow-hidden agar modal fixed & sticky header stabil) -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#F8FAFA] overflow-x-clip">
         <!-- Top Dashboard Header Bar -->
         <header class="h-16 bg-[#0D2E2B] bg-batik-daun lg:bg-white lg:before:hidden border-b border-white/10 lg:border-emerald-900/10 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs overflow-hidden">
             <div class="flex items-center gap-2 sm:gap-3">
@@ -292,8 +292,8 @@
             </div>
         </header>
 
-        <!-- Main Workspace Slot (Full-bleed khusus Chat, lebar penuh responsif untuk seluruh halaman) -->
-        <main class="flex-1 {{ request()->routeIs('chat.*') ? 'p-0 pb-16 lg:pb-0' : 'p-3.5 sm:p-6 pb-24 lg:pb-8' }} w-full relative z-10 sip-enter">
+        <!-- Main Workspace Slot (Tanpa transform/z-index agar semua modal fixed selalu menempel pas di layar HP & Desktop) -->
+        <main class="flex-1 {{ request()->routeIs('chat.*') ? 'p-0 pb-16 lg:pb-0' : 'p-3.5 sm:p-6 pb-24 lg:pb-8' }} w-full">
             @yield('subcontent')
         </main>
     </div>
@@ -484,7 +484,7 @@
 </nav>
 
 <!-- Modal Peringatan Sesi Akan Berakhir (Sesuai Figma P12-K3-Sesi-Peringatan) -->
-<div id="modal-peringatan-sesi" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="judul-peringatan-sesi">
+<div id="modal-peringatan-sesi" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="judul-peringatan-sesi">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-100">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold mb-3">
             <i class="fa-solid fa-clock"></i>
@@ -512,7 +512,7 @@
 
 @if(auth()->check() && ! auth()->user()->isAdmin() && auth()->user()->privacy_consent_at === null)
     <!-- Modal Persetujuan Privasi Granular (Sesuai Figma P13-K2-Consent-Dialog, Tanpa Dark Pattern) -->
-    <div id="modal-persetujuan-privasi" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="judul-privasi-modal">
+    <div id="modal-persetujuan-privasi" class="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="judul-privasi-modal">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold mb-3">
                 <i class="fa-solid fa-user-shield"></i>
@@ -573,7 +573,7 @@
 @endif
 
 <!-- Modal Konfirmasi Keluar (Sesuai Figma 05c_Konfirmasi_Keluar) -->
-<div id="modal-keluar" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-keluar" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-100 transform transition-all">
         <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs ring-4 ring-rose-50/60">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -597,7 +597,7 @@
 </div>
 
 <!-- Modal Bantuan Petani (WhatsApp & Kontak Layanan) -->
-<div id="modal-bantuan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-bantuan" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-100 transform transition-all relative">
         <button onclick="tutupModalBantuan()" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
             <i class="fa-solid fa-xmark text-base"></i>

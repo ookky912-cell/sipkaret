@@ -177,49 +177,6 @@
                 @endforeach
             </div>
 
-            <!-- Modal Detail & Aksi Transaksi (Mobile) -->
-            <div x-show="selectedSale !== null" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="selectedSale = null">
-                <div x-show="selectedSale !== null" class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <h3 class="text-base font-extrabold text-slate-900" x-text="selectedSale?.tanggal_label"></h3>
-                            <p class="text-xs text-slate-500" x-text="'Pembeli: ' + (selectedSale?.pembeli || '')"></p>
-                        </div>
-                        <button type="button" @click="selectedSale = null" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="Tutup">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-                        <span class="text-xs font-bold text-emerald-900">Total Pendapatan</span>
-                        <span class="text-lg font-extrabold text-primary" x-text="selectedSale?.total_label"></span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                            <span class="text-slate-500 block">Berat</span>
-                            <strong class="text-slate-900" x-text="selectedSale?.kg_label"></strong>
-                        </div>
-                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                            <span class="text-slate-500 block">Harga Satuan</span>
-                            <strong class="text-slate-900" x-text="selectedSale?.harga_label"></strong>
-                        </div>
-                    </div>
-                    @auth
-                        <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
-                            <button type="button"
-                                @click="const s = selectedSale; selectedSale = null; bukaModalEditPenjualan(s.id, s.tanggal_raw, s.kg, s.harga, s.pembeli_raw)"
-                                class="flex-1 py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs inline-flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-pen-to-square"></i> Ubah
-                            </button>
-                            <button type="button"
-                                @click="const s = selectedSale; selectedSale = null; bukaModalHapusPenjualan(s.id, s.tanggal_singkat)"
-                                class="flex-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-trash"></i> Hapus
-                            </button>
-                        </div>
-                    @endauth
-                </div>
-            </div>
-
             <!-- Desktop View: Clean Table -->
             <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-left text-xs sm:text-sm text-slate-700">
@@ -274,10 +231,53 @@
             </div>
         @endif
     </div>
+
+    <!-- Modal Detail & Aksi Transaksi (Di luar kartu agar selalu pas di tengah layar HP & Desktop) -->
+    <div x-show="selectedSale !== null" x-cloak class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4" @click.self="selectedSale = null">
+        <div x-show="selectedSale !== null" class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-base font-extrabold text-slate-900" x-text="selectedSale?.tanggal_label"></h3>
+                    <p class="text-xs text-slate-500" x-text="'Pembeli: ' + (selectedSale?.pembeli || '')"></p>
+                </div>
+                <button type="button" @click="selectedSale = null" class="w-8 h-8 rounded-full text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="Tutup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-900">Total Pendapatan</span>
+                <span class="text-lg font-extrabold text-primary" x-text="selectedSale?.total_label"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-slate-500 block">Berat</span>
+                    <strong class="text-slate-900" x-text="selectedSale?.kg_label"></strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <span class="text-slate-500 block">Harga Satuan</span>
+                    <strong class="text-slate-900" x-text="selectedSale?.harga_label"></strong>
+                </div>
+            </div>
+            @auth
+                <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+                    <button type="button"
+                        @click="const s = selectedSale; selectedSale = null; bukaModalEditPenjualan(s.id, s.tanggal_raw, s.kg, s.harga, s.pembeli_raw)"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i> Ubah
+                    </button>
+                    <button type="button"
+                        @click="const s = selectedSale; selectedSale = null; bukaModalHapusPenjualan(s.id, s.tanggal_singkat)"
+                        class="flex-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs inline-flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-trash"></i> Hapus
+                    </button>
+                </div>
+            @endauth
+        </div>
+    </div>
 </div>
 
 <!-- Modal Ubah Penjualan -->
-<div id="modal-edit-penjualan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-edit-penjualan" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
             <h3 class="text-sm font-bold text-slate-900">Ubah Catatan Penjualan</h3>
@@ -325,7 +325,7 @@
 </div>
 
 <!-- Modal Hapus Penjualan -->
-<div id="modal-hapus-penjualan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-hapus-penjualan" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl border border-slate-100">
         <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
             <i class="fa-solid fa-trash-can"></i>
@@ -351,7 +351,7 @@
 </div>
 
 <!-- Modal Sampah & Pemulihan Data (Sesuai Figma P13-K4-Pemulihan-Sampah) -->
-<div id="modal-sampah-penjualan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-sampah-penjualan" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto">
         <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100 mb-4">
             <div>

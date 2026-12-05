@@ -252,7 +252,7 @@
 </div>
 
 <!-- Modal Konfirmasi Simpan (Sesuai Figma 04c_Konfirmasi_Simpan) -->
-<div id="modal-konfirmasi" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-konfirmasi" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center shadow-2xl border border-slate-100 transform transition-all">
         <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 text-2xl shadow-xs ring-4 ring-emerald-50/60">
             <i class="fa-solid fa-floppy-disk"></i>

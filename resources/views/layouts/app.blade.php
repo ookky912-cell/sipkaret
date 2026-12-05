@@ -286,8 +286,13 @@
             50% { transform: translateY(-4px); }
         }
 
+        @keyframes sipFadeInOnly {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
         .sip-enter {
-            animation: sipFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: sipFadeInOnly 0.24s ease-out;
         }
         .sip-msg-in {
             animation: sipPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -434,7 +439,7 @@
         }, { threshold: 0.05 });
 
         targets.forEach(el => {
-            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, .hidden')) return;
+            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, .hidden') || el.querySelector('.fixed')) return;
             if (el.parentElement && el.parentElement.closest('.reveal')) return;
             const idx = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
             el.style.setProperty('--d', Math.min(idx * 45, 200) + 'ms');

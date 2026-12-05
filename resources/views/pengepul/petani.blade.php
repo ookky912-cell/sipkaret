@@ -218,12 +218,12 @@
         </div>
     @endif
 
-    <!-- Modal / Bottom Sheet Detail Info Petani -->
+    <!-- Modal Detail Info Petani (Tampil pas di tengah layar HP & Desktop) -->
     <div x-show="selected !== null" x-cloak
-        class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+        class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4"
         @click.self="selected = null">
         <div x-show="selected !== null"
-            class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+            class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-11 h-11 rounded-full overflow-hidden bg-[#144842] text-white flex items-center justify-center font-extrabold text-base shrink-0">

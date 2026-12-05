@@ -300,8 +300,8 @@
     </div>
 
     <!-- Modal Detail Pembeli -->
-    <div x-show="selectedBuyer !== null" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="selectedBuyer = null">
-        <div x-show="selectedBuyer !== null" class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5">
+    <div x-show="selectedBuyer !== null" x-cloak class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4" @click.self="selectedBuyer = null">
+        <div x-show="selectedBuyer !== null" class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="text-base font-extrabold text-slate-900 truncate" x-text="selectedBuyer?.nama_usaha"></h3>
@@ -334,8 +334,8 @@
     </div>
 
     <!-- Modal Detail Daerah (Mobile) -->
-    <div x-show="selectedRegion !== null" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" @click.self="selectedRegion = null">
-        <div x-show="selectedRegion !== null" class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5">
+    <div x-show="selectedRegion !== null" x-cloak class="fixed inset-0 z-[60] bg-slate-900/55 flex items-center justify-center p-4" @click.self="selectedRegion = null">
+        <div x-show="selectedRegion !== null" class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3.5 max-h-[85dvh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h3 class="text-base font-extrabold text-slate-900 truncate" x-text="selectedRegion?.kabupaten"></h3>

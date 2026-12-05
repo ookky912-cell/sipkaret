@@ -511,7 +511,7 @@
 
 @if($hasActive)
 <!-- Modal Ubah Pesan Chat -->
-<div id="chat-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-edit-modal-title">
+<div id="chat-edit-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-edit-modal-title">
     <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -549,7 +549,7 @@
 </div>
 
 <!-- Modal Konfirmasi Hapus Pesan Chat -->
-<div id="chat-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-delete-modal-title">
+<div id="chat-delete-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-delete-modal-title">
     <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-start gap-3">
             <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
@@ -576,7 +576,7 @@
 </div>
 
 <!-- Modal Info Keamanan & Cadangan Kunci E2EE -->
-<div id="chat-e2ee-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-modal-title">
+<div id="chat-e2ee-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-modal-title">
     <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -626,7 +626,7 @@
 </div>
 
 <!-- Modal Pulihkan Kunci Chat E2EE di Perangkat Baru -->
-<div id="chat-e2ee-unlock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-unlock-title">
+<div id="chat-e2ee-unlock-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-unlock-title">
     <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-start gap-3">
             <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">

@@ -61,10 +61,10 @@
         </div>
     </div>
 
-    <!-- Modal / Bottom Sheet Ubah Foto Profil dari Galeri (Gaya WhatsApp) -->
-    <div id="modal-foto-profil" class="fixed inset-0 z-50 bg-slate-900/55 hidden flex items-end sm:items-center justify-center p-0 sm:p-4"
+    <!-- Modal Ubah Foto Profil dari Galeri (Tampil pas di tengah layar HP & Desktop) -->
+    <div id="modal-foto-profil" class="fixed inset-0 z-[60] bg-slate-900/55 hidden flex items-center justify-center p-4"
          role="dialog" aria-modal="true" aria-labelledby="judul-modal-foto" onclick="if(event.target === this) tutupModalFotoProfil()">
-        <div class="w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4">
+        <div class="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <h3 id="judul-modal-foto" class="text-base font-extrabold text-slate-900">Foto Profil</h3>
@@ -514,7 +514,7 @@
     </div>
 
     <!-- Modal Lupa Kata Sandi Saat Ini -->
-    <div id="modal-lupa-sandi" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div id="modal-lupa-sandi" class="fixed inset-0 z-[60] bg-slate-900/60 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-100 relative">
             <button onclick="tutupModalLupaSandi()" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
                 <i class="fa-solid fa-xmark text-base"></i>
@@ -734,7 +734,7 @@
         @endphp
 
         <!-- Modal Konfirmasi Hapus Akun Permanen (Multi-Metode: Kata Sandi / OTP Email / Kunci Layar Perangkat) -->
-        <div id="modal-hapus-akun" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs {{ $errors->has('konfirmasi_hapus') || $errors->has('password_hapus') || $errors->has('kode_otp') ? '' : 'hidden' }} flex items-center justify-center p-4">
+        <div id="modal-hapus-akun" class="fixed inset-0 z-[60] bg-slate-900/60 {{ $errors->has('konfirmasi_hapus') || $errors->has('password_hapus') || $errors->has('kode_otp') ? '' : 'hidden' }} flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-rose-100 relative max-h-[92vh] overflow-y-auto">
                 <button onclick="tutupModalHapusAkun()" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
                     <i class="fa-solid fa-xmark text-base"></i>
