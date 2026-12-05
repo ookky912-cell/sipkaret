@@ -1305,7 +1305,7 @@
                 e2eeBadgeIcon.className = 'fa-solid fa-lock text-primary w-4 text-center';
                 e2eeBadgeText.textContent = 'Enkripsi E2EE (Aktif)';
                 if (e2eeBannerText) {
-                    e2eeBannerText.innerHTML = 'Pesan, foto, dan file dilindungi <strong>Enkripsi End-to-End (ECDH P-256 &amp; AES-256-GCM)</strong>. Server tidak dapat membaca isi obrolan Anda.';
+                    e2eeBannerText.innerHTML = 'Pesan, foto, dan file dilindungi <strong>Enkripsi End-to-End</strong>. Server tidak dapat membaca isi obrolan Anda.';
                 }
                 if (e2eeModalStatus) {
                     e2eeModalStatus.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 leading-relaxed';
