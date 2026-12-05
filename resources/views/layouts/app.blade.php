@@ -295,7 +295,7 @@
             animation: sipFadeInOnly 0.24s ease-out;
         }
         .sip-msg-in {
-            animation: sipPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: sipFadeInOnly 0.2s ease-out;
         }
         .sip-float-soft {
             animation: sipFloatSoft 6s ease-in-out infinite;

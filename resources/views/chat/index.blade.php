@@ -261,9 +261,9 @@
                                     <i class="fa-solid fa-chevron-down text-[10px]"></i>
                                 </button>
 
-                                <!-- Menu Melayang ala WhatsApp (Emot Cepat + Unduh + Ubah/Hapus) -->
+                                <!-- Menu Melayang ala WhatsApp (Emot Cepat + Balas + Unduh + Ubah/Hapus) -->
                                 <div data-msg-menu role="menu"
-                                     class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30">
+                                     class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[55]">
                                     <div class="px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100">
                                         @foreach(['👍', '❤️', '😂', '😮', '🙏'] as $emoji)
                                             <button type="button" data-action="react-emoji" data-emoji="{{ $emoji }}"
@@ -1737,7 +1737,7 @@
             const menu = document.createElement('div');
             menu.setAttribute('data-msg-menu', '');
             menu.setAttribute('role', 'menu');
-            menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-30';
+            menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[55]';
 
             const emojiBar = document.createElement('div');
             emojiBar.className = 'px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100';
@@ -2247,40 +2247,105 @@
             }
         }
 
+        let openMessageMenu = null;
+
+        function resetMessageMenuPosition(menu) {
+            if (!menu) return;
+            menu.classList.add('hidden');
+            menu.classList.remove('fixed');
+            menu.classList.add('absolute');
+            menu.style.top = '';
+            menu.style.left = '';
+            menu.style.right = '';
+            menu.style.visibility = '';
+            const bubble = menu.closest('[data-chat-bubble]');
+            const row = menu.closest('[data-message-id]');
+            if (bubble) bubble.classList.remove('z-40');
+            if (row) row.classList.remove('relative', 'z-40');
+            const btn = menu.parentElement?.querySelector('[data-action="toggle-msg-menu"]');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (openMessageMenu === menu) {
+                openMessageMenu = null;
+            }
+        }
+
         function closeAllMessageMenus(exceptMenu) {
             if (!box) return;
+            if (!openMessageMenu && !exceptMenu) return;
             box.querySelectorAll('[data-msg-menu]').forEach(function(menu) {
                 if (menu === exceptMenu) return;
-                menu.classList.add('hidden');
-                const btn = menu.parentElement?.querySelector('[data-action="toggle-msg-menu"]');
-                if (btn) btn.setAttribute('aria-expanded', 'false');
+                resetMessageMenuPosition(menu);
             });
+            if (!exceptMenu) {
+                openMessageMenu = null;
+            }
         }
 
         function toggleMessageMenu(bubble) {
             if (!bubble) return;
             const menu = bubble.querySelector('[data-msg-menu]');
             const btn = bubble.querySelector('[data-action="toggle-msg-menu"]');
+            const row = bubble.closest('[data-message-id]');
             if (!menu) return;
 
             const willOpen = menu.classList.contains('hidden');
             closeAllMessageMenus(willOpen ? menu : null);
 
             if (willOpen) {
+                const isMine = bubble.getAttribute('data-chat-bubble') === 'mine';
                 const boxRect = box.getBoundingClientRect();
                 const bubbleRect = bubble.getBoundingClientRect();
-                const openUpward = (boxRect.bottom - bubbleRect.bottom) < 120;
-                menu.classList.toggle('top-full', !openUpward);
-                menu.classList.toggle('mt-1.5', !openUpward);
-                menu.classList.toggle('bottom-full', openUpward);
-                menu.classList.toggle('mb-1.5', openUpward);
-                menu.classList.remove('hidden');
+                const anchorRect = btn ? btn.getBoundingClientRect() : bubbleRect;
+
+                if (row) row.classList.add('relative', 'z-40');
+                bubble.classList.add('z-40');
+
+                menu.classList.remove('hidden', 'absolute', 'top-full', 'mt-1.5', 'bottom-full', 'mb-1.5', 'left-0', 'right-0');
+                menu.classList.add('fixed');
+                menu.style.visibility = 'hidden';
+                menu.style.top = '0px';
+                menu.style.left = '0px';
+                menu.style.right = 'auto';
+
+                const menuWidth = menu.offsetWidth || 192;
+                const menuHeight = menu.offsetHeight || 180;
+                const pad = 10;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const safeTop = Math.max(pad, Math.min(boxRect.top + 6, vh - menuHeight - pad));
+                const safeBottom = Math.min(vh - pad, Math.max(boxRect.bottom - 6, safeTop + menuHeight));
+
+                let top;
+                if (bubbleRect.bottom + 6 + menuHeight <= safeBottom) {
+                    top = bubbleRect.bottom + 6;
+                } else if (bubbleRect.top - 6 - menuHeight >= safeTop) {
+                    top = bubbleRect.top - 6 - menuHeight;
+                } else {
+                    top = anchorRect.bottom + 6;
+                }
+                top = Math.max(pad, Math.min(top, vh - menuHeight - pad));
+
+                let left = isMine ? (bubbleRect.right - menuWidth) : bubbleRect.left;
+                left = Math.max(pad, Math.min(left, vw - menuWidth - pad));
+
+                menu.style.top = Math.round(top) + 'px';
+                menu.style.left = Math.round(left) + 'px';
+                menu.style.visibility = '';
+                openMessageMenu = menu;
                 if (btn) btn.setAttribute('aria-expanded', 'true');
             } else {
-                menu.classList.add('hidden');
-                if (btn) btn.setAttribute('aria-expanded', 'false');
+                resetMessageMenuPosition(menu);
             }
         }
+
+        if (box) {
+            box.addEventListener('scroll', function() {
+                if (openMessageMenu) closeAllMessageMenus(null);
+            }, { passive: true });
+        }
+        window.addEventListener('resize', function() {
+            if (openMessageMenu) closeAllMessageMenus(null);
+        });
 
         if (box) {
             box.addEventListener('click', function(e) {
