@@ -8,8 +8,24 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SIPKaret">
-    <link rel="manifest" href="{{ asset('manifest.json') }}?v=2">
+    <link rel="manifest" href="{{ asset('manifest.json') }}?v=3">
     <title>@yield('title', 'SIPKaret') - Sistem Informasi & Tata Niaga Karet Indonesia</title>
+
+    <!-- Open Graph & Pratinjau Tautan (WhatsApp / Media Sosial) sesuai branding web SIPKaret -->
+    <meta name="description" content="Platform pencatatan hasil sadapan, prakiraan cuaca kebun, perbandingan harga getah pengepul per daerah, dan chat terenkripsi End-to-End.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SIPKaret">
+    <meta property="og:title" content="@yield('title', 'SIPKaret') - Sistem Informasi & Tata Niaga Karet Indonesia">
+    <meta property="og:description" content="Pantau cuaca kebun, catat hasil sadapan, bandingkan harga getah pengepul per daerah, dan chat langsung secara terenkripsi.">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ asset('images/logo-icon-1024.png') }}?v=3">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1024">
+    <meta property="og:image:height" content="1024">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="@yield('title', 'SIPKaret') - Sistem Informasi & Tata Niaga Karet Indonesia">
+    <meta name="twitter:description" content="Pantau cuaca kebun, catat hasil sadapan, bandingkan harga getah pengepul per daerah, dan chat langsung secara terenkripsi.">
+    <meta name="twitter:image" content="{{ asset('images/logo-icon-1024.png') }}?v=3">
 
     <!-- Favicon / Logo SIPKaret Tab Browser (Identik 100% dengan Logo Navbar) -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sipkaret-logo-grad%22%20x1%3D%220%25%22%20y1%3D%22100%25%22%20x2%3D%22100%25%22%20y2%3D%220%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23A1B307%22%20%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23B5C70B%22%20%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22170%22%20fill%3D%22url%28%23sipkaret-logo-grad%29%22%20%2F%3E%3Cg%20transform%3D%22translate%28144%2C%20156%29%20scale%280.388889%29%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M546.2%209.7c-5.6-12.5-21.6-13-28.3-1.2C486.9%2062.4%20431.4%2096%20368%2096h-80C182%2096%2096%20182%2096%20288c0%207%20.8%2013.7%201.5%2020.5C161.3%20262.8%20253.4%20224%20384%20224c8.8%200%2016%207.2%2016%2016s-7.2%2016-16%2016C132.6%20256%2026%20410.1%202.4%20468c-6.6%2016.3%201.2%2034.9%2017.5%2041.6%2016.4%206.8%2035-1.1%2041.8-17.3%201.5-3.6%2020.9-47.9%2071.9-90.6%2032.4%2043.9%2094%2085.8%20174.9%2077.2C465.5%20467.5%20573.6%20295.8%20576%2046.8c.7-6.8-2.1-13.6-7.8-17.1z%22%20%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
@@ -18,7 +34,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/sipkaret-icon-16.png') }}?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/sipkaret-icon-192.png') }}?v=2">
     <link rel="shortcut icon" href="{{ asset('images/sipkaret-icon.ico') }}?v=2">
-    <link rel="apple-touch-icon" href="{{ asset('images/sipkaret-icon-192.png') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-icon-1024.png') }}?v=3">
 
     <!-- Preconnect CDN untuk koneksi HP yang lebih cepat -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

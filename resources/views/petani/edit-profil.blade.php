@@ -219,18 +219,6 @@
         </div>
     @endif
 
-    <!-- Tautan Cepat Pengaturan Lainnya -->
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <a href="{{ route('akun') }}#keamanan-2fa"
-           class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 transition-colors">
-            <span class="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-800">
-                <i class="fa-solid fa-shield-halved text-primary w-4 text-center"></i>
-                <span>Kata Sandi &amp; Keamanan Akun</span>
-            </span>
-            <i class="fa-solid fa-chevron-right text-[11px] text-slate-400"></i>
-        </a>
-    </div>
-
     <!-- Modal / Bottom Sheet Edit Field Fokus ala TikTok -->
     <div x-show="activeField !== null" x-cloak
          class="fixed inset-0 z-[60] bg-slate-900/55 flex items-end sm:items-center justify-center p-0 sm:p-4"

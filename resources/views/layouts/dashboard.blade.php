@@ -1306,6 +1306,7 @@
                 badge: iconUrl,
                 tag: tag || 'sipkaret-chat',
                 renotify: true,
+                silent: false,
                 vibrate: [180, 80, 180],
                 data: { url: url || @json(route('chat.index')) }
             };
@@ -1353,6 +1354,7 @@
                     const perm = await Notification.requestPermission();
                     refreshNotificationUi();
                     if (perm === 'granted') {
+                        playGentleChime();
                         await showOsNotification(
                             'Notifikasi SIPKaret Aktif',
                             'Pesan chat penting dari petani & pengepul akan muncul di HP Anda.',
@@ -1370,6 +1372,7 @@
                 if (getPermissionState() !== 'granted') {
                     return this.requestPermission();
                 }
+                playGentleChime();
                 await showOsNotification(
                     'Tes Notifikasi SIPKaret',
                     'Notifikasi HP aktif! Pesan chat baru akan langsung muncul seperti ini.',
