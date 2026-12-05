@@ -397,17 +397,6 @@
                         <input type="file" id="chat-attachment-input" name="attachment" class="hidden"
                                accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip">
 
-                        <!-- Bar Balasan (Reply Quote) ala WhatsApp -->
-                        <div id="chat-reply-bar" class="hidden px-3 py-2 rounded-2xl bg-emerald-50/90 border border-emerald-200 border-l-4 border-l-[#144842] flex items-center justify-between gap-2.5">
-                            <div class="min-w-0 flex-1">
-                                <p id="chat-reply-sender" class="text-[11px] font-extrabold text-[#144842] truncate"></p>
-                                <p id="chat-reply-snippet" class="text-xs text-slate-700 truncate mt-0.5"></p>
-                            </div>
-                            <button type="button" id="chat-reply-clear" class="w-7 h-7 rounded-full text-slate-500 hover:text-slate-800 hover:bg-white/80 flex items-center justify-center shrink-0" title="Batalkan balasan" aria-label="Batalkan balasan">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
-                        </div>
-
                         <!-- Pratinjau Foto / File Terpilih Sebelum Dikirim (Klik untuk Inspect Penuh) -->
                         <div id="chat-attachment-preview" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
                             <button type="button" id="chat-attachment-inspect-trigger" class="flex items-center gap-2.5 min-w-0 flex-1 text-left group focus:outline-none" title="Ketuk untuk periksa foto atau file sebelum dikirim">
@@ -489,11 +478,23 @@
                                 <span class="hidden xl:inline">Tawaran</span>
                             </button>
 
-                            <div class="flex-1 min-w-0">
+                            <div class="flex-1 min-w-0 rounded-2xl border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-primary focus-within:border-primary overflow-hidden transition-all">
+                                <!-- Bar Balasan (Reply Quote) terpadu di atas kotak ketik persis WhatsApp -->
+                                <div id="chat-reply-bar" class="hidden relative m-1.5 mb-0 rounded-xl bg-emerald-50/95 border-l-4 border-[#144842] overflow-hidden items-stretch justify-between gap-2">
+                                    <div class="px-2.5 py-1.5 min-w-0 flex-1 pr-6">
+                                        <p id="chat-reply-sender" class="text-[11px] font-extrabold text-[#144842] truncate"></p>
+                                        <p id="chat-reply-snippet" class="text-xs text-slate-700 line-clamp-2 leading-snug mt-0.5 break-words"></p>
+                                    </div>
+                                    <img id="chat-reply-thumb" src="" alt="Foto balasan" class="hidden w-12 h-12 object-cover shrink-0 self-center">
+                                    <button type="button" id="chat-reply-clear" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/65 hover:bg-slate-900/85 text-white flex items-center justify-center shrink-0 transition-colors" title="Batalkan balasan" aria-label="Batalkan balasan">
+                                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                                    </button>
+                                </div>
+
                                 <label for="chat-body-input" class="sr-only">Tulis pesan</label>
                                 <textarea id="chat-body-input" name="body" rows="1" maxlength="1000"
-                                    placeholder="Tulis pesan ke {{ $counterpart->displayName() }}..."
-                                    class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none max-h-28"></textarea>
+                                    placeholder="Ketik pesan ke {{ $counterpart->displayName() }}..."
+                                    class="w-full px-3 sm:px-3.5 py-2 sm:py-2.5 bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none resize-none max-h-28 block"></textarea>
                             </div>
 
                             <button type="button" id="chat-vn-btn"
@@ -930,6 +931,7 @@
                     imgCap.appendChild(nameSpan);
                     imgCap.appendChild(sizeSpan);
                     container.appendChild(imgCap);
+                    refreshReplyThumbnailsForMessage(row.getAttribute('data-message-id'), blobUrl);
                 } else if (isAudioMeta) {
                     container.appendChild(buildWhatsAppVnPlayer(blobUrl, isMine, meta.name || 'pesan-suara.webm'));
                 } else {
@@ -1222,6 +1224,21 @@
             }
         }
 
+        function refreshReplyThumbnailsForMessage(msgId, imgSrc) {
+            if (!box || !msgId || !imgSrc) return;
+            box.querySelectorAll('[data-action="jump-reply"][data-reply-target="' + msgId + '"]').forEach(function(card) {
+                let thumb = card.querySelector('img[data-reply-card-thumb]');
+                if (!thumb) {
+                    thumb = document.createElement('img');
+                    thumb.setAttribute('data-reply-card-thumb', '1');
+                    thumb.alt = 'Foto';
+                    thumb.className = 'w-11 h-11 object-cover shrink-0 rounded-r-lg';
+                    card.appendChild(thumb);
+                }
+                thumb.src = imgSrc;
+            });
+        }
+
         function applyBodyAndReplyToRow(row, rawText, isMine) {
             if (!row) return;
             const parsed = parseReplyEnvelope(rawText);
@@ -1236,20 +1253,37 @@
                     card.type = 'button';
                     card.setAttribute('data-action', 'jump-reply');
                     card.setAttribute('data-reply-target', parsed.replyId);
-                    card.className = 'w-full text-left mb-2 px-2.5 py-1.5 rounded-xl border-l-[3px] transition-opacity hover:opacity-90 block ' + (isMine
+                    card.className = 'w-full text-left mb-2 rounded-xl border-l-[3px] transition-opacity hover:opacity-90 flex items-stretch justify-between gap-2 overflow-hidden ' + (isMine
                         ? 'bg-black/20 border-[#D9EF1A] text-emerald-50'
                         : 'bg-slate-100/95 border-primary text-slate-700');
+
+                    const textWrap = document.createElement('span');
+                    textWrap.className = 'px-2.5 py-1.5 min-w-0 flex-1 block';
 
                     const senderEl = document.createElement('span');
                     senderEl.className = 'block text-[11px] font-extrabold truncate ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
                     senderEl.textContent = parsed.replySender;
 
                     const snippetEl = document.createElement('span');
-                    snippetEl.className = 'block text-[11px] truncate opacity-90 mt-0.5';
+                    snippetEl.className = 'block text-[11px] line-clamp-2 leading-snug opacity-90 mt-0.5 break-words';
                     snippetEl.textContent = parsed.replySnippet;
 
-                    card.appendChild(senderEl);
-                    card.appendChild(snippetEl);
+                    textWrap.appendChild(senderEl);
+                    textWrap.appendChild(snippetEl);
+                    card.appendChild(textWrap);
+
+                    // Jika pesan yang dibalas memiliki foto, tampilkan thumbnail persegi di sisi kanan (persis WhatsApp)
+                    const origRow = box ? box.querySelector('[data-message-id="' + parsed.replyId + '"]') : null;
+                    const origImg = origRow ? origRow.querySelector('img:not([data-reply-card-thumb])') : null;
+                    if (origImg && origImg.src) {
+                        const thumb = document.createElement('img');
+                        thumb.setAttribute('data-reply-card-thumb', '1');
+                        thumb.src = origImg.src;
+                        thumb.alt = 'Foto';
+                        thumb.className = 'w-11 h-11 object-cover shrink-0 self-center';
+                        card.appendChild(thumb);
+                    }
+
                     quoteSlot.appendChild(card);
                 }
             }
@@ -2319,24 +2353,7 @@
                 if (replyBtn) {
                     e.stopPropagation();
                     closeAllMessageMenus(null);
-                    const row = replyBtn.closest('[data-message-id]');
-                    if (!row) return;
-                    const msgId = row.getAttribute('data-message-id') || '';
-                    const senderName = row.getAttribute('data-sender-name') || (Number(row.getAttribute('data-sender-id')) === currentUserId ? 'Anda' : @json($counterpart->displayName()));
-                    const plainBody = (row.getAttribute('data-message-body') || '').trim();
-                    let snippet = plainBody;
-                    if (!snippet) {
-                        if (row.querySelector('[data-vn-player]')) {
-                            snippet = '🎤 Pesan Suara (VN)';
-                        } else if (row.querySelector('img')) {
-                            snippet = '📷 Foto';
-                        } else if (row.getAttribute('data-has-attachment') === '1') {
-                            snippet = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran');
-                        } else {
-                            snippet = 'Pesan';
-                        }
-                    }
-                    setReplySelection({ id: msgId, sender: senderName, snippet: snippet });
+                    triggerReplyForRow(replyBtn.closest('[data-message-id]'));
                     return;
                 }
 
@@ -2522,24 +2539,138 @@
         const replyBar = document.getElementById('chat-reply-bar');
         const replySenderEl = document.getElementById('chat-reply-sender');
         const replySnippetEl = document.getElementById('chat-reply-snippet');
+        const replyThumbEl = document.getElementById('chat-reply-thumb');
         const replyClearBtn = document.getElementById('chat-reply-clear');
+
+        function triggerReplyForRow(row) {
+            if (!row) return;
+            const msgId = row.getAttribute('data-message-id') || '';
+            if (!msgId) return;
+            const senderName = row.getAttribute('data-sender-name') || (Number(row.getAttribute('data-sender-id')) === currentUserId ? 'Anda' : @json($counterpart->displayName()));
+            const plainBody = (row.getAttribute('data-message-body') || '').trim();
+            const imgEl = row.querySelector('img:not([data-reply-card-thumb])');
+            const thumbSrc = imgEl && imgEl.src ? imgEl.src : '';
+
+            let snippet = plainBody;
+            if (thumbSrc) {
+                snippet = plainBody ? ('📷 ' + plainBody) : '📷 Foto';
+            } else if (!snippet) {
+                if (row.querySelector('[data-vn-player]')) {
+                    snippet = '🎤 Pesan Suara (VN)';
+                } else if (row.getAttribute('data-has-attachment') === '1') {
+                    snippet = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran');
+                } else {
+                    snippet = 'Pesan';
+                }
+            }
+            setReplySelection({ id: msgId, sender: senderName, snippet: snippet, thumbSrc: thumbSrc });
+        }
 
         function setReplySelection(replyObj) {
             activeReply = replyObj;
             if (!replyBar) return;
             if (replySenderEl) replySenderEl.textContent = replyObj.sender || 'Pengguna';
             if (replySnippetEl) replySnippetEl.textContent = replyObj.snippet || 'Pesan';
+            if (replyThumbEl) {
+                if (replyObj.thumbSrc) {
+                    replyThumbEl.src = replyObj.thumbSrc;
+                    replyThumbEl.classList.remove('hidden');
+                } else {
+                    replyThumbEl.src = '';
+                    replyThumbEl.classList.add('hidden');
+                }
+            }
             replyBar.classList.remove('hidden');
+            replyBar.classList.add('flex');
             if (textarea) textarea.focus();
         }
 
         function clearReplySelection() {
             activeReply = null;
-            if (replyBar) replyBar.classList.add('hidden');
+            if (replyBar) {
+                replyBar.classList.add('hidden');
+                replyBar.classList.remove('flex');
+            }
+            if (replyThumbEl) {
+                replyThumbEl.src = '';
+                replyThumbEl.classList.add('hidden');
+            }
         }
 
         if (replyClearBtn) {
             replyClearBtn.addEventListener('click', clearReplySelection);
+        }
+
+        // Geser kanan (Swipe-to-Reply di HP) & klik ganda (Desktop) pada gelembung pesan ala WhatsApp
+        if (box) {
+            let swipeRow = null;
+            let swipeBubble = null;
+            let swipeStartX = 0;
+            let swipeStartY = 0;
+            let swipeDeltaX = 0;
+            let swipeLockedHorizontal = false;
+
+            box.addEventListener('touchstart', function(ev) {
+                if (ev.touches.length !== 1) return;
+                if (ev.target.closest('a, audio, [data-vn-player], [data-msg-menu], button')) return;
+                const bubble = ev.target.closest('[data-chat-bubble]');
+                const row = bubble ? bubble.closest('[data-message-id]') : null;
+                if (!bubble || !row) return;
+                swipeRow = row;
+                swipeBubble = bubble;
+                swipeStartX = ev.touches[0].clientX;
+                swipeStartY = ev.touches[0].clientY;
+                swipeDeltaX = 0;
+                swipeLockedHorizontal = false;
+            }, { passive: true });
+
+            box.addEventListener('touchmove', function(ev) {
+                if (!swipeBubble || ev.touches.length !== 1) return;
+                const dx = ev.touches[0].clientX - swipeStartX;
+                const dy = Math.abs(ev.touches[0].clientY - swipeStartY);
+                if (!swipeLockedHorizontal) {
+                    if (dy > 14 && dy > Math.abs(dx)) {
+                        swipeBubble = null;
+                        swipeRow = null;
+                        return;
+                    }
+                    if (dx > 12) {
+                        swipeLockedHorizontal = true;
+                    }
+                }
+                if (swipeLockedHorizontal && dx > 0) {
+                    swipeDeltaX = Math.min(54, dx);
+                    swipeBubble.style.transform = 'translateX(' + swipeDeltaX + 'px)';
+                }
+            }, { passive: true });
+
+            function finishSwipeReply() {
+                if (!swipeBubble) return;
+                const shouldReply = swipeDeltaX >= 40;
+                const targetRow = swipeRow;
+                swipeBubble.style.transition = 'transform 150ms ease';
+                swipeBubble.style.transform = '';
+                const b = swipeBubble;
+                setTimeout(function() { b.style.transition = ''; }, 160);
+                swipeBubble = null;
+                swipeRow = null;
+                swipeDeltaX = 0;
+                swipeLockedHorizontal = false;
+                if (shouldReply && targetRow) {
+                    triggerReplyForRow(targetRow);
+                }
+            }
+
+            box.addEventListener('touchend', finishSwipeReply, { passive: true });
+            box.addEventListener('touchcancel', finishSwipeReply, { passive: true });
+
+            box.addEventListener('dblclick', function(ev) {
+                if (ev.target.closest('a, audio, [data-vn-player], [data-msg-menu], button')) return;
+                const row = ev.target.closest('[data-message-id]');
+                if (row) {
+                    triggerReplyForRow(row);
+                }
+            });
         }
 
         const fileInput = document.getElementById('chat-attachment-input');
