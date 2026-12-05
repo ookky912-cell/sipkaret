@@ -242,6 +242,7 @@
                         <div class="flex {{ $isMine ? 'justify-end' : 'justify-start' }}"
                              data-message-id="{{ $payload['id'] }}"
                              data-sender-id="{{ $payload['sender_id'] }}"
+                             data-sender-name="{{ $isMine ? 'Anda' : $counterpart->displayName() }}"
                              data-is-e2ee="{{ $payload['is_e2ee'] ? '1' : '0' }}"
                              data-cipher-body="{{ $payload['is_e2ee'] ? $payload['body'] : '' }}"
                              data-message-body="{{ $payload['is_e2ee'] ? '' : $payload['body'] }}"
@@ -270,6 +271,11 @@
                                                     title="Beri reaksi {{ $emoji }}">{{ $emoji }}</button>
                                         @endforeach
                                     </div>
+                                    <button type="button" data-action="reply-message" role="menuitem"
+                                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
+                                        <i class="fa-solid fa-reply text-[11px] text-primary w-3.5 text-center"></i>
+                                        <span>Balas</span>
+                                    </button>
                                     @if($payload['has_attachment'])
                                         <button type="button" data-action="download-attachment" role="menuitem"
                                                 class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
@@ -293,6 +299,7 @@
                                         </button>
                                     @endif
                                 </div>
+                                <div data-reply-quote-slot></div>
                                 @if($payload['offer_kg'] !== null || $payload['offer_price'] !== null)
                                     <div class="mb-2 p-2.5 rounded-xl text-xs {{ $isMine ? 'bg-white/10 border border-white/20 text-emerald-50' : 'bg-emerald-50 border border-emerald-200 text-emerald-950' }}">
                                         <div class="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }} mb-1">
@@ -390,21 +397,39 @@
                         <input type="file" id="chat-attachment-input" name="attachment" class="hidden"
                                accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.zip">
 
-                        <!-- Pratinjau Foto / File Terpilih Sebelum Dikirim -->
-                        <div id="chat-attachment-preview" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <img id="chat-attachment-thumb" src="" alt="Pratinjau foto" class="hidden w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                        <!-- Bar Balasan (Reply Quote) ala WhatsApp -->
+                        <div id="chat-reply-bar" class="hidden px-3 py-2 rounded-2xl bg-emerald-50/90 border border-emerald-200 border-l-4 border-l-[#144842] flex items-center justify-between gap-2.5">
+                            <div class="min-w-0 flex-1">
+                                <p id="chat-reply-sender" class="text-[11px] font-extrabold text-[#144842] truncate"></p>
+                                <p id="chat-reply-snippet" class="text-xs text-slate-700 truncate mt-0.5"></p>
+                            </div>
+                            <button type="button" id="chat-reply-clear" class="w-7 h-7 rounded-full text-slate-500 hover:text-slate-800 hover:bg-white/80 flex items-center justify-center shrink-0" title="Batalkan balasan" aria-label="Batalkan balasan">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- Pratinjau Foto / File Terpilih Sebelum Dikirim (Klik untuk Inspect Penuh) -->
+                        <div id="chat-attachment-preview" class="hidden p-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
+                            <button type="button" id="chat-attachment-inspect-trigger" class="flex items-center gap-2.5 min-w-0 flex-1 text-left group focus:outline-none" title="Ketuk untuk periksa foto atau file sebelum dikirim">
+                                <img id="chat-attachment-thumb" src="" alt="Pratinjau foto" class="hidden w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0 group-hover:opacity-90 transition-opacity">
                                 <div id="chat-attachment-icon" class="w-10 h-10 rounded-xl bg-emerald-100 text-primary flex items-center justify-center shrink-0">
                                     <i class="fa-solid fa-paperclip text-sm"></i>
                                 </div>
-                                <div class="min-w-0">
-                                    <p id="chat-attachment-name" class="text-xs font-bold text-slate-900 truncate"></p>
-                                    <p id="chat-attachment-size" class="text-[11px] text-slate-600"></p>
+                                <div class="min-w-0 flex-1">
+                                    <p id="chat-attachment-name" class="text-xs font-bold text-slate-900 group-hover:text-primary truncate transition-colors"></p>
+                                    <p id="chat-attachment-size" class="text-[11px] text-slate-600 truncate"></p>
                                 </div>
-                            </div>
-                            <button type="button" id="chat-attachment-clear" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-bold shrink-0 transition-colors" title="Batalkan lampiran">
-                                <i class="fa-solid fa-xmark"></i> Hapus
                             </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="chat-attachment-inspect-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-[#144842] border border-emerald-200 text-primary hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors" title="Periksa foto atau file sebelum dikirim">
+                                    <i class="fa-solid fa-eye text-[11px]"></i>
+                                    <span>Lihat</span>
+                                </button>
+                                <button type="button" id="chat-attachment-clear" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-600 text-xs font-bold inline-flex items-center gap-1 transition-colors" title="Batalkan lampiran">
+                                    <i class="fa-solid fa-xmark"></i>
+                                    <span class="hidden sm:inline">Hapus</span>
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Panel Opsional Kartu Tawaran Getah (input dinonaktifkan saat ditutup agar tidak ikut terkirim) -->
@@ -510,6 +535,37 @@
 </div>
 
 @if($hasActive)
+<!-- Modal Inspect Foto / File Sebelum Dikirim -->
+<div id="chat-attachment-inspect-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-900/75" role="dialog" aria-modal="true" aria-labelledby="chat-inspect-title">
+    <div class="w-full max-w-2xl rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+            <div class="min-w-0">
+                <h3 id="chat-inspect-title" class="text-sm font-extrabold text-slate-900 truncate">Periksa Lampiran</h3>
+                <p id="chat-inspect-meta" class="text-[11px] text-slate-500 truncate"></p>
+            </div>
+            <button type="button" id="chat-inspect-close-btn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup pratinjau">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div id="chat-inspect-stage" class="flex-1 overflow-y-auto p-4 bg-slate-50 flex items-center justify-center min-h-[220px]"></div>
+        <div class="px-4 sm:px-5 py-3 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <button type="button" id="chat-inspect-change-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+                <span>Ganti File</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" id="chat-inspect-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold">
+                    Tutup
+                </button>
+                <button type="button" id="chat-inspect-send-btn" class="px-4 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] text-white text-xs font-bold shadow-xs inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-paper-plane text-[11px]"></i>
+                    <span>Kirim Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Ubah Pesan Chat -->
 <div id="chat-edit-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-edit-modal-title">
     <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
@@ -962,12 +1018,8 @@
             if (cipherBody && cipherBody.startsWith(window.SipkaretE2EE.PREFIX)) {
                 try {
                     const plain = await window.SipkaretE2EE.decryptText(sharedKey, cipherBody);
-                    row.setAttribute('data-message-body', plain);
                     row.setAttribute('data-decrypted-cipher', cipherBody);
-                    if (bodyEl) {
-                        bodyEl.textContent = plain;
-                        bodyEl.classList.remove('italic', 'opacity-80');
-                    }
+                    applyBodyAndReplyToRow(row, plain, isMine);
                 } catch (err) {
                     row.removeAttribute('data-decrypted-cipher');
                     if (bodyEl) {
@@ -1019,7 +1071,9 @@
             const key = await getInboxConversationKey(convId, peerPubKey);
             if (!key) return;
             try {
-                const plain = (await window.SipkaretE2EE.decryptText(key, lastCipher)).replace(/\s+/g, ' ').trim();
+                const rawPlain = await window.SipkaretE2EE.decryptText(key, lastCipher);
+                const parsed = parseReplyEnvelope(rawPlain);
+                const plain = (parsed.text || '').replace(/\s+/g, ' ').trim();
                 if (plain !== '') {
                     previewEl.textContent = plain.length > 56 ? plain.slice(0, 53) + '...' : plain;
                 } else if (hasAttachment) {
@@ -1120,7 +1174,97 @@
         }
 
         let activeVnAudio = null;
+        let activeReply = null;
         const reactionsStorageKey = 'sipkaret_chat_reactions_' + conversationId;
+        const REPLY_REGEX = /^\[\[reply:(\d+)\|([^\]|]*)\|([^\]]*)\]\]\r?\n?/;
+
+        function parseReplyEnvelope(rawText) {
+            const str = String(rawText || '');
+            const m = str.match(REPLY_REGEX);
+            if (!m) {
+                return { replyId: null, replySender: '', replySnippet: '', prefix: '', text: str };
+            }
+            return {
+                replyId: m[1],
+                replySender: m[2] || 'Pengguna',
+                replySnippet: m[3] || 'Pesan',
+                prefix: m[0],
+                text: str.slice(m[0].length),
+            };
+        }
+
+        function sanitizeReplyField(str, maxLen) {
+            return String(str || '')
+                .replace(/[\r\n|\[\]]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, maxLen);
+        }
+
+        function buildReplyPrefix(replyObj) {
+            if (!replyObj || !replyObj.id) return '';
+            const safeSender = sanitizeReplyField(replyObj.sender || 'Pengguna', 40) || 'Pengguna';
+            const safeSnippet = sanitizeReplyField(replyObj.snippet || 'Pesan', 90) || 'Pesan';
+            return '[[reply:' + String(replyObj.id) + '|' + safeSender + '|' + safeSnippet + ']]\n';
+        }
+
+        function jumpToQuotedMessage(targetId) {
+            if (!box || !targetId) return;
+            const targetRow = box.querySelector('[data-message-id="' + targetId + '"]');
+            if (!targetRow) return;
+            targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const targetBubble = targetRow.querySelector('[data-chat-bubble]');
+            if (targetBubble) {
+                targetBubble.classList.add('ring-2', 'ring-accent', 'ring-offset-2');
+                setTimeout(function() {
+                    targetBubble.classList.remove('ring-2', 'ring-accent', 'ring-offset-2');
+                }, 1400);
+            }
+        }
+
+        function applyBodyAndReplyToRow(row, rawText, isMine) {
+            if (!row) return;
+            const parsed = parseReplyEnvelope(rawText);
+            row.setAttribute('data-message-body', parsed.text);
+            row.setAttribute('data-reply-prefix', parsed.prefix);
+
+            const quoteSlot = row.querySelector('[data-reply-quote-slot]');
+            if (quoteSlot) {
+                quoteSlot.innerHTML = '';
+                if (parsed.replyId) {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.setAttribute('data-action', 'jump-reply');
+                    card.setAttribute('data-reply-target', parsed.replyId);
+                    card.className = 'w-full text-left mb-2 px-2.5 py-1.5 rounded-xl border-l-[3px] transition-opacity hover:opacity-90 block ' + (isMine
+                        ? 'bg-black/20 border-[#D9EF1A] text-emerald-50'
+                        : 'bg-slate-100/95 border-primary text-slate-700');
+
+                    const senderEl = document.createElement('span');
+                    senderEl.className = 'block text-[11px] font-extrabold truncate ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
+                    senderEl.textContent = parsed.replySender;
+
+                    const snippetEl = document.createElement('span');
+                    snippetEl.className = 'block text-[11px] truncate opacity-90 mt-0.5';
+                    snippetEl.textContent = parsed.replySnippet;
+
+                    card.appendChild(senderEl);
+                    card.appendChild(snippetEl);
+                    quoteSlot.appendChild(card);
+                }
+            }
+
+            const bodyEl = row.querySelector('[data-message-body]');
+            if (bodyEl) {
+                if (parsed.text !== '') {
+                    bodyEl.textContent = parsed.text;
+                    bodyEl.classList.remove('italic', 'opacity-80', 'hidden');
+                } else {
+                    bodyEl.textContent = '';
+                    bodyEl.classList.add('hidden');
+                }
+            }
+        }
 
         function loadStoredReactions() {
             try {
@@ -1476,6 +1620,15 @@
                     applyReactionToRow(row, stored[msgId]);
                 }
             });
+
+            // Format kutipan balasan (Reply) untuk pesan non-E2EE yang sudah ter-render dari server
+            box.querySelectorAll('[data-message-id][data-is-e2ee="0"]').forEach(function(row) {
+                const raw = row.getAttribute('data-message-body') || '';
+                if (REPLY_REGEX.test(raw)) {
+                    const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
+                    applyBodyAndReplyToRow(row, raw, isMine);
+                }
+            });
         }
 
         function formatRupiah(num) {
@@ -1515,6 +1668,7 @@
             row.className = 'flex sip-msg-in ' + (isMine ? 'justify-end' : 'justify-start');
             row.setAttribute('data-message-id', String(msg.id));
             row.setAttribute('data-sender-id', String(msg.sender_id));
+            row.setAttribute('data-sender-name', isMine ? 'Anda' : String(msg.sender_name || @json($counterpart->displayName())));
             row.setAttribute('data-is-e2ee', isE2ee ? '1' : '0');
             row.setAttribute('data-message-body', isE2ee ? '' : String(msg.body || ''));
             row.setAttribute('data-cipher-body', isE2ee ? String(msg.body || '') : '');
@@ -1564,6 +1718,14 @@
             });
             menu.appendChild(emojiBar);
 
+            const replyBtn = document.createElement('button');
+            replyBtn.type = 'button';
+            replyBtn.setAttribute('data-action', 'reply-message');
+            replyBtn.setAttribute('role', 'menuitem');
+            replyBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+            replyBtn.innerHTML = '<i class="fa-solid fa-reply text-[11px] text-primary w-3.5 text-center"></i><span>Balas</span>';
+            menu.appendChild(replyBtn);
+
             if (msg.has_attachment) {
                 const dlBtn = document.createElement('button');
                 dlBtn.type = 'button';
@@ -1598,6 +1760,10 @@
                 menu.appendChild(delBtn);
             }
             bubble.appendChild(menu);
+
+            const replySlot = document.createElement('div');
+            replySlot.setAttribute('data-reply-quote-slot', '');
+            bubble.appendChild(replySlot);
 
             if (msg.offer_kg !== null || msg.offer_price !== null) {
                 const offerBox = document.createElement('div');
@@ -1775,6 +1941,8 @@
 
             if (isE2ee) {
                 decryptRowInPlace(row);
+            } else if (msg.body && REPLY_REGEX.test(String(msg.body))) {
+                applyBodyAndReplyToRow(row, String(msg.body), isMine);
             }
         }
 
@@ -1815,9 +1983,9 @@
                     if (prevCipher !== rawBody || row.getAttribute('data-decrypted-cipher') !== rawBody) {
                         decryptRowInPlace(row);
                     }
-                } else if (bodyEl.textContent !== msg.body) {
-                    bodyEl.textContent = msg.body;
-                    bodyEl.classList.remove('italic', 'opacity-80');
+                } else {
+                    const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
+                    applyBodyAndReplyToRow(row, rawBody, isMine);
                 }
             } else if (bodyEl) {
                 bodyEl.remove();
@@ -2140,6 +2308,38 @@
                     return;
                 }
 
+                const jumpBtn = e.target.closest('[data-action="jump-reply"]');
+                if (jumpBtn) {
+                    e.stopPropagation();
+                    jumpToQuotedMessage(jumpBtn.getAttribute('data-reply-target'));
+                    return;
+                }
+
+                const replyBtn = e.target.closest('[data-action="reply-message"]');
+                if (replyBtn) {
+                    e.stopPropagation();
+                    closeAllMessageMenus(null);
+                    const row = replyBtn.closest('[data-message-id]');
+                    if (!row) return;
+                    const msgId = row.getAttribute('data-message-id') || '';
+                    const senderName = row.getAttribute('data-sender-name') || (Number(row.getAttribute('data-sender-id')) === currentUserId ? 'Anda' : @json($counterpart->displayName()));
+                    const plainBody = (row.getAttribute('data-message-body') || '').trim();
+                    let snippet = plainBody;
+                    if (!snippet) {
+                        if (row.querySelector('[data-vn-player]')) {
+                            snippet = '🎤 Pesan Suara (VN)';
+                        } else if (row.querySelector('img')) {
+                            snippet = '📷 Foto';
+                        } else if (row.getAttribute('data-has-attachment') === '1') {
+                            snippet = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran');
+                        } else {
+                            snippet = 'Pesan';
+                        }
+                    }
+                    setReplySelection({ id: msgId, sender: senderName, snippet: snippet });
+                    return;
+                }
+
                 const reactBtn = e.target.closest('[data-action="react-emoji"]');
                 if (reactBtn) {
                     e.stopPropagation();
@@ -2175,8 +2375,8 @@
                     return;
                 }
 
-                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, atau seleksi teks
-                if (e.target.closest('a, audio, [data-vn-player], [data-msg-menu]')) return;
+                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, pemutar audio VN, kutipan balasan, atau seleksi teks
+                if (e.target.closest('a, audio, [data-vn-player], [data-action="jump-reply"], [data-msg-menu]')) return;
                 const selection = window.getSelection ? window.getSelection().toString() : '';
                 if (selection && selection.length > 0) return;
 
@@ -2245,9 +2445,11 @@
                         throw new Error('Kunci E2EE belum aktif di perangkat ini. Buka kunci E2EE terlebih dahulu.');
                     }
 
-                    let payloadBody = newBody;
-                    if (newBody !== '' && useE2ee) {
-                        payloadBody = await window.SipkaretE2EE.encryptText(sharedKey, newBody);
+                    const existingReplyPrefix = activeEditRow.getAttribute('data-reply-prefix') || '';
+                    const fullEditPlain = existingReplyPrefix + newBody;
+                    let payloadBody = fullEditPlain;
+                    if (fullEditPlain !== '' && useE2ee) {
+                        payloadBody = await window.SipkaretE2EE.encryptText(sharedKey, fullEditPlain);
                     }
 
                     const csrfToken = getCsrfToken();
@@ -2317,6 +2519,29 @@
             });
         }
 
+        const replyBar = document.getElementById('chat-reply-bar');
+        const replySenderEl = document.getElementById('chat-reply-sender');
+        const replySnippetEl = document.getElementById('chat-reply-snippet');
+        const replyClearBtn = document.getElementById('chat-reply-clear');
+
+        function setReplySelection(replyObj) {
+            activeReply = replyObj;
+            if (!replyBar) return;
+            if (replySenderEl) replySenderEl.textContent = replyObj.sender || 'Pengguna';
+            if (replySnippetEl) replySnippetEl.textContent = replyObj.snippet || 'Pesan';
+            replyBar.classList.remove('hidden');
+            if (textarea) textarea.focus();
+        }
+
+        function clearReplySelection() {
+            activeReply = null;
+            if (replyBar) replyBar.classList.add('hidden');
+        }
+
+        if (replyClearBtn) {
+            replyClearBtn.addEventListener('click', clearReplySelection);
+        }
+
         const fileInput = document.getElementById('chat-attachment-input');
         const previewBox = document.getElementById('chat-attachment-preview');
         const previewThumb = document.getElementById('chat-attachment-thumb');
@@ -2324,6 +2549,20 @@
         const previewName = document.getElementById('chat-attachment-name');
         const previewSize = document.getElementById('chat-attachment-size');
         const previewClear = document.getElementById('chat-attachment-clear');
+        const previewInspectTrigger = document.getElementById('chat-attachment-inspect-trigger');
+        const previewInspectBtn = document.getElementById('chat-attachment-inspect-btn');
+
+        const inspectModal = document.getElementById('chat-attachment-inspect-modal');
+        const inspectTitle = document.getElementById('chat-inspect-title');
+        const inspectMeta = document.getElementById('chat-inspect-meta');
+        const inspectStage = document.getElementById('chat-inspect-stage');
+        const inspectCloseBtn = document.getElementById('chat-inspect-close-btn');
+        const inspectCancelBtn = document.getElementById('chat-inspect-cancel-btn');
+        const inspectChangeBtn = document.getElementById('chat-inspect-change-btn');
+        const inspectSendBtn = document.getElementById('chat-inspect-send-btn');
+
+        let selectedInspectFile = null;
+        let selectedInspectUrl = null;
 
         function formatFileSizeLabel(bytes) {
             if (bytes >= 1048576) {
@@ -2332,7 +2571,95 @@
             return Math.max(1, Math.ceil(bytes / 1024)) + ' KB';
         }
 
+        function closeAttachmentInspectModal() {
+            if (inspectModal) inspectModal.classList.add('hidden');
+            if (inspectStage) inspectStage.innerHTML = '';
+        }
+
+        function revokeInspectUrl() {
+            if (selectedInspectUrl) {
+                URL.revokeObjectURL(selectedInspectUrl);
+                selectedInspectUrl = null;
+            }
+        }
+
+        async function openAttachmentInspectModal() {
+            if (!selectedInspectFile || !inspectModal || !inspectStage) return;
+            const file = selectedInspectFile;
+            if (!selectedInspectUrl) {
+                selectedInspectUrl = URL.createObjectURL(file);
+            }
+            const fileName = file.name || 'Lampiran';
+            const sizeLabel = formatFileSizeLabel(file.size || 0);
+            const mime = (file.type || '').toLowerCase();
+            const ext = fileName.includes('.') ? fileName.split('.').pop().toLowerCase() : '';
+
+            if (inspectTitle) inspectTitle.textContent = fileName;
+            if (inspectMeta) inspectMeta.textContent = sizeLabel + (mime ? ' · ' + mime : '');
+            inspectStage.innerHTML = '';
+
+            if (mime.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = selectedInspectUrl;
+                img.alt = fileName;
+                img.className = 'max-h-[66dvh] max-w-full rounded-2xl object-contain shadow-sm border border-slate-200 bg-white';
+                img.addEventListener('load', function() {
+                    if (inspectMeta && img.naturalWidth && img.naturalHeight) {
+                        inspectMeta.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px · ' + sizeLabel;
+                    }
+                });
+                inspectStage.appendChild(img);
+            } else if (mime === 'application/pdf' || ext === 'pdf') {
+                const iframe = document.createElement('iframe');
+                iframe.src = selectedInspectUrl;
+                iframe.title = fileName;
+                iframe.className = 'w-full h-[64dvh] rounded-2xl border border-slate-200 bg-white';
+                inspectStage.appendChild(iframe);
+            } else if (mime.startsWith('audio/')) {
+                const audio = document.createElement('audio');
+                audio.controls = true;
+                audio.src = selectedInspectUrl;
+                audio.className = 'w-full max-w-md';
+                inspectStage.appendChild(audio);
+            } else if (mime.startsWith('text/') || ['txt', 'csv'].includes(ext)) {
+                const pre = document.createElement('pre');
+                pre.className = 'w-full max-h-[60dvh] overflow-auto p-4 rounded-2xl bg-white border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap break-words font-mono';
+                try {
+                    const text = await file.slice(0, 12288).text();
+                    pre.textContent = text + (file.size > 12288 ? '\n\n... (pratinjau dipotong pada 12 KB pertama)' : '');
+                } catch (err) {
+                    pre.textContent = 'Pratinjau teks tidak tersedia.';
+                }
+                inspectStage.appendChild(pre);
+            } else {
+                const card = document.createElement('div');
+                card.className = 'text-center space-y-3 p-6 max-w-sm';
+                card.innerHTML = '<div class="w-14 h-14 rounded-2xl bg-emerald-50 text-primary border border-emerald-200 flex items-center justify-center text-2xl mx-auto"><i class="fa-solid fa-file-lines"></i></div>';
+                const nameEl = document.createElement('p');
+                nameEl.className = 'text-sm font-extrabold text-slate-900 break-all';
+                nameEl.textContent = fileName;
+                const infoEl = document.createElement('p');
+                infoEl.className = 'text-xs text-slate-500';
+                infoEl.textContent = 'Ukuran: ' + sizeLabel + (ext ? ' · Format .' + ext.toUpperCase() : '');
+                const openLink = document.createElement('a');
+                openLink.href = selectedInspectUrl;
+                openLink.target = '_blank';
+                openLink.rel = 'noopener noreferrer';
+                openLink.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-primary border border-emerald-200 text-xs font-bold transition-colors';
+                openLink.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i><span>Buka File untuk Diperiksa</span>';
+                card.appendChild(nameEl);
+                card.appendChild(infoEl);
+                card.appendChild(openLink);
+                inspectStage.appendChild(card);
+            }
+
+            inspectModal.classList.remove('hidden');
+        }
+
         function clearAttachmentSelection() {
+            closeAttachmentInspectModal();
+            revokeInspectUrl();
+            selectedInspectFile = null;
             if (fileInput) fileInput.value = '';
             if (previewBox) previewBox.classList.add('hidden');
             if (previewThumb) {
@@ -2352,24 +2679,51 @@
                 }
                 return;
             }
+            revokeInspectUrl();
+            selectedInspectFile = file;
+            selectedInspectUrl = URL.createObjectURL(file);
+
             if (errEl) errEl.classList.add('hidden');
             if (previewName) previewName.textContent = file.name || 'Lampiran';
-            if (previewSize) previewSize.textContent = formatFileSizeLabel(file.size || 0);
+            if (previewSize) previewSize.textContent = formatFileSizeLabel(file.size || 0) + ' · Ketuk untuk periksa';
             previewBox.classList.remove('hidden');
 
             if (file.type && file.type.startsWith('image/') && previewThumb) {
-                const reader = new FileReader();
-                reader.onload = function(ev) {
-                    previewThumb.src = ev.target?.result || '';
-                    previewThumb.classList.remove('hidden');
-                    if (previewIcon) previewIcon.classList.add('hidden');
-                };
-                reader.readAsDataURL(file);
+                previewThumb.src = selectedInspectUrl;
+                previewThumb.classList.remove('hidden');
+                if (previewIcon) previewIcon.classList.add('hidden');
             } else {
                 if (previewThumb) previewThumb.classList.add('hidden');
                 if (previewIcon) previewIcon.classList.remove('hidden');
             }
         }
+
+        if (previewInspectTrigger) previewInspectTrigger.addEventListener('click', openAttachmentInspectModal);
+        if (previewInspectBtn) previewInspectBtn.addEventListener('click', openAttachmentInspectModal);
+        if (inspectCloseBtn) inspectCloseBtn.addEventListener('click', closeAttachmentInspectModal);
+        if (inspectCancelBtn) inspectCancelBtn.addEventListener('click', closeAttachmentInspectModal);
+        if (inspectModal) {
+            inspectModal.addEventListener('click', function(ev) {
+                if (ev.target === inspectModal) closeAttachmentInspectModal();
+            });
+        }
+        if (inspectChangeBtn && fileInput) {
+            inspectChangeBtn.addEventListener('click', function() {
+                closeAttachmentInspectModal();
+                fileInput.click();
+            });
+        }
+        if (inspectSendBtn && form) {
+            inspectSendBtn.addEventListener('click', function() {
+                closeAttachmentInspectModal();
+                form.requestSubmit();
+            });
+        }
+        document.addEventListener('keydown', function(ev) {
+            if (ev.key === 'Escape' && inspectModal && !inspectModal.classList.contains('hidden')) {
+                closeAttachmentInspectModal();
+            }
+        });
 
         if (fileInput) {
             fileInput.addEventListener('change', function() {
@@ -2436,10 +2790,13 @@
                     const formData = new FormData(form);
                     const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
 
+                    const replyPrefix = buildReplyPrefix(activeReply);
+                    const outgoingPlainBody = (replyPrefix !== '' || bodyVal !== '') ? (replyPrefix + bodyVal) : '';
+
                     if (canEncrypt) {
                         formData.set('is_e2ee', '1');
-                        if (bodyVal) {
-                            const cipherBody = await window.SipkaretE2EE.encryptText(sharedKey, bodyVal);
+                        if (outgoingPlainBody !== '') {
+                            const cipherBody = await window.SipkaretE2EE.encryptText(sharedKey, outgoingPlainBody);
                             formData.set('body', cipherBody);
                         }
                         if (hasFile) {
@@ -2453,6 +2810,9 @@
                         }
                     } else {
                         formData.set('is_e2ee', '0');
+                        if (outgoingPlainBody !== '') {
+                            formData.set('body', outgoingPlainBody);
+                        }
                     }
 
                     const res = await fetch(sendUrl, {
@@ -2474,6 +2834,7 @@
 
                     textarea.value = '';
                     clearAttachmentSelection();
+                    clearReplySelection();
                     const offerKg = document.getElementById('offer_kg');
                     if (offerKg) {
                         offerKg.value = '';
@@ -2565,13 +2926,21 @@
                     const formData = new FormData();
                     const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
 
+                    const vnReplyPrefix = buildReplyPrefix(activeReply);
                     if (canEncrypt) {
                         formData.set('is_e2ee', '1');
+                        if (vnReplyPrefix !== '') {
+                            const cipherReply = await window.SipkaretE2EE.encryptText(sharedKey, vnReplyPrefix);
+                            formData.set('body', cipherReply);
+                        }
                         const enc = await window.SipkaretE2EE.encryptFile(sharedKey, vnFile);
                         formData.set('attachment_meta_encrypted', enc.encryptedMeta);
                         formData.set('attachment', enc.blob, 'lampiran-terenkripsi.enc');
                     } else {
                         formData.set('is_e2ee', '0');
+                        if (vnReplyPrefix !== '') {
+                            formData.set('body', vnReplyPrefix);
+                        }
                         formData.set('attachment', vnFile, vnFile.name);
                     }
 
@@ -2591,6 +2960,7 @@
 
                     appendMessageBubble(data.message);
                     scrollToBottom(true);
+                    clearReplySelection();
                     pollMessages();
                 } catch (err) {
                     if (errEl) {

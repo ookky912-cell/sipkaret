@@ -157,6 +157,9 @@ class ChatMessage extends Model
 
         $body = trim((string) ($this->body ?? ''));
         if ($body !== '') {
+            $body = trim((string) preg_replace('/^\[\[reply:\d+\|[^\]|]*\|[^\]]*\]\]\R?/', '', $body));
+        }
+        if ($body !== '') {
             return mb_strimwidth($body, 0, $limit, '...');
         }
 
