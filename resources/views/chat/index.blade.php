@@ -84,13 +84,18 @@
                         $otherName = $other?->displayName() ?? 'Pengguna';
                         $unread = (int) ($conv->unread_count ?? 0);
                         $otherIsOnline = $other !== null && in_array((int) $other->id_user, $onlineUserIds ?? [], true);
+                        $latestMsg = $conv->latestMessage;
+                        $latestIsE2eePreview = $latestMsg !== null
+                            && $latestMsg->is_e2ee
+                            && ! $latestMsg->isDeletedForEveryone()
+                            && ! $latestMsg->is_view_once;
                     @endphp
                     <a href="{{ route('chat.show', $conv->id_conversation) }}"
                        data-conversation-item="{{ $conv->id_conversation }}"
                        data-conv-peer-key="{{ $other?->e2ee_public_key ?? '' }}"
-                       data-conv-last-e2ee="{{ $conv->latestMessage?->is_e2ee ? '1' : '0' }}"
-                       data-conv-last-cipher="{{ $conv->latestMessage?->is_e2ee ? $conv->latestMessage->body : '' }}"
-                       data-conv-last-has-attachment="{{ $conv->latestMessage?->hasAttachment() ? '1' : '0' }}"
+                       data-conv-last-e2ee="{{ $latestIsE2eePreview ? '1' : '0' }}"
+                       data-conv-last-cipher="{{ $latestIsE2eePreview ? $latestMsg->body : '' }}"
+                       data-conv-last-has-attachment="{{ ($latestMsg !== null && ! $latestMsg->isDeletedForEveryone() && ! $latestMsg->isViewOnceOpened() && $latestMsg->hasAttachment()) ? '1' : '0' }}"
                        x-show="cari.trim() === '' || {{ Js::from(mb_strtolower($otherName.' '.($other?->kabupaten ?? ''))) }}.includes(cari.trim().toLowerCase())"
                        class="flex items-start gap-3 p-3.5 transition-all {{ $isSelected ? 'bg-emerald-50/90 border-l-4 border-primary' : 'hover:bg-white' }}">
                         @php $otherAvatarUrl = $other?->avatarUrl(); @endphp
@@ -154,7 +159,7 @@
                 <!-- Header Ruang Chat -->
                 <div class="px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
                     <div class="flex items-center gap-3 min-w-0">
-                        <a href="{{ route('chat.index', ['inbox' => 1]) }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
+                        <a href="{{ route('chat.index') }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
                             <i class="fa-solid fa-arrow-left text-xs"></i>
                         </a>
                         @php
@@ -4942,7 +4947,9 @@
 
             let pubJwkToPublish = null;
             let privJwkToSync = null;
+            let activePrivateJwk = null;
             if (localRecord && localRecord.privateJwk && localRecord.publicJwk && (!serverFp || serverFp === localFp)) {
+                activePrivateJwk = localRecord.privateJwk;
                 if (!serverFp || (!serverHasPinBackup && !serverHasAutoSync)) {
                     pubJwkToPublish = localRecord.publicJwk;
                     privJwkToSync = localRecord.privateJwk;
@@ -4956,12 +4963,14 @@
                         ? JSON.parse(syncData.public_key)
                         : { kty: syncedPriv.kty, crv: syncedPriv.crv, x: syncedPriv.x, y: syncedPriv.y, ext: true };
                     await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, syncedPub, syncedPriv);
+                    activePrivateJwk = syncedPriv;
                 }
             } else if (!serverHasPinBackup) {
                 const fresh = await window.SipkaretE2EE.generateKeyPair();
                 await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
                 pubJwkToPublish = fresh.publicJwk;
                 privJwkToSync = fresh.privateJwk;
+                activePrivateJwk = fresh.privateJwk;
             }
 
             if (pubJwkToPublish) {
@@ -4978,6 +4987,36 @@
                     },
                     body: JSON.stringify(bodyObj)
                 });
+            }
+
+            // Dekripsi pratinjau pesan terakhir E2EE pada halaman daftar Kotak Pesan (ala WhatsApp)
+            if (activePrivateJwk) {
+                const privKey = await window.SipkaretE2EE.importPrivateKey(activePrivateJwk);
+                const items = Array.from(document.querySelectorAll('[data-conversation-item][data-conv-last-e2ee="1"]'));
+                const fwdRe = /^\[\[fwd\]\]\r?\n?/;
+                const replyRe = /^\[\[reply:(\d+)\|([^\]|]*)\|([^\]]*)\]\]\r?\n?/;
+                for (const item of items) {
+                    const convId = Number(item.getAttribute('data-conversation-item') || '0');
+                    const peerKey = item.getAttribute('data-conv-peer-key') || '';
+                    const cipher = item.getAttribute('data-conv-last-cipher') || '';
+                    const hasAtt = item.getAttribute('data-conv-last-has-attachment') === '1';
+                    const previewEl = item.querySelector('[data-conv-preview]');
+                    if (!convId || !peerKey || !previewEl) continue;
+                    if (!cipher || !cipher.startsWith(window.SipkaretE2EE.PREFIX)) {
+                        if (hasAtt) previewEl.textContent = '🔒 Lampiran terenkripsi';
+                        continue;
+                    }
+                    try {
+                        const convKey = await window.SipkaretE2EE.deriveConversationKey(privKey, peerKey, convId);
+                        const rawPlain = await window.SipkaretE2EE.decryptText(convKey, cipher);
+                        const cleaned = String(rawPlain || '').replace(fwdRe, '').replace(replyRe, '').replace(/\s+/g, ' ').trim();
+                        if (cleaned !== '') {
+                            previewEl.textContent = cleaned.length > 56 ? (cleaned.slice(0, 53) + '...') : cleaned;
+                        } else if (hasAtt) {
+                            previewEl.textContent = '🔒 Lampiran terenkripsi';
+                        }
+                    } catch (e) {}
+                }
             }
         } catch (err) {
             // Biarkan fallback server berjalan senyap

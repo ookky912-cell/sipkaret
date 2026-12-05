@@ -1230,3 +1230,38 @@ test('chat mendukung hapus untuk semua dengan bekas, hapus untuk saya, teruskan 
         ->assertJsonPath('edited_messages.1.id', $voId)
         ->assertJsonPath('edited_messages.1.is_view_once_opened', true);
 });
+
+test('menu chat menampilkan daftar percakapan tanpa langsung membuka isi chat dan pratinjau selalu pesan terakhir', function (): void {
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Inbox']);
+    $pengepul = createUserWithRole('pengepul', [
+        'nama_lengkap' => 'Pembeli Inbox',
+        'nama_usaha' => 'Lapak Sumber Jaya',
+    ]);
+
+    $conv = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now(),
+    ]);
+
+    $this->actingAs($petani)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'p'])->assertCreated();
+    $this->actingAs($pengepul)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'yoww'])->assertCreated();
+    $lastResp = $this->actingAs($pengepul)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'karet sekilo bang'])->assertCreated();
+    $lastMsgId = (int) $lastResp->json('message.id');
+
+    // Klik menu Chat (/chat) -> tidak langsung membuka isi chat & tidak otomatis menandai pesan belum dibaca sebagai dibaca
+    $this->actingAs($petani)
+        ->get(route('chat.index'))
+        ->assertOk()
+        ->assertSee('Lapak Sumber Jaya')
+        ->assertSee('karet sekilo bang')
+        ->assertDontSee('id="chat-messages-box"', false);
+
+    expect(ChatMessage::findOrFail($lastMsgId)->read_at)->toBeNull();
+
+    // Saat ruang chat dibuka & polling berjalan, pratinjau inbox tetap menampilkan pesan terakhir (bukan pesan pertama 'p')
+    $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conv->id_conversation).'?after_id=0')
+        ->assertOk()
+        ->assertJsonPath('inbox_meta.0.last_preview', 'karet sekilo bang');
+});

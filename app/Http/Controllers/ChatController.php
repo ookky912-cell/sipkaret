@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ChatController extends Controller
 {
     /**
-     * Halaman utama Pesan Chat: daftar percakapan dan ruang obrolan terbaru.
+     * Halaman utama Pesan Chat: menampilkan daftar percakapan ala WhatsApp tanpa langsung membuka isi obrolan.
      */
     public function index(Request $request): View
     {
@@ -27,30 +27,18 @@ class ChatController extends Controller
         $userId = (int) $user->id_user;
 
         $conversations = $this->loadUserConversations($userId);
-        $activeConversation = $request->boolean('inbox') ? null : $conversations->first();
-
-        if ($activeConversation !== null) {
-            $this->markCounterpartMessagesAsRead($activeConversation, $userId);
-            $activeConversation->setAttribute('unread_count', 0);
-        }
-
-        $messages = $activeConversation !== null
-            ? $this->visibleMessagesQuery($activeConversation, $userId)->with('sender')->get()
-            : collect();
-
-        $counterpart = $activeConversation?->counterpartFor($userId);
-        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
+        $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, null);
         $serverMaxUploadBytes = $this->resolveServerMaxUploadBytes();
 
         return view('chat.index', [
             'user' => $user,
             'conversations' => $conversations,
-            'activeConversation' => $activeConversation,
-            'counterpart' => $counterpart,
-            'counterpartOnline' => $counterpart !== null && in_array((int) $counterpart->id_user, $onlineUserIds, true),
+            'activeConversation' => null,
+            'counterpart' => null,
+            'counterpartOnline' => false,
             'onlineUserIds' => $onlineUserIds,
             'serverMaxUploadBytes' => $serverMaxUploadBytes,
-            'messages' => $messages,
+            'messages' => collect(),
             'kontakTersedia' => $this->loadAvailableContacts($user),
         ]);
     }
@@ -637,7 +625,7 @@ class ChatController extends Controller
         $deletedId = (int) $message->id_message;
         $message->delete();
 
-        $latestRemaining = $conversation->messages()->latest('id_message')->first();
+        $latestRemaining = $conversation->messages()->reorder('id_message', 'desc')->first();
         $conversation->update([
             'last_message_at' => $latestRemaining?->created_at ?? $conversation->created_at,
         ]);
@@ -758,7 +746,7 @@ class ChatController extends Controller
 
         $inboxMeta = $conversations->map(function (ChatConversation $conv) use ($userId, $onlineUserIds): array {
             $other = $conv->counterpartFor($userId);
-            $latest = $this->visibleMessagesQuery($conv, $userId)->latest('id_message')->first();
+            $latest = $this->visibleMessagesQuery($conv, $userId)->reorder('id_message', 'desc')->first();
             $latestE2ee = $latest !== null
                 && $latest->is_e2ee
                 && ! $latest->isDeletedForEveryone()
@@ -840,9 +828,9 @@ class ChatController extends Controller
      */
     private function loadUserConversations(int $userId): Collection
     {
-        return ChatConversation::query()
+        $conversations = ChatConversation::query()
             ->forUser($userId)
-            ->with(['petani', 'pengepul', 'latestMessage'])
+            ->with(['petani', 'pengepul'])
             ->withCount([
                 'messages as unread_count' => function ($query) use ($userId): void {
                     $query->whereNull('read_at')->where('sender_id', '!=', $userId);
@@ -851,6 +839,15 @@ class ChatController extends Controller
             ->orderByDesc('last_message_at')
             ->orderByDesc('id_conversation')
             ->get();
+
+        foreach ($conversations as $conv) {
+            $latestVisible = $this->visibleMessagesQuery($conv, $userId)
+                ->reorder('id_message', 'desc')
+                ->first();
+            $conv->setRelation('latestMessage', $latestVisible);
+        }
+
+        return $conversations;
     }
 
     /**
