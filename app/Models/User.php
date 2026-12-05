@@ -92,13 +92,31 @@ class User extends Authenticatable
     }
 
     /**
-     * Cek apakah pengguna memiliki cadangan kunci privat E2EE terenkripsi PIN di server.
+     * Cek apakah pengguna memiliki cadangan kunci privat E2EE (sinkronisasi otomatis maupun PIN).
      */
     public function hasE2eeBackup(): bool
     {
         return ! empty($this->e2ee_encrypted_private_key)
             && ! empty($this->e2ee_key_salt)
             && ! empty($this->e2ee_key_iv);
+    }
+
+    /**
+     * Cek apakah cadangan kunci E2EE memakai sinkronisasi otomatis lintas perangkat (HP & Laptop).
+     */
+    public function hasAutoSyncE2eeKey(): bool
+    {
+        return $this->hasE2eeBackup()
+            && $this->e2ee_key_salt === 'auto-sync'
+            && $this->e2ee_key_iv === 'laravel-crypt';
+    }
+
+    /**
+     * Cek apakah pengguna sudah mengaktifkan cadangan PIN pemulihan zero-knowledge.
+     */
+    public function hasPinE2eeBackup(): bool
+    {
+        return $this->hasE2eeBackup() && ! $this->hasAutoSyncE2eeKey();
     }
 
     /**

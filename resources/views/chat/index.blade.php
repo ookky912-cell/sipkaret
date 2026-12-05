@@ -676,7 +676,8 @@
         const e2eeBackupUrl = @json(route('chat.e2ee.backup'));
         let counterpartPublicKey = @json($counterpart->e2ee_public_key);
         let serverUserPublicKey = @json($user->e2ee_public_key);
-        let serverHasBackup = {{ $user->hasE2eeBackup() ? 'true' : 'false' }};
+        let serverHasBackup = {{ $user->hasPinE2eeBackup() ? 'true' : 'false' }};
+        let serverHasAutoSync = {{ $user->hasAutoSyncE2eeKey() ? 'true' : 'false' }};
 
         const box = document.getElementById('chat-messages-box');
         const form = document.getElementById('chat-send-form');
@@ -785,7 +786,8 @@
                 throw new Error(data.message || 'Gagal menyimpan kunci E2EE.');
             }
             serverUserPublicKey = data.public_key;
-            serverHasBackup = Boolean(data.has_backup);
+            serverHasBackup = Boolean(data.has_pin_backup);
+            serverHasAutoSync = Boolean(data.has_auto_sync);
             return data;
         }
 
@@ -815,7 +817,8 @@
 
         async function renderDecryptedAttachment(row, isMine) {
             const container = row.querySelector('[data-e2ee-attachment]');
-            if (!container || container.getAttribute('data-decrypted') === '1' || !sharedKey) return;
+            const currentStatus = container ? container.getAttribute('data-decrypted') : '';
+            if (!container || currentStatus === '1' || currentStatus === 'loading' || !sharedKey) return;
 
             const encMeta = row.getAttribute('data-attachment-meta-encrypted') || '';
             const attUrl = row.getAttribute('data-attachment-url') || '';
@@ -911,7 +914,21 @@
                 container.setAttribute('data-decrypted', '1');
             } catch (err) {
                 container.setAttribute('data-decrypted', 'err');
-                container.innerHTML = '<div class="flex items-center gap-2 p-2.5 rounded-xl border border-amber-300/60 bg-amber-50/20 text-xs"><i class="fa-solid fa-lock"></i><span>Lampiran terenkripsi tidak dapat didekripsi dengan kunci perangkat ini.</span></div>';
+                container.innerHTML = '';
+                const errBox = document.createElement('div');
+                errBox.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-amber-300/60 bg-amber-50/20 text-xs';
+                errBox.innerHTML = '<span class="flex items-center gap-2 min-w-0"><i class="fa-solid fa-lock shrink-0"></i><span>Lampiran ini dienkripsi dengan kunci perangkat lama dan tidak dapat dibuka.</span></span>';
+                const retryBtn = document.createElement('button');
+                retryBtn.type = 'button';
+                retryBtn.className = 'px-2 py-1 rounded-lg bg-white/80 hover:bg-white text-slate-800 border border-slate-300 text-[11px] font-bold shrink-0';
+                retryBtn.textContent = 'Coba lagi';
+                retryBtn.addEventListener('click', function(ev) {
+                    ev.stopPropagation();
+                    container.removeAttribute('data-decrypted');
+                    renderDecryptedAttachment(row, isMine);
+                });
+                errBox.appendChild(retryBtn);
+                container.appendChild(errBox);
             }
         }
 
@@ -1040,12 +1057,31 @@
                     myPrivateJwk = localRecord.privateJwk;
                     myPublicJwk = localRecord.publicJwk;
                     myPrivateKey = await window.SipkaretE2EE.importPrivateKey(myPrivateJwk);
-                    if (!serverFp) {
-                        await uploadPublicKeyToServer(myPublicJwk);
+                    if (!serverFp || (!serverHasBackup && !serverHasAutoSync)) {
+                        await uploadPublicKeyToServer(myPublicJwk, { auto_private_key: JSON.stringify(myPrivateJwk) });
                     }
                     await refreshConversationKey(counterpartPublicKey);
                     await decryptAllInboxPreviews();
                     return;
+                }
+
+                // Sinkronisasi otomatis lintas perangkat (HP / Laptop / PWA) agar kunci tidak berubah dan chat tidak rusak
+                if (serverHasAutoSync) {
+                    const syncRes = await fetch(e2eeBackupUrl, { headers: { 'Accept': 'application/json' } });
+                    const syncData = await syncRes.json();
+                    if (syncRes.ok && syncData.ok && syncData.is_auto_sync && syncData.auto_private_key) {
+                        const syncedPrivateJwk = JSON.parse(syncData.auto_private_key);
+                        const syncedPublicJwk = syncData.public_key
+                            ? JSON.parse(syncData.public_key)
+                            : { kty: syncedPrivateJwk.kty, crv: syncedPrivateJwk.crv, x: syncedPrivateJwk.x, y: syncedPrivateJwk.y, ext: true };
+                        await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, syncedPublicJwk, syncedPrivateJwk);
+                        myPrivateJwk = syncedPrivateJwk;
+                        myPublicJwk = syncedPublicJwk;
+                        myPrivateKey = await window.SipkaretE2EE.importPrivateKey(syncedPrivateJwk);
+                        await refreshConversationKey(counterpartPublicKey);
+                        await decryptAllInboxPreviews();
+                        return;
+                    }
                 }
 
                 if (serverHasBackup) {
@@ -1061,13 +1097,13 @@
                     return;
                 }
 
-                // Belum punya kunci lokal maupun cadangan server: buat kunci ECDH P-256 otomatis (zero-friction seperti WhatsApp)
+                // Belum punya kunci lokal maupun cadangan server: buat kunci ECDH P-256 otomatis & sinkronkan lintas perangkat
                 const fresh = await window.SipkaretE2EE.generateKeyPair();
                 await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
                 myPrivateJwk = fresh.privateJwk;
                 myPublicJwk = fresh.publicJwk;
                 myPrivateKey = fresh.privateKey;
-                await uploadPublicKeyToServer(myPublicJwk);
+                await uploadPublicKeyToServer(myPublicJwk, { auto_private_key: JSON.stringify(myPrivateJwk) });
                 await refreshConversationKey(counterpartPublicKey);
                 await decryptAllInboxPreviews();
             } catch (err) {
@@ -2848,8 +2884,10 @@
         if (!window.SipkaretE2EE || !window.SipkaretE2EE.isSupported()) return;
         const currentUserId = {{ (int) $user->id_user }};
         const serverUserPublicKey = @json($user->e2ee_public_key);
-        const serverHasBackup = {{ $user->hasE2eeBackup() ? 'true' : 'false' }};
+        const serverHasPinBackup = {{ $user->hasPinE2eeBackup() ? 'true' : 'false' }};
+        const serverHasAutoSync = {{ $user->hasAutoSyncE2eeKey() ? 'true' : 'false' }};
         const saveKeyUrl = @json(route('chat.e2ee.key'));
+        const backupUrl = @json(route('chat.e2ee.backup'));
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
         try {
@@ -2858,15 +2896,34 @@
             const localFp = localRecord?.publicJwk ? window.SipkaretE2EE.publicKeyFingerprintInput(localRecord.publicJwk) : null;
 
             let pubJwkToPublish = null;
+            let privJwkToSync = null;
             if (localRecord && localRecord.privateJwk && localRecord.publicJwk && (!serverFp || serverFp === localFp)) {
-                if (!serverFp) pubJwkToPublish = localRecord.publicJwk;
-            } else if (!serverHasBackup) {
+                if (!serverFp || (!serverHasPinBackup && !serverHasAutoSync)) {
+                    pubJwkToPublish = localRecord.publicJwk;
+                    privJwkToSync = localRecord.privateJwk;
+                }
+            } else if (serverHasAutoSync) {
+                const syncRes = await fetch(backupUrl, { headers: { 'Accept': 'application/json' } });
+                const syncData = await syncRes.json();
+                if (syncRes.ok && syncData.ok && syncData.is_auto_sync && syncData.auto_private_key) {
+                    const syncedPriv = JSON.parse(syncData.auto_private_key);
+                    const syncedPub = syncData.public_key
+                        ? JSON.parse(syncData.public_key)
+                        : { kty: syncedPriv.kty, crv: syncedPriv.crv, x: syncedPriv.x, y: syncedPriv.y, ext: true };
+                    await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, syncedPub, syncedPriv);
+                }
+            } else if (!serverHasPinBackup) {
                 const fresh = await window.SipkaretE2EE.generateKeyPair();
                 await window.SipkaretE2EE.saveStoredKeyRecord(currentUserId, fresh.publicJwk, fresh.privateJwk);
                 pubJwkToPublish = fresh.publicJwk;
+                privJwkToSync = fresh.privateJwk;
             }
 
             if (pubJwkToPublish) {
+                const bodyObj = { public_key: JSON.stringify(pubJwkToPublish) };
+                if (privJwkToSync) {
+                    bodyObj.auto_private_key = JSON.stringify(privJwkToSync);
+                }
                 await fetch(saveKeyUrl, {
                     method: 'POST',
                     headers: {
@@ -2874,7 +2931,7 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken
                     },
-                    body: JSON.stringify({ public_key: JSON.stringify(pubJwkToPublish) })
+                    body: JSON.stringify(bodyObj)
                 });
             }
         } catch (err) {

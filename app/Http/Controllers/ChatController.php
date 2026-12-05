@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -132,7 +133,8 @@ class ChatController extends Controller
     }
 
     /**
-     * Simpan kunci publik E2EE (ECDH P-256 JWK) dan opsional cadangan kunci privat terenkripsi PIN (zero-knowledge).
+     * Simpan kunci publik E2EE (ECDH P-256 JWK), sinkronisasi otomatis lintas perangkat terenkripsi,
+     * atau cadangan kunci privat terenkripsi PIN (zero-knowledge).
      */
     public function saveE2eeKey(Request $request): JsonResponse
     {
@@ -143,6 +145,7 @@ class ChatController extends Controller
             'encrypted_private_key' => 'nullable|string|max:4000',
             'key_salt' => 'nullable|string|max:64',
             'key_iv' => 'nullable|string|max:64',
+            'auto_private_key' => 'nullable|string|max:3000',
         ]);
 
         $decoded = json_decode($data['public_key'], true);
@@ -178,6 +181,28 @@ class ChatController extends Controller
             $user->e2ee_encrypted_private_key = null;
             $user->e2ee_key_salt = null;
             $user->e2ee_key_iv = null;
+        } elseif (! empty($data['auto_private_key']) && ! $user->hasPinE2eeBackup()) {
+            $privDecoded = json_decode($data['auto_private_key'], true);
+            if (is_array($privDecoded)
+                && ($privDecoded['kty'] ?? '') === 'EC'
+                && ($privDecoded['crv'] ?? '') === 'P-256'
+                && ($privDecoded['x'] ?? '') === (string) $decoded['x']
+                && ($privDecoded['y'] ?? '') === (string) $decoded['y']
+                && ! empty($privDecoded['d'])
+            ) {
+                $cleanPrivateKey = json_encode([
+                    'kty' => 'EC',
+                    'crv' => 'P-256',
+                    'x' => (string) $privDecoded['x'],
+                    'y' => (string) $privDecoded['y'],
+                    'd' => (string) $privDecoded['d'],
+                    'ext' => true,
+                ], JSON_THROW_ON_ERROR);
+
+                $user->e2ee_encrypted_private_key = Crypt::encryptString($cleanPrivateKey);
+                $user->e2ee_key_salt = 'auto-sync';
+                $user->e2ee_key_iv = 'laravel-crypt';
+            }
         }
 
         $user->save();
@@ -186,22 +211,56 @@ class ChatController extends Controller
             'ok' => true,
             'has_key' => true,
             'has_backup' => $user->hasE2eeBackup(),
+            'has_pin_backup' => $user->hasPinE2eeBackup(),
+            'has_auto_sync' => $user->hasAutoSyncE2eeKey(),
             'public_key' => $user->e2ee_public_key,
         ]);
     }
 
     /**
-     * Ambil cadangan kunci privat E2EE terenkripsi milik pengguna sendiri untuk pemulihan via PIN di perangkat baru.
+     * Ambil cadangan kunci privat E2EE milik pengguna sendiri (sinkronisasi otomatis lintas perangkat atau via PIN).
      */
     public function getE2eeKeyBackup(): JsonResponse
     {
         $user = Auth::user();
 
+        if ($user->hasAutoSyncE2eeKey()) {
+            try {
+                $decryptedPrivate = Crypt::decryptString((string) $user->e2ee_encrypted_private_key);
+
+                return response()->json([
+                    'ok' => true,
+                    'has_key' => $user->hasE2eeKey(),
+                    'has_backup' => true,
+                    'is_auto_sync' => true,
+                    'public_key' => $user->e2ee_public_key,
+                    'auto_private_key' => $decryptedPrivate,
+                    'encrypted_private_key' => null,
+                    'key_salt' => null,
+                    'key_iv' => null,
+                ]);
+            } catch (\Throwable) {
+                return response()->json([
+                    'ok' => true,
+                    'has_key' => $user->hasE2eeKey(),
+                    'has_backup' => false,
+                    'is_auto_sync' => false,
+                    'public_key' => $user->e2ee_public_key,
+                    'auto_private_key' => null,
+                    'encrypted_private_key' => null,
+                    'key_salt' => null,
+                    'key_iv' => null,
+                ]);
+            }
+        }
+
         return response()->json([
             'ok' => true,
             'has_key' => $user->hasE2eeKey(),
             'has_backup' => $user->hasE2eeBackup(),
+            'is_auto_sync' => false,
             'public_key' => $user->e2ee_public_key,
+            'auto_private_key' => null,
             'encrypted_private_key' => $user->e2ee_encrypted_private_key,
             'key_salt' => $user->e2ee_key_salt,
             'key_iv' => $user->e2ee_key_iv,

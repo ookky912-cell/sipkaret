@@ -148,3 +148,44 @@ test('pengguna dapat mengirim dan memutar pesan suara (VN) di chat', function ()
         ->assertOk()
         ->assertHeader('Accept-Ranges', 'bytes');
 });
+
+test('sinkronisasi otomatis kunci E2EE lintas perangkat menyimpan kunci terenkripsi di server dan dapat dipulihkan pemilik', function (): void {
+    $petani = makeAvatarTestUser('petani');
+
+    $pubJwk = json_encode([
+        'kty' => 'EC',
+        'crv' => 'P-256',
+        'x' => 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU',
+        'y' => 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0',
+        'ext' => true,
+    ], JSON_THROW_ON_ERROR);
+
+    $privJwk = json_encode([
+        'kty' => 'EC',
+        'crv' => 'P-256',
+        'x' => 'f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU',
+        'y' => 'x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0',
+        'd' => 'jpsQnnGQmL-YBIffH1BSy6uoljWaLQeEpC3WaxN_test',
+        'ext' => true,
+    ], JSON_THROW_ON_ERROR);
+
+    $this->actingAs($petani)
+        ->postJson(route('chat.e2ee.key'), [
+            'public_key' => $pubJwk,
+            'auto_private_key' => $privJwk,
+        ])
+        ->assertOk()
+        ->assertJsonPath('has_auto_sync', true)
+        ->assertJsonPath('has_pin_backup', false);
+
+    // Kunci privat di DB wajib terenkripsi (bukan JWK mentah)
+    $rawStored = (string) $petani->fresh()->e2ee_encrypted_private_key;
+    expect($rawStored)->not->toContain('jpsQnnGQmL-YBIffH1BSy6uoljWaLQeEpC3WaxN_test');
+
+    // Perangkat kedua milik akun yang sama dapat menyinkronkan kunci secara otomatis
+    $this->actingAs($petani)
+        ->getJson(route('chat.e2ee.backup'))
+        ->assertOk()
+        ->assertJsonPath('is_auto_sync', true)
+        ->assertJsonPath('auto_private_key', $privJwk);
+});
