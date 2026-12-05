@@ -1061,3 +1061,167 @@ test('chat menampilkan status online real-time ketika lawan aktif di web dan men
         ->assertJsonPath('counterpart_online', false)
         ->assertJsonPath('inbox_meta.0.counterpart_online', false);
 });
+
+test('chat mendukung hapus untuk semua dengan bekas, hapus untuk saya, teruskan ke kontak baru, dan foto sekali lihat', function (): void {
+    Storage::fake('local');
+
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani WA']);
+    $pengepulA = createUserWithRole('pengepul', [
+        'nama_lengkap' => 'Pembeli A',
+        'nama_usaha' => 'Lapak A',
+    ]);
+    $pengepulB = createUserWithRole('pengepul', [
+        'nama_lengkap' => 'Pembeli B',
+        'nama_usaha' => 'Lapak B',
+    ]);
+
+    $conv = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepulA->id_user,
+        'last_message_at' => now(),
+    ]);
+
+    // 1. Kirim pesan teks lalu Hapus untuk Semua Orang (scope=everyone) -> meninggalkan jejak & tidak bisa diedit lagi
+    $msgResp = $this->actingAs($petani)
+        ->postJson(route('chat.send', $conv->id_conversation), [
+            'body' => 'Pesan rahasia yang mau ditarik',
+        ])
+        ->assertCreated();
+    $msgId = (int) $msgResp->json('message.id');
+
+    // Lawan bicara tidak boleh Hapus untuk Semua Orang (403)
+    $this->actingAs($pengepulA)
+        ->deleteJson(route('chat.message.destroy', [
+            'conversation' => $conv->id_conversation,
+            'message' => $msgId,
+        ]), ['scope' => 'everyone'])
+        ->assertForbidden();
+
+    // Pengirim Hapus untuk Semua Orang -> tersinkron ke polling lawan sebagai is_deleted_for_everyone
+    $this->actingAs($petani)
+        ->deleteJson(route('chat.message.destroy', [
+            'conversation' => $conv->id_conversation,
+            'message' => $msgId,
+        ]), ['scope' => 'everyone'])
+        ->assertOk()
+        ->assertJsonPath('scope', 'everyone')
+        ->assertJsonPath('message.is_deleted_for_everyone', true)
+        ->assertJsonPath('message.body', '');
+
+    expect(ChatMessage::findOrFail($msgId)->previewText())->toBe('Pesan ini telah dihapus');
+
+    $this->actingAs($pengepulA)
+        ->getJson(route('chat.poll', $conv->id_conversation).'?after_id='.$msgId)
+        ->assertOk()
+        ->assertJsonPath('edited_messages.0.id', $msgId)
+        ->assertJsonPath('edited_messages.0.is_deleted_for_everyone', true);
+
+    // 2. Hapus untuk Saya (scope=me) pada pesan lawan -> hilang dari tampilan pengepulA, tapi tetap terlihat oleh petani
+    $msgPetani2 = (int) $this->actingAs($petani)
+        ->postJson(route('chat.send', $conv->id_conversation), [
+            'body' => '[[fwd]]'."\n".'Info harga terbaru hari ini',
+        ])
+        ->assertCreated()
+        ->json('message.id');
+
+    expect(ChatMessage::findOrFail($msgPetani2)->previewText())->toBe('Info harga terbaru hari ini');
+
+    $this->actingAs($pengepulA)
+        ->deleteJson(route('chat.message.destroy', [
+            'conversation' => $conv->id_conversation,
+            'message' => $msgPetani2,
+        ]), ['scope' => 'me'])
+        ->assertOk()
+        ->assertJsonPath('scope', 'me')
+        ->assertJsonPath('deleted_id', $msgPetani2);
+
+    $pollPengepulA = $this->actingAs($pengepulA)
+        ->getJson(route('chat.poll', $conv->id_conversation).'?after_id=0')
+        ->assertOk();
+    expect($pollPengepulA->json('existing_message_ids'))->not->toContain($msgPetani2);
+
+    $pollPetani = $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conv->id_conversation).'?after_id=0')
+        ->assertOk();
+    expect($pollPetani->json('existing_message_ids'))->toContain($msgPetani2);
+
+    // 3. Endpoint siapkan percakapan (chat.ensure) untuk Teruskan Pesan ke kontak baru (Lapak B)
+    $ensureResp = $this->actingAs($petani)
+        ->postJson(route('chat.ensure'), ['target_user_id' => $pengepulB->id_user])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('counterpart_name', 'Lapak B');
+    expect((int) $ensureResp->json('conversation_id'))->toBeGreaterThan(0);
+
+    // 4. Foto Sekali Lihat (View Once): pengirim tidak bisa buka sendiri, penerima hanya bisa buka 1x lalu file terhapus
+    $voPhoto = UploadedFile::fake()->image('sekali-lihat.jpg', 320, 320);
+    $voResp = $this->actingAs($petani)
+        ->postJson(route('chat.send', $conv->id_conversation), [
+            'attachment' => $voPhoto,
+            'is_view_once' => true,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('message.is_view_once', true)
+        ->assertJsonPath('message.is_view_once_opened', false);
+
+    $voId = (int) $voResp->json('message.id');
+    $voRecord = ChatMessage::findOrFail($voId);
+    $voStoredPath = (string) $voRecord->attachment_path;
+    Storage::disk('local')->assertExists($voStoredPath);
+
+    // Pengirim ditolak saat coba buka / unduh foto sekali lihat miliknya sendiri
+    $this->actingAs($petani)
+        ->postJson(route('chat.message.view-once', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertForbidden();
+
+    $this->actingAs($petani)
+        ->get(route('chat.attachment', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertForbidden();
+
+    // Penerima mengunduh foto sekali lihat, lalu mengkonsumsinya (1x saja)
+    $this->actingAs($pengepulA)
+        ->get(route('chat.attachment', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertOk();
+
+    $this->actingAs($pengepulA)
+        ->postJson(route('chat.message.view-once', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('message.is_view_once_opened', true)
+        ->assertJsonPath('message.has_attachment', false);
+
+    Storage::disk('local')->assertMissing($voStoredPath);
+
+    // Percobaan membuka kedua kali langsung ditolak (410 Gone) & lampiran 404
+    $this->actingAs($pengepulA)
+        ->postJson(route('chat.message.view-once', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertStatus(410);
+
+    $this->actingAs($pengepulA)
+        ->get(route('chat.attachment', [
+            'conversation' => $conv->id_conversation,
+            'message' => $voId,
+        ]))
+        ->assertNotFound();
+
+    // Pengirim menerima update status "Dibuka" lewat polling
+    $this->actingAs($petani)
+        ->getJson(route('chat.poll', $conv->id_conversation).'?after_id='.$voId)
+        ->assertOk()
+        ->assertJsonPath('edited_messages.1.id', $voId)
+        ->assertJsonPath('edited_messages.1.is_view_once_opened', true);
+});

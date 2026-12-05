@@ -32,8 +32,13 @@ class ChatMessage extends Model
         'attachment_mime',
         'attachment_size',
         'attachment_meta_encrypted',
+        'is_view_once',
+        'view_once_opened_at',
         'read_at',
         'edited_at',
+        'deleted_for_everyone_at',
+        'deleted_for_petani',
+        'deleted_for_pengepul',
     ];
 
     /**
@@ -46,8 +51,13 @@ class ChatMessage extends Model
             'offer_kg' => 'float',
             'offer_price' => 'float',
             'attachment_size' => 'integer',
+            'is_view_once' => 'boolean',
+            'view_once_opened_at' => 'datetime',
             'read_at' => 'datetime',
             'edited_at' => 'datetime',
+            'deleted_for_everyone_at' => 'datetime',
+            'deleted_for_petani' => 'boolean',
+            'deleted_for_pengepul' => 'boolean',
         ];
     }
 
@@ -143,10 +153,34 @@ class ChatMessage extends Model
     }
 
     /**
+     * Cek apakah pesan telah dihapus untuk semua orang (meninggalkan jejak ala WhatsApp).
+     */
+    public function isDeletedForEveryone(): bool
+    {
+        return $this->deleted_for_everyone_at !== null;
+    }
+
+    /**
+     * Cek apakah pesan foto Sekali Lihat sudah pernah dibuka penerima.
+     */
+    public function isViewOnceOpened(): bool
+    {
+        return (bool) $this->is_view_once && $this->view_once_opened_at !== null;
+    }
+
+    /**
      * Ringkasan singkat pesan untuk daftar kotak masuk chat (tidak pernah membocorkan ciphertext mentah).
      */
     public function previewText(int $limit = 56): string
     {
+        if ($this->isDeletedForEveryone()) {
+            return 'Pesan ini telah dihapus';
+        }
+
+        if ($this->is_view_once) {
+            return $this->isViewOnceOpened() ? 'Foto sekali lihat (Dibuka)' : 'Foto sekali lihat';
+        }
+
         if ($this->is_e2ee || str_starts_with((string) ($this->body ?? ''), self::E2EE_PREFIX)) {
             if ($this->hasAttachment()) {
                 return 'Lampiran terenkripsi';
@@ -157,6 +191,7 @@ class ChatMessage extends Model
 
         $body = trim((string) ($this->body ?? ''));
         if ($body !== '') {
+            $body = trim((string) preg_replace('/^\[\[fwd\]\]\R?/', '', $body));
             $body = trim((string) preg_replace('/^\[\[reply:\d+\|[^\]|]*\|[^\]]*\]\]\R?/', '', $body));
         }
         if ($body !== '') {
@@ -190,6 +225,11 @@ class ChatMessage extends Model
      *     offer_total: float|null,
      *     has_attachment: bool,
      *     is_image: bool,
+     *     is_audio: bool,
+     *     is_view_once: bool,
+     *     is_view_once_opened: bool,
+     *     view_once_open_url: string|null,
+     *     is_deleted_for_everyone: bool,
      *     attachment_name: string|null,
      *     attachment_size_label: string|null,
      *     attachment_meta_encrypted: string|null,
@@ -206,24 +246,36 @@ class ChatMessage extends Model
     public function toChatPayload(): array
     {
         $createdWib = $this->created_at?->timezone('Asia/Jakarta');
-        $offerTotal = ($this->offer_kg !== null && $this->offer_price !== null)
-            ? round($this->offer_kg * $this->offer_price, 2)
+        $isDeletedAll = $this->isDeletedForEveryone();
+        $isViewOnce = ! $isDeletedAll && (bool) $this->is_view_once;
+        $isViewOnceOpened = $isViewOnce && $this->view_once_opened_at !== null;
+        $hasAttachment = ! $isDeletedAll && ! $isViewOnceOpened && $this->hasAttachment();
+        $isE2ee = ! $isDeletedAll && ((bool) $this->is_e2ee || str_starts_with((string) ($this->body ?? ''), self::E2EE_PREFIX));
+        $offerKg = $isDeletedAll ? null : $this->offer_kg;
+        $offerPrice = $isDeletedAll ? null : $this->offer_price;
+        $offerTotal = ($offerKg !== null && $offerPrice !== null)
+            ? round($offerKg * $offerPrice, 2)
             : null;
-        $hasAttachment = $this->hasAttachment();
-        $isE2ee = (bool) $this->is_e2ee || str_starts_with((string) ($this->body ?? ''), self::E2EE_PREFIX);
 
         return [
             'id' => (int) $this->id_message,
             'sender_id' => (int) $this->sender_id,
             'sender_name' => (string) ($this->sender?->displayName() ?? 'Pengguna'),
-            'body' => (string) ($this->body ?? ''),
+            'body' => $isDeletedAll ? '' : (string) ($this->body ?? ''),
             'is_e2ee' => $isE2ee,
-            'offer_kg' => $this->offer_kg,
-            'offer_price' => $this->offer_price,
+            'offer_kg' => $offerKg,
+            'offer_price' => $offerPrice,
             'offer_total' => $offerTotal,
             'has_attachment' => $hasAttachment,
             'is_image' => $hasAttachment && ! $isE2ee && $this->isImageAttachment(),
             'is_audio' => $hasAttachment && ! $isE2ee && $this->isAudioAttachment(),
+            'is_view_once' => $isViewOnce,
+            'is_view_once_opened' => $isViewOnceOpened,
+            'view_once_open_url' => $isViewOnce ? route('chat.message.view-once', [
+                'conversation' => $this->id_conversation,
+                'message' => $this->id_message,
+            ]) : null,
+            'is_deleted_for_everyone' => $isDeletedAll,
             'attachment_name' => $hasAttachment ? (string) ($this->attachment_name ?: 'Lampiran') : null,
             'attachment_size_label' => $hasAttachment ? $this->formatAttachmentSize((int) ($this->attachment_size ?? 0)) : null,
             'attachment_meta_encrypted' => $hasAttachment && $isE2ee ? $this->attachment_meta_encrypted : null,
@@ -235,7 +287,7 @@ class ChatMessage extends Model
             'date_label' => $createdWib ? $createdWib->locale('id')->isoFormat('D MMM Y') : now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y'),
             'is_read' => $this->read_at !== null,
             'read_at_iso' => $this->read_at?->toIso8601String(),
-            'is_edited' => $this->edited_at !== null,
+            'is_edited' => ! $isDeletedAll && $this->edited_at !== null,
             'edit_url' => route('chat.message.update', [
                 'conversation' => $this->id_conversation,
                 'message' => $this->id_message,

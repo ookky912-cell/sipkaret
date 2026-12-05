@@ -276,21 +276,27 @@
                              data-download-url="{{ $payload['is_e2ee'] ? '' : ($payload['attachment_url'] ?? '') }}"
                              data-download-name="{{ $payload['attachment_name'] ?? 'lampiran' }}"
                              data-attachment-meta-encrypted="{{ $payload['attachment_meta_encrypted'] ?? '' }}"
+                             data-is-deleted-all="{{ $payload['is_deleted_for_everyone'] ? '1' : '0' }}"
+                             data-is-view-once="{{ $payload['is_view_once'] ? '1' : '0' }}"
+                             data-is-view-once-opened="{{ $payload['is_view_once_opened'] ? '1' : '0' }}"
+                             data-view-once-url="{{ $payload['view_once_open_url'] ?? '' }}"
+                             data-offer-kg="{{ $payload['offer_kg'] ?? '' }}"
+                             data-offer-price="{{ $payload['offer_price'] ?? '' }}"
                              data-edit-url="{{ $payload['edit_url'] }}"
                              data-delete-url="{{ $payload['delete_url'] }}">
                             <div class="relative group max-w-[88%] sm:max-w-[74%] lg:max-w-[66%] rounded-2xl pl-3.5 sm:pl-4 pr-7 sm:pr-8 py-2.5 sm:py-3 shadow-2xs {{ $isMine ? 'bg-[#144842] text-white rounded-br-sm cursor-pointer select-text' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm' }}"
                                  data-static-card
                                  data-chat-bubble="{{ $isMine ? 'mine' : 'other' }}">
-                                <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp (Emot, Balas, Unduh, Ubah, Hapus) -->
+                                <!-- Tombol Panah Pojok Kanan Atas ala WhatsApp (Emot, Balas, Salin, Teruskan, Unduh, Ubah, Hapus) -->
                                 <button type="button" data-action="toggle-msg-menu" aria-label="Opsi pesan" aria-haspopup="menu" aria-expanded="false"
                                         class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full {{ $isMine ? 'bg-[#0F3632]/80 hover:bg-[#0B2825] text-emerald-100 hover:text-white' : 'bg-slate-100/90 hover:bg-slate-200 text-slate-500 hover:text-slate-900' }} flex items-center justify-center opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity z-10">
                                     <i class="fa-solid fa-chevron-down text-[10px]"></i>
                                 </button>
 
-                                <!-- Menu Melayang ala WhatsApp (Emot Cepat + Balas + Unduh + Ubah/Hapus) -->
+                                <!-- Menu Melayang ala WhatsApp (Emot Cepat + Balas + Salin + Teruskan + Unduh + Ubah/Hapus) -->
                                 <div data-msg-menu data-static-card role="menu"
                                      class="hidden absolute {{ $isMine ? 'right-0' : 'left-0' }} top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[65]">
-                                    <div class="px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100">
+                                    <div data-menu-emoji-bar class="px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100">
                                         @foreach(['👍', '❤️', '😂', '😮', '🙏'] as $emoji)
                                             <button type="button" data-action="react-emoji" data-emoji="{{ $emoji }}"
                                                     class="w-7 h-7 rounded-full hover:bg-slate-100 active:scale-110 flex items-center justify-center text-sm transition-transform"
@@ -302,14 +308,24 @@
                                         <i class="fa-solid fa-reply text-[11px] text-primary w-3.5 text-center"></i>
                                         <span>Balas</span>
                                     </button>
-                                    @if($payload['has_attachment'])
+                                    <button type="button" data-action="copy-message" role="menuitem"
+                                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
+                                        <i class="fa-regular fa-copy text-[11px] text-primary w-3.5 text-center"></i>
+                                        <span>Salin</span>
+                                    </button>
+                                    <button type="button" data-action="forward-message" role="menuitem"
+                                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
+                                        <i class="fa-solid fa-share text-[11px] text-primary w-3.5 text-center"></i>
+                                        <span>Teruskan</span>
+                                    </button>
+                                    @if($payload['has_attachment'] && ! $payload['is_view_once'])
                                         <button type="button" data-action="download-attachment" role="menuitem"
                                                 class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
                                             <i class="fa-solid fa-download text-[11px] text-primary w-3.5 text-center"></i>
                                             <span>Unduh</span>
                                         </button>
                                     @endif
-                                    @if($isMine)
+                                    @if($isMine && ! $payload['is_deleted_for_everyone'] && ! $payload['is_view_once'])
                                         @if($payload['body'] !== '' || ! $payload['has_attachment'])
                                             <button type="button" data-action="edit-message" role="menuitem"
                                                     class="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors">
@@ -317,87 +333,120 @@
                                                 <span>Ubah Pesan</span>
                                             </button>
                                         @endif
-                                        <div class="my-1 border-t border-slate-100"></div>
-                                        <button type="button" data-action="delete-message" role="menuitem"
-                                                class="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
-                                            <i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i>
-                                            <span>Hapus Pesan</span>
-                                        </button>
                                     @endif
+                                    <div data-menu-delete-divider class="my-1 border-t border-slate-100"></div>
+                                    <button type="button" data-action="delete-message" role="menuitem"
+                                            class="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
+                                        <i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i>
+                                        <span>Hapus</span>
+                                    </button>
                                 </div>
+                                <div data-forwarded-slot></div>
                                 <div data-reply-quote-slot></div>
-                                @if($payload['offer_kg'] !== null || $payload['offer_price'] !== null)
-                                    <div class="mb-2 p-2.5 rounded-xl text-xs {{ $isMine ? 'bg-white/10 border border-white/20 text-emerald-50' : 'bg-emerald-50 border border-emerald-200 text-emerald-950' }}">
-                                        <div class="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }} mb-1">
-                                            <i class="fa-solid fa-scale-balanced"></i>
-                                            <span>Rincian Tawaran Getah</span>
-                                        </div>
-                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold">
-                                            @if($payload['offer_kg'] !== null)
-                                                <span>Berat: {{ number_format($payload['offer_kg'], 1, ',', '.') }} Kg</span>
-                                            @endif
-                                            @if($payload['offer_price'] !== null)
-                                                <span>Harga: Rp {{ number_format($payload['offer_price'], 0, ',', '.') }}/Kg</span>
-                                            @endif
-                                        </div>
-                                        @if($payload['offer_total'] !== null)
-                                            <div class="mt-1 pt-1 border-t {{ $isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary' }} font-extrabold">
-                                                Perkiraan Total: Rp {{ number_format($payload['offer_total'], 0, ',', '.') }}
+                                @if($payload['is_deleted_for_everyone'])
+                                    <p data-deleted-placeholder class="text-xs sm:text-sm italic flex items-center gap-1.5 {{ $isMine ? 'text-emerald-100/80' : 'text-slate-500' }}">
+                                        <i class="fa-solid fa-ban text-xs opacity-75"></i>
+                                        <span>{{ $isMine ? 'Anda telah menghapus pesan ini' : 'Pesan ini telah dihapus' }}</span>
+                                    </p>
+                                @else
+                                    @if($payload['offer_kg'] !== null || $payload['offer_price'] !== null)
+                                        <div data-offer-card class="mb-2 p-2.5 rounded-xl text-xs {{ $isMine ? 'bg-white/10 border border-white/20 text-emerald-50' : 'bg-emerald-50 border border-emerald-200 text-emerald-950' }}">
+                                            <div class="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] {{ $isMine ? 'text-[#D9EF1A]' : 'text-primary' }} mb-1">
+                                                <i class="fa-solid fa-scale-balanced"></i>
+                                                <span>Rincian Tawaran Getah</span>
                                             </div>
-                                        @endif
-                                    </div>
-                                @endif
+                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold">
+                                                @if($payload['offer_kg'] !== null)
+                                                    <span>Berat: {{ number_format($payload['offer_kg'], 1, ',', '.') }} Kg</span>
+                                                @endif
+                                                @if($payload['offer_price'] !== null)
+                                                    <span>Harga: Rp {{ number_format($payload['offer_price'], 0, ',', '.') }}/Kg</span>
+                                                @endif
+                                            </div>
+                                            @if($payload['offer_total'] !== null)
+                                                <div class="mt-1 pt-1 border-t {{ $isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary' }} font-extrabold">
+                                                    Perkiraan Total: Rp {{ number_format($payload['offer_total'], 0, ',', '.') }}
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
 
-                                @if($payload['has_attachment'])
-                                    @if($payload['is_e2ee'])
-                                        <div class="mb-2" data-e2ee-attachment>
-                                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border {{ $isMine ? 'bg-white/10 border-white/20 text-emerald-100' : 'bg-slate-50 border-slate-200 text-slate-700' }} text-xs">
-                                                <i class="fa-solid fa-lock text-xs shrink-0"></i>
-                                                <span>Mendekripsi lampiran terenkripsi...</span>
-                                            </div>
-                                        </div>
-                                    @else
-                                        <div class="mb-2">
-                                            @if($payload['is_image'])
-                                                <button type="button" data-action="open-image-viewer"
-                                                        data-image-src="{{ $payload['attachment_url'] }}"
-                                                        data-image-name="{{ $payload['attachment_name'] }}"
-                                                        data-image-size="{{ $payload['attachment_size_label'] }}"
-                                                        class="relative inline-block max-w-full overflow-hidden rounded-xl border {{ $isMine ? 'border-white/20 bg-black/15' : 'border-slate-200 bg-slate-100' }} cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50"
-                                                        title="Ketuk untuk melihat foto penuh">
-                                                    <img src="{{ $payload['attachment_url'] }}" alt="{{ $payload['attachment_name'] }}" loading="lazy"
-                                                         class="block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity">
-                                                    <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                    @if($payload['is_view_once'])
+                                        <div class="mb-1.5" data-view-once-slot>
+                                            @if($payload['is_view_once_opened'])
+                                                <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs italic {{ $isMine ? 'bg-white/10 border-white/15 text-emerald-100/80' : 'bg-slate-50 border-slate-200 text-slate-500' }}">
+                                                    <span class="w-5 h-5 rounded-full border border-dashed {{ $isMine ? 'border-emerald-200/70' : 'border-slate-400' }} inline-flex items-center justify-center text-[10px]">
+                                                        <i class="fa-solid fa-check text-[9px]"></i>
+                                                    </span>
+                                                    <span>Dibuka</span>
+                                                </div>
+                                            @elseif($isMine)
+                                                <div class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-emerald-50 text-xs font-bold">
+                                                    <span class="w-6 h-6 rounded-full border-2 border-dashed border-[#D9EF1A] text-[#D9EF1A] inline-flex items-center justify-center text-[11px] font-black shrink-0">1</span>
+                                                    <span>Foto &middot; Sekali lihat</span>
+                                                </div>
+                                            @else
+                                                <button type="button" data-action="open-view-once"
+                                                        class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-primary text-xs font-extrabold transition-colors">
+                                                    <span class="w-6 h-6 rounded-full border-2 border-dashed border-primary text-primary inline-flex items-center justify-center text-[11px] font-black shrink-0">1</span>
+                                                    <span class="text-left">
+                                                        <span class="block leading-tight">Foto</span>
+                                                        <span class="block text-[10px] font-semibold text-emerald-700/90">Ketuk untuk lihat sekali</span>
                                                     </span>
                                                 </button>
-                                                <div class="mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
-                                                    <span class="truncate">{{ $payload['attachment_name'] }}</span>
-                                                    <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
-                                                </div>
-                                            @elseif($payload['is_audio'] ?? false)
-                                                <div data-vn-player-src="{{ $payload['attachment_url'] }}"
-                                                     data-vn-name="{{ $payload['attachment_name'] }}"
-                                                     data-vn-mine="{{ $isMine ? '1' : '0' }}"></div>
-                                            @else
-                                                <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
-                                                   class="flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors {{ $isMine ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900' }}">
-                                                    <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 {{ $isMine ? 'bg-white/15 text-[#D9EF1A]' : 'bg-emerald-100 text-primary' }}">
-                                                        <i class="fa-solid fa-file-arrow-down text-sm"></i>
-                                                    </span>
-                                                    <span class="min-w-0 flex-1">
-                                                        <span class="block text-xs font-bold truncate">{{ $payload['attachment_name'] }}</span>
-                                                        <span class="block text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">{{ $payload['attachment_size_label'] }} &middot; Ketuk untuk unduh</span>
-                                                    </span>
-                                                    <i class="fa-solid fa-download text-xs shrink-0 {{ $isMine ? 'text-emerald-100' : 'text-primary' }}"></i>
-                                                </a>
                                             @endif
                                         </div>
+                                    @elseif($payload['has_attachment'])
+                                        @if($payload['is_e2ee'])
+                                            <div class="mb-2" data-e2ee-attachment>
+                                                <div class="flex items-center gap-2.5 p-2.5 rounded-xl border {{ $isMine ? 'bg-white/10 border-white/20 text-emerald-100' : 'bg-slate-50 border-slate-200 text-slate-700' }} text-xs">
+                                                    <i class="fa-solid fa-lock text-xs shrink-0"></i>
+                                                    <span>Mendekripsi lampiran terenkripsi...</span>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <div class="mb-2" data-plain-attachment>
+                                                @if($payload['is_image'])
+                                                    <button type="button" data-action="open-image-viewer"
+                                                            data-image-src="{{ $payload['attachment_url'] }}"
+                                                            data-image-name="{{ $payload['attachment_name'] }}"
+                                                            data-image-size="{{ $payload['attachment_size_label'] }}"
+                                                            class="relative inline-block max-w-full overflow-hidden rounded-xl border {{ $isMine ? 'border-white/20 bg-black/15' : 'border-slate-200 bg-slate-100' }} cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                                            title="Ketuk untuk melihat foto penuh">
+                                                        <img src="{{ $payload['attachment_url'] }}" alt="{{ $payload['attachment_name'] }}" loading="lazy"
+                                                             class="block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity">
+                                                        <span class="pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                                        </span>
+                                                    </button>
+                                                    <div class="mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
+                                                        <span class="truncate">{{ $payload['attachment_name'] }}</span>
+                                                        <span class="shrink-0">{{ $payload['attachment_size_label'] }}</span>
+                                                    </div>
+                                                @elseif($payload['is_audio'] ?? false)
+                                                    <div data-vn-player-src="{{ $payload['attachment_url'] }}"
+                                                         data-vn-name="{{ $payload['attachment_name'] }}"
+                                                         data-vn-mine="{{ $isMine ? '1' : '0' }}"></div>
+                                                @else
+                                                    <a href="{{ $payload['attachment_url'] }}" target="_blank" rel="noopener noreferrer"
+                                                       class="flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors {{ $isMine ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900' }}">
+                                                        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 {{ $isMine ? 'bg-white/15 text-[#D9EF1A]' : 'bg-emerald-100 text-primary' }}">
+                                                            <i class="fa-solid fa-file-arrow-down text-sm"></i>
+                                                        </span>
+                                                        <span class="min-w-0 flex-1">
+                                                            <span class="block text-xs font-bold truncate">{{ $payload['attachment_name'] }}</span>
+                                                            <span class="block text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">{{ $payload['attachment_size_label'] }} &middot; Ketuk untuk unduh</span>
+                                                        </span>
+                                                        <i class="fa-solid fa-download text-xs shrink-0 {{ $isMine ? 'text-emerald-100' : 'text-primary' }}"></i>
+                                                    </a>
+                                                @endif
+                                            </div>
+                                        @endif
                                     @endif
-                                @endif
 
-                                @if($payload['body'] !== '')
-                                    <p data-message-body class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words {{ $payload['is_e2ee'] ? 'italic opacity-80' : '' }}">{{ $payload['is_e2ee'] ? '🔒 Mendekripsi pesan...' : $payload['body'] }}</p>
+                                    @if($payload['body'] !== '')
+                                        <p data-message-body class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words {{ $payload['is_e2ee'] ? 'italic opacity-80' : '' }}">{{ $payload['is_e2ee'] ? '🔒 Mendekripsi pesan...' : $payload['body'] }}</p>
+                                    @endif
                                 @endif
 
                                 <div data-message-footer class="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] {{ $isMine ? 'text-emerald-100' : 'text-slate-600' }}">
@@ -443,6 +492,13 @@
                                 </div>
                             </button>
                             <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="chat-view-once-toggle-btn"
+                                        class="hidden px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-300 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                                        title="Aktifkan foto sekali lihat (otomatis terhapus setelah dibuka penerima)"
+                                        aria-pressed="false">
+                                    <span class="w-4 h-4 rounded-full border border-dashed border-current inline-flex items-center justify-center text-[10px] font-black leading-none">1</span>
+                                    <span class="hidden sm:inline">Sekali Lihat</span>
+                                </button>
                                 <button type="button" id="chat-attachment-inspect-btn" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-[#144842] border border-emerald-200 text-primary hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors" title="Periksa foto atau file sebelum dikirim">
                                     <i class="fa-solid fa-eye text-[11px]"></i>
                                     <span>Lihat</span>
@@ -603,9 +659,15 @@
 <!-- Modal Penampil Foto Penuh (Lightbox) ala WhatsApp -->
 <div id="chat-image-viewer-modal" class="hidden fixed inset-0 z-[70] flex flex-col bg-black/95 text-white" role="dialog" aria-modal="true" aria-labelledby="chat-image-viewer-sender">
     <div class="px-3.5 sm:px-5 py-3 bg-black/70 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-        <div class="min-w-0">
-            <h3 id="chat-image-viewer-sender" class="text-sm font-extrabold text-white truncate">Foto</h3>
-            <p id="chat-image-viewer-meta" class="text-[11px] text-slate-300 truncate"></p>
+        <div class="min-w-0 flex items-center gap-2.5">
+            <span id="chat-image-viewer-viewonce-badge" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold inline-flex items-center gap-1.5 shrink-0">
+                <span class="w-4 h-4 rounded-full border border-dashed border-emerald-300 inline-flex items-center justify-center text-[10px]">1</span>
+                <span>Sekali Lihat</span>
+            </span>
+            <div class="min-w-0">
+                <h3 id="chat-image-viewer-sender" class="text-sm font-extrabold text-white truncate">Foto</h3>
+                <p id="chat-image-viewer-meta" class="text-[11px] text-slate-300 truncate"></p>
+            </div>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button type="button" id="chat-image-viewer-zoom-btn"
@@ -672,8 +734,141 @@
     </div>
 </div>
 
-<!-- Modal Konfirmasi Hapus Pesan Chat -->
-<div id="chat-delete-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-delete-modal-title">
+<!-- Modal Teruskan Pesan ala WhatsApp (Multi-Penerima + E2EE Penuh) -->
+@php
+    $forwardTargets = collect();
+    $seenTargetUserIds = [];
+    foreach ($conversations as $fConv) {
+        $fOther = $fConv->counterpartFor((int) $user->id_user);
+        if ($fOther === null) {
+            continue;
+        }
+        $seenTargetUserIds[(int) $fOther->id_user] = true;
+        $forwardTargets->push([
+            'conv_id' => (int) $fConv->id_conversation,
+            'user_id' => (int) $fOther->id_user,
+            'name' => $fOther->displayName(),
+            'sub' => $fOther->isPengepul()
+                ? ('Pembeli'.($fOther->kabupaten ? ' • '.$fOther->kabupaten : ''))
+                : ('Petani'.($fOther->kabupaten ? ' • '.$fOther->kabupaten : '')),
+            'avatar' => $fOther->avatarUrl(),
+            'is_pengepul' => $fOther->isPengepul(),
+            'send_url' => route('chat.send', $fConv->id_conversation),
+            'show_url' => route('chat.show', $fConv->id_conversation),
+            'peer_key' => $fOther->e2ee_public_key ?? '',
+            'is_current' => (int) $fConv->id_conversation === (int) $activeConversation->id_conversation,
+        ]);
+    }
+    foreach ($kontakTersedia as $fKontak) {
+        if (isset($seenTargetUserIds[(int) $fKontak->id_user])) {
+            continue;
+        }
+        $forwardTargets->push([
+            'conv_id' => 0,
+            'user_id' => (int) $fKontak->id_user,
+            'name' => $fKontak->displayName(),
+            'sub' => $fKontak->isPengepul()
+                ? ('Pembeli'.($fKontak->kabupaten ? ' • '.$fKontak->kabupaten : ''))
+                : ('Petani'.($fKontak->kabupaten ? ' • '.$fKontak->kabupaten : '')),
+            'avatar' => $fKontak->avatarUrl(),
+            'is_pengepul' => $fKontak->isPengepul(),
+            'send_url' => '',
+            'show_url' => '',
+            'peer_key' => $fKontak->e2ee_public_key ?? '',
+            'is_current' => false,
+        ]);
+    }
+@endphp
+<div id="chat-forward-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-900/65" role="dialog" aria-modal="true" aria-labelledby="chat-forward-modal-title">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-primary border border-emerald-200 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-share text-sm"></i>
+                </span>
+                <div class="min-w-0">
+                    <h3 id="chat-forward-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Teruskan Pesan</h3>
+                    <p class="text-[11px] text-slate-600 truncate">Pilih satu atau lebih penerima tujuan</p>
+                </div>
+            </div>
+            <button type="button" id="chat-forward-close-btn" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div class="px-5 pt-3.5 pb-2.5 space-y-2.5 border-b border-slate-100 shrink-0 bg-slate-50/60">
+            <div id="chat-forward-preview" class="p-2.5 rounded-2xl bg-white border border-slate-200 flex items-center gap-2.5">
+                <img id="chat-forward-preview-thumb" src="" alt="Foto" class="hidden w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200">
+                <div class="min-w-0 flex-1">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-primary flex items-center gap-1">
+                        <i class="fa-solid fa-share text-[9px]"></i>
+                        <span>Pesan yang Diteruskan</span>
+                    </p>
+                    <p id="chat-forward-preview-text" class="text-xs text-slate-700 line-clamp-2 mt-0.5 break-words"></p>
+                </div>
+            </div>
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="search" id="chat-forward-search" placeholder="Cari nama penerima..."
+                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary">
+            </div>
+        </div>
+
+        <div id="chat-forward-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 px-3 py-2 custom-scroll">
+            @forelse($forwardTargets as $ft)
+                <label data-forward-item
+                       data-forward-conv-id="{{ $ft['conv_id'] }}"
+                       data-forward-user-id="{{ $ft['user_id'] }}"
+                       data-forward-send-url="{{ $ft['send_url'] }}"
+                       data-forward-show-url="{{ $ft['show_url'] }}"
+                       data-forward-peer-key="{{ $ft['peer_key'] }}"
+                       data-forward-name="{{ $ft['name'] }}"
+                       data-forward-search="{{ mb_strtolower($ft['name'].' '.$ft['sub']) }}"
+                       class="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-emerald-50/70 cursor-pointer transition-colors">
+                    <input type="checkbox" data-forward-checkbox class="w-4 h-4 rounded border-slate-300 text-[#144842] focus:ring-primary shrink-0">
+                    <div class="w-9 h-9 rounded-full overflow-hidden {{ $ft['is_pengepul'] ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-xs shrink-0">
+                        @if($ft['avatar'])
+                            <img src="{{ $ft['avatar'] }}" alt="{{ $ft['name'] }}" class="w-full h-full object-cover">
+                        @elseif($ft['is_pengepul'])
+                            <i class="fa-solid fa-store text-xs"></i>
+                        @else
+                            {{ strtoupper(substr($ft['name'], 0, 1)) }}
+                        @endif
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                            {{ $ft['name'] }}
+                            @if($ft['is_current'])
+                                <span class="ml-1 text-[10px] font-extrabold text-primary bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">Chat Ini</span>
+                            @endif
+                        </p>
+                        <p class="text-[11px] text-slate-500 truncate">{{ $ft['sub'] }}</p>
+                    </div>
+                </label>
+            @empty
+                <p class="p-6 text-center text-xs text-slate-500">Belum ada kontak tujuan tersedia.</p>
+            @endforelse
+        </div>
+
+        <p id="chat-forward-error" class="hidden px-5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 border-t border-rose-100 shrink-0"></p>
+
+        <div class="px-5 py-3.5 border-t border-slate-100 bg-white flex items-center justify-between gap-2 shrink-0">
+            <span id="chat-forward-count" class="text-xs font-bold text-slate-600">0 dipilih</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="chat-forward-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors">
+                    Batal
+                </button>
+                <button type="button" id="chat-forward-submit-btn" disabled class="px-4 py-2 rounded-xl bg-[#144842] hover:bg-[#0F3632] disabled:opacity-50 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+                    <i class="fa-solid fa-share text-[11px]"></i>
+                    <span id="chat-forward-submit-label">Teruskan</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Pesan ala WhatsApp (Hapus untuk Semua / Hapus untuk Saya) -->
+<div id="chat-delete-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-delete-modal-title">
     <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-start gap-3">
             <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
@@ -681,19 +876,22 @@
             </span>
             <div>
                 <h3 id="chat-delete-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900">Hapus Pesan?</h3>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pesan dan lampirannya (jika ada) akan dihapus permanen dari ruang chat ini.</p>
+                <p id="chat-delete-modal-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">Pilih apakah ingin menghapus untuk semua orang atau hanya untuk tampilan Anda.</p>
             </div>
         </div>
 
         <div id="chat-delete-preview" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 line-clamp-3 break-words"></div>
         <p id="chat-delete-error" class="hidden text-xs font-semibold text-rose-600"></p>
 
-        <div class="flex items-center justify-end gap-2">
-            <button type="button" id="chat-delete-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-colors">
-                Batal
+        <div class="flex flex-col gap-2">
+            <button type="button" id="chat-delete-everyone-btn" class="hidden w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
+                Hapus untuk Semua Orang
             </button>
-            <button type="button" id="chat-delete-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
-                Ya, Hapus
+            <button type="button" id="chat-delete-me-btn" class="w-full px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-60 text-rose-700 text-xs sm:text-sm font-bold transition-colors">
+                Hapus untuk Saya
+            </button>
+            <button type="button" id="chat-delete-cancel-btn" class="w-full px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition-colors">
+                Batal
             </button>
         </div>
     </div>
@@ -1106,7 +1304,11 @@
                 }
             }
 
-            if (row.getAttribute('data-has-attachment') === '1') {
+            if (row.getAttribute('data-is-deleted-all') === '1') {
+                return;
+            }
+
+            if (row.getAttribute('data-has-attachment') === '1' && row.getAttribute('data-is-view-once') !== '1') {
                 await renderDecryptedAttachment(row, isMine);
             }
         }
@@ -1253,19 +1455,31 @@
         let activeVnAudio = null;
         let activeReply = null;
         const reactionsStorageKey = 'sipkaret_chat_reactions_' + conversationId;
+        const FWD_REGEX = /^\[\[fwd\]\]\r?\n?/;
         const REPLY_REGEX = /^\[\[reply:(\d+)\|([^\]|]*)\|([^\]]*)\]\]\r?\n?/;
 
         function parseReplyEnvelope(rawText) {
-            const str = String(rawText || '');
+            let str = String(rawText || '');
+            let isForwarded = false;
+            let prefix = '';
+
+            const fwdMatch = str.match(FWD_REGEX);
+            if (fwdMatch) {
+                isForwarded = true;
+                prefix += fwdMatch[0];
+                str = str.slice(fwdMatch[0].length);
+            }
+
             const m = str.match(REPLY_REGEX);
             if (!m) {
-                return { replyId: null, replySender: '', replySnippet: '', prefix: '', text: str };
+                return { isForwarded: isForwarded, replyId: null, replySender: '', replySnippet: '', prefix: prefix, text: str };
             }
             return {
+                isForwarded: isForwarded,
                 replyId: m[1],
                 replySender: m[2] || 'Pengguna',
                 replySnippet: m[3] || 'Pesan',
-                prefix: m[0],
+                prefix: prefix + m[0],
                 text: str.slice(m[0].length),
             };
         }
@@ -1387,6 +1601,17 @@
             const parsed = parseReplyEnvelope(rawText);
             row.setAttribute('data-message-body', parsed.text);
             row.setAttribute('data-reply-prefix', parsed.prefix);
+
+            const fwdSlot = row.querySelector('[data-forwarded-slot]');
+            if (fwdSlot) {
+                fwdSlot.innerHTML = '';
+                if (parsed.isForwarded) {
+                    const fwdBadge = document.createElement('div');
+                    fwdBadge.className = 'mb-1 inline-flex items-center gap-1.5 text-[11px] italic font-semibold ' + (isMine ? 'text-emerald-200/90' : 'text-slate-500');
+                    fwdBadge.innerHTML = '<i class="fa-solid fa-share text-[10px]"></i><span>Diteruskan</span>';
+                    fwdSlot.appendChild(fwdBadge);
+                }
+            }
 
             const quoteSlot = row.querySelector('[data-reply-quote-slot]');
             if (quoteSlot) {
@@ -1816,6 +2041,100 @@
             return Number(num).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         }
 
+        function buildViewOnceCard(isMine, isOpened) {
+            const wrap = document.createElement('div');
+            wrap.className = 'mb-1.5';
+            wrap.setAttribute('data-view-once-slot', '1');
+
+            if (isOpened) {
+                const boxEl = document.createElement('div');
+                boxEl.className = 'inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs italic ' + (isMine
+                    ? 'bg-white/10 border-white/15 text-emerald-100/80'
+                    : 'bg-slate-50 border-slate-200 text-slate-500');
+                boxEl.innerHTML = '<span class="w-5 h-5 rounded-full border border-dashed ' + (isMine ? 'border-emerald-200/70' : 'border-slate-400') + ' inline-flex items-center justify-center text-[10px]"><i class="fa-solid fa-check text-[9px]"></i></span><span>Dibuka</span>';
+                wrap.appendChild(boxEl);
+                return wrap;
+            }
+
+            if (isMine) {
+                const boxEl = document.createElement('div');
+                boxEl.className = 'inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-emerald-50 text-xs font-bold';
+                boxEl.innerHTML = '<span class="w-6 h-6 rounded-full border-2 border-dashed border-[#D9EF1A] text-[#D9EF1A] inline-flex items-center justify-center text-[11px] font-black shrink-0">1</span><span>Foto &middot; Sekali lihat</span>';
+                wrap.appendChild(boxEl);
+                return wrap;
+            }
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-action', 'open-view-once');
+            btn.className = 'inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-primary text-xs font-extrabold transition-colors';
+            btn.innerHTML = '<span class="w-6 h-6 rounded-full border-2 border-dashed border-primary text-primary inline-flex items-center justify-center text-[11px] font-black shrink-0">1</span><span class="text-left"><span class="block leading-tight">Foto</span><span class="block text-[10px] font-semibold text-emerald-700/90">Ketuk untuk lihat sekali</span></span>';
+            wrap.appendChild(btn);
+            return wrap;
+        }
+
+        function markRowDeletedForEveryoneInUi(row) {
+            if (!row) return;
+            const bubble = row.firstElementChild;
+            if (!bubble) return;
+            const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
+
+            row.setAttribute('data-is-deleted-all', '1');
+            row.setAttribute('data-is-e2ee', '0');
+            row.setAttribute('data-message-body', '');
+            row.setAttribute('data-cipher-body', '');
+            row.setAttribute('data-has-attachment', '0');
+            row.setAttribute('data-is-view-once', '0');
+            row.setAttribute('data-is-view-once-opened', '0');
+            row.removeAttribute('data-offer-kg');
+            row.removeAttribute('data-offer-price');
+
+            const fwdSlot = bubble.querySelector('[data-forwarded-slot]');
+            if (fwdSlot) fwdSlot.innerHTML = '';
+            const quoteSlot = bubble.querySelector('[data-reply-quote-slot]');
+            if (quoteSlot) quoteSlot.innerHTML = '';
+
+            bubble.querySelectorAll('[data-offer-card], [data-e2ee-attachment], [data-plain-attachment], [data-view-once-slot], [data-message-body], [data-deleted-placeholder]').forEach(function(el) {
+                el.remove();
+            });
+            const editedBadge = bubble.querySelector('[data-edited-badge]');
+            if (editedBadge) editedBadge.remove();
+            const reactionPill = bubble.querySelector('[data-reaction-pill]');
+            if (reactionPill) {
+                reactionPill.textContent = '';
+                reactionPill.classList.add('hidden');
+            }
+
+            const placeholder = document.createElement('p');
+            placeholder.setAttribute('data-deleted-placeholder', '1');
+            placeholder.className = 'text-xs sm:text-sm italic flex items-center gap-1.5 ' + (isMine ? 'text-emerald-100/80' : 'text-slate-500');
+            placeholder.innerHTML = '<i class="fa-solid fa-ban text-xs opacity-75"></i><span>' + (isMine ? 'Anda telah menghapus pesan ini' : 'Pesan ini telah dihapus') + '</span>';
+
+            const footerEl = bubble.querySelector('[data-message-footer]');
+            if (footerEl) {
+                bubble.insertBefore(placeholder, footerEl);
+            } else {
+                bubble.appendChild(placeholder);
+            }
+        }
+
+        function markRowViewOnceOpenedInUi(row) {
+            if (!row) return;
+            const bubble = row.firstElementChild;
+            if (!bubble) return;
+            const isMine = Number(row.getAttribute('data-sender-id')) === currentUserId;
+            row.setAttribute('data-is-view-once-opened', '1');
+            row.setAttribute('data-has-attachment', '0');
+            row.setAttribute('data-attachment-url', '');
+            row.setAttribute('data-download-url', '');
+
+            const oldSlot = bubble.querySelector('[data-view-once-slot]');
+            const freshSlot = buildViewOnceCard(isMine, true);
+            if (oldSlot) {
+                oldSlot.replaceWith(freshSlot);
+            }
+        }
+
         function appendMessageBubble(msg) {
             if (!box || document.querySelector('[data-message-id="' + msg.id + '"]')) {
                 return;
@@ -1839,7 +2158,10 @@
             }
 
             const isMine = Number(msg.sender_id) === currentUserId;
-            const isE2ee = Boolean(msg.is_e2ee);
+            const isDeletedAll = Boolean(msg.is_deleted_for_everyone);
+            const isViewOnce = !isDeletedAll && Boolean(msg.is_view_once);
+            const isViewOnceOpened = isViewOnce && Boolean(msg.is_view_once_opened);
+            const isE2ee = !isDeletedAll && Boolean(msg.is_e2ee);
 
             const row = document.createElement('div');
             row.className = 'flex sip-msg-in ' + (isMine ? 'justify-end' : 'justify-start');
@@ -1849,11 +2171,17 @@
             row.setAttribute('data-is-e2ee', isE2ee ? '1' : '0');
             row.setAttribute('data-message-body', isE2ee ? '' : String(msg.body || ''));
             row.setAttribute('data-cipher-body', isE2ee ? String(msg.body || '') : '');
-            row.setAttribute('data-has-attachment', msg.has_attachment ? '1' : '0');
-            if (msg.attachment_url) row.setAttribute('data-attachment-url', String(msg.attachment_url));
-            row.setAttribute('data-download-url', (!isE2ee && msg.attachment_url) ? String(msg.attachment_url) : '');
+            row.setAttribute('data-has-attachment', (!isDeletedAll && !isViewOnceOpened && msg.has_attachment) ? '1' : '0');
+            if (msg.attachment_url && !isDeletedAll && !isViewOnceOpened) row.setAttribute('data-attachment-url', String(msg.attachment_url));
+            row.setAttribute('data-download-url', (!isE2ee && !isViewOnce && !isDeletedAll && msg.attachment_url) ? String(msg.attachment_url) : '');
             row.setAttribute('data-download-name', String(msg.attachment_name || 'lampiran'));
-            if (msg.attachment_meta_encrypted) row.setAttribute('data-attachment-meta-encrypted', String(msg.attachment_meta_encrypted));
+            if (msg.attachment_meta_encrypted && !isDeletedAll && !isViewOnceOpened) row.setAttribute('data-attachment-meta-encrypted', String(msg.attachment_meta_encrypted));
+            row.setAttribute('data-is-deleted-all', isDeletedAll ? '1' : '0');
+            row.setAttribute('data-is-view-once', isViewOnce ? '1' : '0');
+            row.setAttribute('data-is-view-once-opened', isViewOnceOpened ? '1' : '0');
+            if (msg.view_once_open_url) row.setAttribute('data-view-once-url', String(msg.view_once_open_url));
+            if (msg.offer_kg !== null && msg.offer_kg !== undefined) row.setAttribute('data-offer-kg', String(msg.offer_kg));
+            if (msg.offer_price !== null && msg.offer_price !== undefined) row.setAttribute('data-offer-price', String(msg.offer_price));
             if (msg.edit_url) row.setAttribute('data-edit-url', String(msg.edit_url));
             if (msg.delete_url) row.setAttribute('data-delete-url', String(msg.delete_url));
 
@@ -1885,6 +2213,7 @@
             menu.className = 'hidden absolute ' + (isMine ? 'right-0' : 'left-0') + ' top-full mt-1.5 w-48 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-xl py-1.5 z-[65]';
 
             const emojiBar = document.createElement('div');
+            emojiBar.setAttribute('data-menu-emoji-bar', '');
             emojiBar.className = 'px-2.5 py-1.5 flex items-center justify-between gap-1 border-b border-slate-100';
             ['👍', '❤️', '😂', '😮', '🙏'].forEach(function(emoji) {
                 const emBtn = document.createElement('button');
@@ -1905,7 +2234,23 @@
             replyBtn.innerHTML = '<i class="fa-solid fa-reply text-[11px] text-primary w-3.5 text-center"></i><span>Balas</span>';
             menu.appendChild(replyBtn);
 
-            if (msg.has_attachment) {
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.setAttribute('data-action', 'copy-message');
+            copyBtn.setAttribute('role', 'menuitem');
+            copyBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+            copyBtn.innerHTML = '<i class="fa-regular fa-copy text-[11px] text-primary w-3.5 text-center"></i><span>Salin</span>';
+            menu.appendChild(copyBtn);
+
+            const forwardBtn = document.createElement('button');
+            forwardBtn.type = 'button';
+            forwardBtn.setAttribute('data-action', 'forward-message');
+            forwardBtn.setAttribute('role', 'menuitem');
+            forwardBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-slate-800 hover:bg-emerald-50 hover:text-primary flex items-center gap-2.5 transition-colors';
+            forwardBtn.innerHTML = '<i class="fa-solid fa-share text-[11px] text-primary w-3.5 text-center"></i><span>Teruskan</span>';
+            menu.appendChild(forwardBtn);
+
+            if (msg.has_attachment && !isViewOnce && !isDeletedAll) {
                 const dlBtn = document.createElement('button');
                 dlBtn.type = 'button';
                 dlBtn.setAttribute('data-action', 'download-attachment');
@@ -1915,7 +2260,7 @@
                 menu.appendChild(dlBtn);
             }
 
-            if (isMine) {
+            if (isMine && !isViewOnce && !isDeletedAll) {
                 if ((msg.body && String(msg.body).trim() !== '') || !msg.has_attachment) {
                     const editBtn = document.createElement('button');
                     editBtn.type = 'button';
@@ -1925,172 +2270,191 @@
                     editBtn.innerHTML = '<i class="fa-solid fa-pen text-[11px] text-primary w-3.5 text-center"></i><span>Ubah Pesan</span>';
                     menu.appendChild(editBtn);
                 }
-
-                const divider = document.createElement('div');
-                divider.className = 'my-1 border-t border-slate-100';
-                menu.appendChild(divider);
-
-                const delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.setAttribute('data-action', 'delete-message');
-                delBtn.setAttribute('role', 'menuitem');
-                delBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors';
-                delBtn.innerHTML = '<i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i><span>Hapus Pesan</span>';
-                menu.appendChild(delBtn);
             }
+
+            const divider = document.createElement('div');
+            divider.setAttribute('data-menu-delete-divider', '');
+            divider.className = 'my-1 border-t border-slate-100';
+            menu.appendChild(divider);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.setAttribute('data-action', 'delete-message');
+            delBtn.setAttribute('role', 'menuitem');
+            delBtn.className = 'w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors';
+            delBtn.innerHTML = '<i class="fa-solid fa-trash text-[11px] text-rose-600 w-3.5 text-center"></i><span>Hapus</span>';
+            menu.appendChild(delBtn);
             bubble.appendChild(menu);
+
+            const fwdSlot = document.createElement('div');
+            fwdSlot.setAttribute('data-forwarded-slot', '');
+            bubble.appendChild(fwdSlot);
 
             const replySlot = document.createElement('div');
             replySlot.setAttribute('data-reply-quote-slot', '');
             bubble.appendChild(replySlot);
 
-            if (msg.offer_kg !== null || msg.offer_price !== null) {
-                const offerBox = document.createElement('div');
-                offerBox.className = 'mb-2 p-2.5 rounded-xl text-xs ' + (isMine
-                    ? 'bg-white/10 border border-white/20 text-emerald-50'
-                    : 'bg-emerald-50 border border-emerald-200 text-emerald-950');
+            if (isDeletedAll) {
+                const placeholder = document.createElement('p');
+                placeholder.setAttribute('data-deleted-placeholder', '1');
+                placeholder.className = 'text-xs sm:text-sm italic flex items-center gap-1.5 ' + (isMine ? 'text-emerald-100/80' : 'text-slate-500');
+                placeholder.innerHTML = '<i class="fa-solid fa-ban text-xs opacity-75"></i><span>' + (isMine ? 'Anda telah menghapus pesan ini' : 'Pesan ini telah dihapus') + '</span>';
+                bubble.appendChild(placeholder);
+            } else {
+                if (msg.offer_kg !== null || msg.offer_price !== null) {
+                    const offerBox = document.createElement('div');
+                    offerBox.setAttribute('data-offer-card', '1');
+                    offerBox.className = 'mb-2 p-2.5 rounded-xl text-xs ' + (isMine
+                        ? 'bg-white/10 border border-white/20 text-emerald-50'
+                        : 'bg-emerald-50 border border-emerald-200 text-emerald-950');
 
-                const offerHead = document.createElement('div');
-                offerHead.className = 'flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] mb-1 ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
-                const icon = document.createElement('i');
-                icon.className = 'fa-solid fa-scale-balanced';
-                const headText = document.createElement('span');
-                headText.textContent = 'Rincian Tawaran Getah';
-                offerHead.appendChild(icon);
-                offerHead.appendChild(headText);
-                offerBox.appendChild(offerHead);
+                    const offerHead = document.createElement('div');
+                    offerHead.className = 'flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-[11px] mb-1 ' + (isMine ? 'text-[#D9EF1A]' : 'text-primary');
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-scale-balanced';
+                    const headText = document.createElement('span');
+                    headText.textContent = 'Rincian Tawaran Getah';
+                    offerHead.appendChild(icon);
+                    offerHead.appendChild(headText);
+                    offerBox.appendChild(offerHead);
 
-                const detail = document.createElement('div');
-                detail.className = 'flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold';
-                if (msg.offer_kg !== null) {
-                    const kgSpan = document.createElement('span');
-                    kgSpan.textContent = 'Berat: ' + formatKg(msg.offer_kg) + ' Kg';
-                    detail.appendChild(kgSpan);
-                }
-                if (msg.offer_price !== null) {
-                    const priceSpan = document.createElement('span');
-                    priceSpan.textContent = 'Harga: ' + formatRupiah(msg.offer_price) + '/Kg';
-                    detail.appendChild(priceSpan);
-                }
-                offerBox.appendChild(detail);
+                    const detail = document.createElement('div');
+                    detail.className = 'flex flex-wrap items-center gap-x-3 gap-y-0.5 font-bold';
+                    if (msg.offer_kg !== null) {
+                        const kgSpan = document.createElement('span');
+                        kgSpan.textContent = 'Berat: ' + formatKg(msg.offer_kg) + ' Kg';
+                        detail.appendChild(kgSpan);
+                    }
+                    if (msg.offer_price !== null) {
+                        const priceSpan = document.createElement('span');
+                        priceSpan.textContent = 'Harga: ' + formatRupiah(msg.offer_price) + '/Kg';
+                        detail.appendChild(priceSpan);
+                    }
+                    offerBox.appendChild(detail);
 
-                if (msg.offer_total !== null) {
-                    const totalEl = document.createElement('div');
-                    totalEl.className = 'mt-1 pt-1 border-t font-extrabold ' + (isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary');
-                    totalEl.textContent = 'Perkiraan Total: ' + formatRupiah(msg.offer_total);
-                    offerBox.appendChild(totalEl);
-                }
-                bubble.appendChild(offerBox);
-            }
-
-            if (msg.has_attachment && msg.attachment_url) {
-                const attWrap = document.createElement('div');
-                attWrap.className = 'mb-2';
-
-                if (isE2ee) {
-                    attWrap.setAttribute('data-e2ee-attachment', '1');
-                    const loadingBox = document.createElement('div');
-                    loadingBox.className = 'flex items-center gap-2 p-2.5 rounded-xl border text-xs ' + (isMine
-                        ? 'bg-white/10 border-white/20 text-emerald-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-600');
-                    const lockIcon = document.createElement('i');
-                    lockIcon.className = 'fa-solid fa-lock text-xs';
-                    const loadingText = document.createElement('span');
-                    loadingText.textContent = 'Mendekripsi lampiran terenkripsi...';
-                    loadingBox.appendChild(lockIcon);
-                    loadingBox.appendChild(loadingText);
-                    attWrap.appendChild(loadingBox);
-                } else if (msg.is_image) {
-                    const imgBtn = document.createElement('button');
-                    imgBtn.type = 'button';
-                    imgBtn.setAttribute('data-action', 'open-image-viewer');
-                    imgBtn.setAttribute('data-image-src', msg.attachment_url);
-                    imgBtn.setAttribute('data-image-name', msg.attachment_name || 'Foto');
-                    imgBtn.setAttribute('data-image-size', msg.attachment_size_label || '');
-                    imgBtn.title = 'Ketuk untuk melihat foto penuh';
-                    imgBtn.className = 'relative inline-block max-w-full overflow-hidden rounded-xl border cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50 ' + (isMine
-                        ? 'border-white/20 bg-black/15'
-                        : 'border-slate-200 bg-slate-100');
-
-                    const imgEl = document.createElement('img');
-                    imgEl.src = msg.attachment_url;
-                    imgEl.alt = msg.attachment_name || 'Foto lampiran';
-                    imgEl.className = 'block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity';
-                    imgEl.addEventListener('load', () => scrollToBottom(false));
-                    imgBtn.appendChild(imgEl);
-
-                    const zoomHint = document.createElement('span');
-                    zoomHint.className = 'pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity';
-                    zoomHint.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus text-xs"></i>';
-                    imgBtn.appendChild(zoomHint);
-                    attWrap.appendChild(imgBtn);
-
-                    const imgCap = document.createElement('div');
-                    imgCap.className = 'mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
-                    const nameSpan = document.createElement('span');
-                    nameSpan.className = 'truncate';
-                    nameSpan.textContent = msg.attachment_name || 'Foto';
-                    const sizeSpan = document.createElement('span');
-                    sizeSpan.className = 'shrink-0';
-                    sizeSpan.textContent = msg.attachment_size_label || '';
-                    imgCap.appendChild(nameSpan);
-                    imgCap.appendChild(sizeSpan);
-                    attWrap.appendChild(imgCap);
-                } else if (msg.is_audio) {
-                    attWrap.appendChild(buildWhatsAppVnPlayer(msg.attachment_url, isMine, msg.attachment_name || 'pesan-suara.webm'));
-                } else {
-                    const fileLink = document.createElement('a');
-                    fileLink.href = msg.attachment_url;
-                    fileLink.target = '_blank';
-                    fileLink.rel = 'noopener noreferrer';
-                    fileLink.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors ' + (isMine
-                        ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
-                        : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900');
-
-                    const iconWrap = document.createElement('span');
-                    iconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ' + (isMine
-                        ? 'bg-white/15 text-[#D9EF1A]'
-                        : 'bg-emerald-100 text-primary');
-                    const fileIcon = document.createElement('i');
-                    fileIcon.className = 'fa-solid fa-file-arrow-down text-sm';
-                    iconWrap.appendChild(fileIcon);
-
-                    const infoWrap = document.createElement('span');
-                    infoWrap.className = 'min-w-0 flex-1';
-                    const fileTitle = document.createElement('span');
-                    fileTitle.className = 'block text-xs font-bold truncate';
-                    fileTitle.textContent = msg.attachment_name || 'Lampiran';
-                    const fileMeta = document.createElement('span');
-                    fileMeta.className = 'block text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
-                    fileMeta.textContent = (msg.attachment_size_label || '') + ' · Ketuk untuk unduh';
-                    infoWrap.appendChild(fileTitle);
-                    infoWrap.appendChild(fileMeta);
-
-                    const dlIcon = document.createElement('i');
-                    dlIcon.className = 'fa-solid fa-download text-xs shrink-0 ' + (isMine ? 'text-emerald-100' : 'text-primary');
-
-                    fileLink.appendChild(iconWrap);
-                    fileLink.appendChild(infoWrap);
-                    fileLink.appendChild(dlIcon);
-                    attWrap.appendChild(fileLink);
+                    if (msg.offer_total !== null) {
+                        const totalEl = document.createElement('div');
+                        totalEl.className = 'mt-1 pt-1 border-t font-extrabold ' + (isMine ? 'border-white/20 text-[#D9EF1A]' : 'border-emerald-200 text-primary');
+                        totalEl.textContent = 'Perkiraan Total: ' + formatRupiah(msg.offer_total);
+                        offerBox.appendChild(totalEl);
+                    }
+                    bubble.appendChild(offerBox);
                 }
 
-                bubble.appendChild(attWrap);
-            }
+                if (isViewOnce) {
+                    bubble.appendChild(buildViewOnceCard(isMine, isViewOnceOpened));
+                } else if (msg.has_attachment && msg.attachment_url) {
+                    const attWrap = document.createElement('div');
+                    attWrap.className = 'mb-2';
 
-            if (msg.body && String(msg.body).trim() !== '') {
-                const bodyP = document.createElement('p');
-                bodyP.setAttribute('data-message-body', '');
-                bodyP.className = 'text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words' + (isE2ee ? ' italic opacity-80' : '');
-                bodyP.textContent = isE2ee ? '🔒 Mendekripsi pesan...' : msg.body;
-                bubble.appendChild(bodyP);
+                    if (isE2ee) {
+                        attWrap.setAttribute('data-e2ee-attachment', '1');
+                        const loadingBox = document.createElement('div');
+                        loadingBox.className = 'flex items-center gap-2 p-2.5 rounded-xl border text-xs ' + (isMine
+                            ? 'bg-white/10 border-white/20 text-emerald-100'
+                            : 'bg-slate-50 border-slate-200 text-slate-600');
+                        const lockIcon = document.createElement('i');
+                        lockIcon.className = 'fa-solid fa-lock text-xs';
+                        const loadingText = document.createElement('span');
+                        loadingText.textContent = 'Mendekripsi lampiran terenkripsi...';
+                        loadingBox.appendChild(lockIcon);
+                        loadingBox.appendChild(loadingText);
+                        attWrap.appendChild(loadingBox);
+                    } else if (msg.is_image) {
+                        attWrap.setAttribute('data-plain-attachment', '1');
+                        const imgBtn = document.createElement('button');
+                        imgBtn.type = 'button';
+                        imgBtn.setAttribute('data-action', 'open-image-viewer');
+                        imgBtn.setAttribute('data-image-src', msg.attachment_url);
+                        imgBtn.setAttribute('data-image-name', msg.attachment_name || 'Foto');
+                        imgBtn.setAttribute('data-image-size', msg.attachment_size_label || '');
+                        imgBtn.title = 'Ketuk untuk melihat foto penuh';
+                        imgBtn.className = 'relative inline-block max-w-full overflow-hidden rounded-xl border cursor-zoom-in group text-left align-top focus:outline-none focus:ring-2 focus:ring-primary/50 ' + (isMine
+                            ? 'border-white/20 bg-black/15'
+                            : 'border-slate-200 bg-slate-100');
+
+                        const imgEl = document.createElement('img');
+                        imgEl.src = msg.attachment_url;
+                        imgEl.alt = msg.attachment_name || 'Foto lampiran';
+                        imgEl.className = 'block max-h-72 max-w-[235px] sm:max-w-[290px] w-auto h-auto rounded-xl object-contain group-hover:opacity-95 transition-opacity';
+                        imgEl.addEventListener('load', () => scrollToBottom(false));
+                        imgBtn.appendChild(imgEl);
+
+                        const zoomHint = document.createElement('span');
+                        zoomHint.className = 'pointer-events-none absolute bottom-2 right-2 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity';
+                        zoomHint.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus text-xs"></i>';
+                        imgBtn.appendChild(zoomHint);
+                        attWrap.appendChild(imgBtn);
+
+                        const imgCap = document.createElement('div');
+                        imgCap.className = 'mt-1 max-w-[235px] sm:max-w-[290px] flex items-center justify-between gap-2 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'truncate';
+                        nameSpan.textContent = msg.attachment_name || 'Foto';
+                        const sizeSpan = document.createElement('span');
+                        sizeSpan.className = 'shrink-0';
+                        sizeSpan.textContent = msg.attachment_size_label || '';
+                        imgCap.appendChild(nameSpan);
+                        imgCap.appendChild(sizeSpan);
+                        attWrap.appendChild(imgCap);
+                    } else if (msg.is_audio) {
+                        attWrap.setAttribute('data-plain-attachment', '1');
+                        attWrap.appendChild(buildWhatsAppVnPlayer(msg.attachment_url, isMine, msg.attachment_name || 'pesan-suara.webm'));
+                    } else {
+                        attWrap.setAttribute('data-plain-attachment', '1');
+                        const fileLink = document.createElement('a');
+                        fileLink.href = msg.attachment_url;
+                        fileLink.target = '_blank';
+                        fileLink.rel = 'noopener noreferrer';
+                        fileLink.className = 'flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors ' + (isMine
+                            ? 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+                            : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 text-slate-900');
+
+                        const iconWrap = document.createElement('span');
+                        iconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ' + (isMine
+                            ? 'bg-white/15 text-[#D9EF1A]'
+                            : 'bg-emerald-100 text-primary');
+                        const fileIcon = document.createElement('i');
+                        fileIcon.className = 'fa-solid fa-file-arrow-down text-sm';
+                        iconWrap.appendChild(fileIcon);
+
+                        const infoWrap = document.createElement('span');
+                        infoWrap.className = 'min-w-0 flex-1';
+                        const fileTitle = document.createElement('span');
+                        fileTitle.className = 'block text-xs font-bold truncate';
+                        fileTitle.textContent = msg.attachment_name || 'Lampiran';
+                        const fileMeta = document.createElement('span');
+                        fileMeta.className = 'block text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
+                        fileMeta.textContent = (msg.attachment_size_label || '') + ' · Ketuk untuk unduh';
+                        infoWrap.appendChild(fileTitle);
+                        infoWrap.appendChild(fileMeta);
+
+                        const dlIcon = document.createElement('i');
+                        dlIcon.className = 'fa-solid fa-download text-xs shrink-0 ' + (isMine ? 'text-emerald-100' : 'text-primary');
+
+                        fileLink.appendChild(iconWrap);
+                        fileLink.appendChild(infoWrap);
+                        fileLink.appendChild(dlIcon);
+                        attWrap.appendChild(fileLink);
+                    }
+
+                    bubble.appendChild(attWrap);
+                }
+
+                if (msg.body && String(msg.body).trim() !== '') {
+                    const bodyP = document.createElement('p');
+                    bodyP.setAttribute('data-message-body', '');
+                    bodyP.className = 'text-sm sm:text-[15px] leading-relaxed whitespace-pre-line break-words' + (isE2ee ? ' italic opacity-80' : '');
+                    bodyP.textContent = isE2ee ? '🔒 Mendekripsi pesan...' : msg.body;
+                    bubble.appendChild(bodyP);
+                }
             }
 
             const meta = document.createElement('div');
             meta.setAttribute('data-message-footer', '');
             meta.className = 'mt-1.5 flex items-center justify-end gap-1.5 text-[11px] ' + (isMine ? 'text-emerald-100' : 'text-slate-600');
 
-            if (msg.is_edited) {
+            if (msg.is_edited && !isDeletedAll) {
                 const editedBadge = document.createElement('span');
                 editedBadge.setAttribute('data-edited-badge', '');
                 editedBadge.className = 'italic opacity-85';
@@ -2126,15 +2490,29 @@
                 lastId = Number(msg.id);
             }
 
-            if (isE2ee) {
-                decryptRowInPlace(row);
-            } else if (msg.body && String(msg.body).trim() !== '') {
-                applyBodyAndReplyToRow(row, String(msg.body), isMine);
+            if (!isDeletedAll) {
+                if (isE2ee) {
+                    decryptRowInPlace(row);
+                } else if (msg.body && String(msg.body).trim() !== '') {
+                    applyBodyAndReplyToRow(row, String(msg.body), isMine);
+                }
             }
         }
 
         function syncMessageBodyAndEditedState(row, msg) {
             if (!row || !msg) return;
+            if (msg.is_deleted_for_everyone) {
+                if (row.getAttribute('data-is-deleted-all') !== '1') {
+                    markRowDeletedForEveryoneInUi(row);
+                }
+                return;
+            }
+            if (msg.is_view_once && msg.is_view_once_opened) {
+                if (row.getAttribute('data-is-view-once-opened') !== '1') {
+                    markRowViewOnceOpenedInUi(row);
+                }
+                return;
+            }
             const bubble = row.firstElementChild;
             if (!bubble) return;
 
@@ -2488,13 +2866,103 @@
         const editCancelBtn = document.getElementById('chat-edit-cancel-btn');
 
         const deleteModal = document.getElementById('chat-delete-modal');
+        const deleteModalDesc = document.getElementById('chat-delete-modal-desc');
         const deletePreview = document.getElementById('chat-delete-preview');
         const deleteError = document.getElementById('chat-delete-error');
-        const deleteConfirmBtn = document.getElementById('chat-delete-confirm-btn');
+        const deleteEveryoneBtn = document.getElementById('chat-delete-everyone-btn');
+        const deleteMeBtn = document.getElementById('chat-delete-me-btn');
         const deleteCancelBtn = document.getElementById('chat-delete-cancel-btn');
+
+        const forwardModal = document.getElementById('chat-forward-modal');
+        const forwardCloseBtn = document.getElementById('chat-forward-close-btn');
+        const forwardCancelBtn = document.getElementById('chat-forward-cancel-btn');
+        const forwardSubmitBtn = document.getElementById('chat-forward-submit-btn');
+        const forwardSubmitLabel = document.getElementById('chat-forward-submit-label');
+        const forwardCountEl = document.getElementById('chat-forward-count');
+        const forwardSearchInput = document.getElementById('chat-forward-search');
+        const forwardPreviewThumb = document.getElementById('chat-forward-preview-thumb');
+        const forwardPreviewText = document.getElementById('chat-forward-preview-text');
+        const forwardError = document.getElementById('chat-forward-error');
+        const ensureConversationUrl = @json(route('chat.ensure'));
 
         let activeEditRow = null;
         let activeDeleteRow = null;
+        let activeForwardRow = null;
+        let chatToastTimer = null;
+
+        function showChatActionToast(message, actionLabel, actionHref) {
+            const prev = document.getElementById('sipkaret-chat-action-toast');
+            if (prev) prev.remove();
+            if (chatToastTimer) clearTimeout(chatToastTimer);
+
+            const toast = document.createElement('div');
+            toast.id = 'sipkaret-chat-action-toast';
+            toast.className = 'fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[75] px-4 py-2.5 rounded-2xl bg-[#0D2E2B] text-white text-xs font-bold shadow-2xl border border-emerald-400/30 flex items-center gap-3 max-w-[92vw]';
+
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle-check text-[#D9EF1A] shrink-0';
+            toast.appendChild(icon);
+
+            const txt = document.createElement('span');
+            txt.className = 'truncate';
+            txt.textContent = message;
+            toast.appendChild(txt);
+
+            if (actionLabel && actionHref) {
+                const link = document.createElement('a');
+                link.href = actionHref;
+                link.className = 'px-2.5 py-1 rounded-lg bg-[#D9EF1A] text-[#0D2E2B] text-[11px] font-extrabold shrink-0 hover:brightness-95 transition';
+                link.textContent = actionLabel;
+                toast.appendChild(link);
+            }
+
+            document.body.appendChild(toast);
+            chatToastTimer = setTimeout(function() {
+                if (toast && toast.parentNode) toast.remove();
+            }, actionHref ? 4500 : 2200);
+        }
+
+        function buildCopyableTextForRow(row) {
+            if (!row || row.getAttribute('data-is-deleted-all') === '1') return '';
+            const plain = (row.getAttribute('data-message-body') || '').trim();
+            if (plain !== '') return plain;
+            const kg = row.getAttribute('data-offer-kg') || '';
+            const price = row.getAttribute('data-offer-price') || '';
+            if (kg || price) {
+                const parts = ['Rincian Tawaran Getah'];
+                if (kg) parts.push('Berat: ' + formatKg(kg) + ' Kg');
+                if (price) parts.push('Harga: ' + formatRupiah(price) + '/Kg');
+                if (kg && price) parts.push('Perkiraan Total: ' + formatRupiah(Number(kg) * Number(price)));
+                return parts.join('\n');
+            }
+            return '';
+        }
+
+        async function copyMessageFromRow(row) {
+            const text = buildCopyableTextForRow(row);
+            if (!text) {
+                showChatActionToast('Tidak ada teks untuk disalin.');
+                return;
+            }
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                }
+                showChatActionToast('Pesan disalin ke clipboard');
+            } catch (err) {
+                showChatActionToast('Gagal menyalin pesan.');
+            }
+        }
 
         function closeEditModal() {
             if (editModal) editModal.classList.add('hidden');
@@ -2562,6 +3030,26 @@
 
             if (willOpen) {
                 const isMine = bubble.getAttribute('data-chat-bubble') === 'mine';
+                const isDeletedAll = row?.getAttribute('data-is-deleted-all') === '1';
+                const isViewOnce = row?.getAttribute('data-is-view-once') === '1';
+                const hasCopyableText = buildCopyableTextForRow(row) !== '';
+
+                const emojiBarEl = menu.querySelector('[data-menu-emoji-bar]');
+                const replyItem = menu.querySelector('[data-action="reply-message"]');
+                const copyItem = menu.querySelector('[data-action="copy-message"]');
+                const fwdItem = menu.querySelector('[data-action="forward-message"]');
+                const dlItem = menu.querySelector('[data-action="download-attachment"]');
+                const editItem = menu.querySelector('[data-action="edit-message"]');
+                const delDiv = menu.querySelector('[data-menu-delete-divider]');
+
+                if (emojiBarEl) emojiBarEl.classList.toggle('hidden', isDeletedAll);
+                if (replyItem) replyItem.classList.toggle('hidden', isDeletedAll);
+                if (copyItem) copyItem.classList.toggle('hidden', isDeletedAll || !hasCopyableText);
+                if (fwdItem) fwdItem.classList.toggle('hidden', isDeletedAll || isViewOnce);
+                if (dlItem) dlItem.classList.toggle('hidden', isDeletedAll || isViewOnce);
+                if (editItem) editItem.classList.toggle('hidden', isDeletedAll || isViewOnce);
+                if (delDiv) delDiv.classList.toggle('hidden', isDeletedAll);
+
                 const bubbleRect = bubble.getBoundingClientRect();
                 const anchorRect = btn ? btn.getBoundingClientRect() : bubbleRect;
 
@@ -2613,12 +3101,13 @@
             }
         }
 
-        // Modal Penampil Foto Penuh (Lightbox) ala WhatsApp
+        // Modal Penampil Foto Penuh (Lightbox) ala WhatsApp (Mendukung Foto Biasa & Foto Sekali Lihat)
         const imageViewerModal = document.getElementById('chat-image-viewer-modal');
         const imageViewerImg = document.getElementById('chat-image-viewer-img');
         const imageViewerStage = document.getElementById('chat-image-viewer-stage');
         const imageViewerSender = document.getElementById('chat-image-viewer-sender');
         const imageViewerMeta = document.getElementById('chat-image-viewer-meta');
+        const imageViewerViewOnceBadge = document.getElementById('chat-image-viewer-viewonce-badge');
         const imageViewerCaptionBar = document.getElementById('chat-image-viewer-caption-bar');
         const imageViewerCaption = document.getElementById('chat-image-viewer-caption');
         const imageViewerZoomBtn = document.getElementById('chat-image-viewer-zoom-btn');
@@ -2628,6 +3117,7 @@
         let imageViewerZoomed = false;
         let imageViewerCurrentSrc = '';
         let imageViewerCurrentName = 'foto.jpg';
+        let imageViewerActiveViewOnce = null;
 
         function setImageViewerZoom(zoomed) {
             imageViewerZoomed = Boolean(zoomed);
@@ -2659,12 +3149,15 @@
             const footerTime = row?.querySelector('[data-message-footer]')?.textContent?.replace(/Diedit\s*·\s*/i, '').trim() || '';
             const caption = (row?.getAttribute('data-message-body') || '').trim();
 
+            imageViewerActiveViewOnce = null;
             imageViewerCurrentSrc = src;
             imageViewerCurrentName = imgName;
             setImageViewerZoom(false);
             imageViewerImg.src = src;
             imageViewerImg.alt = imgName;
 
+            if (imageViewerViewOnceBadge) imageViewerViewOnceBadge.classList.add('hidden');
+            if (imageViewerDownloadBtn) imageViewerDownloadBtn.classList.remove('hidden');
             if (imageViewerSender) {
                 imageViewerSender.textContent = senderName + (footerTime ? (' · ' + footerTime) : '');
             }
@@ -2686,12 +3179,361 @@
             document.body.style.overflow = 'hidden';
         }
 
+        async function openViewOncePhoto(row, triggerBtn) {
+            if (!row || !imageViewerModal || !imageViewerImg) return;
+            if (row.getAttribute('data-is-view-once-opened') === '1') {
+                showChatActionToast('Foto sekali lihat ini sudah dibuka.');
+                return;
+            }
+            const attUrl = row.getAttribute('data-attachment-url') || '';
+            const openUrl = row.getAttribute('data-view-once-url') || '';
+            if (!attUrl || !openUrl) {
+                markRowViewOnceOpenedInUi(row);
+                showChatActionToast('Foto sekali lihat sudah tidak tersedia.');
+                return;
+            }
+
+            const isE2eeRow = row.getAttribute('data-is-e2ee') === '1';
+            if (isE2eeRow && (!sharedKey || !window.SipkaretE2EE)) {
+                showChatActionToast('Kunci E2EE belum aktif untuk membuka foto sekali lihat.');
+                return;
+            }
+
+            if (triggerBtn) triggerBtn.disabled = true;
+            try {
+                const res = await fetch(attUrl, { credentials: 'same-origin' });
+                if (!res.ok) {
+                    markRowViewOnceOpenedInUi(row);
+                    throw new Error('Foto sekali lihat sudah dibuka atau terhapus.');
+                }
+
+                let blobUrl = '';
+                let displayName = row.getAttribute('data-download-name') || 'Foto sekali lihat';
+                if (isE2eeRow) {
+                    let meta = { name: displayName, mime: 'image/jpeg' };
+                    const encMeta = row.getAttribute('data-attachment-meta-encrypted') || '';
+                    if (encMeta && encMeta.startsWith(window.SipkaretE2EE.PREFIX)) {
+                        const plainMetaJson = await window.SipkaretE2EE.decryptText(sharedKey, encMeta);
+                        meta = Object.assign(meta, JSON.parse(plainMetaJson));
+                    }
+                    const encBuf = await res.arrayBuffer();
+                    const plainBlob = await window.SipkaretE2EE.decryptFileBytes(sharedKey, encBuf, meta.mime || 'image/jpeg');
+                    blobUrl = URL.createObjectURL(plainBlob);
+                    displayName = meta.name || displayName;
+                } else {
+                    const plainBlob = await res.blob();
+                    blobUrl = URL.createObjectURL(plainBlob);
+                }
+
+                // Segera konsumsikan di server agar file asli dihapus permanen dan pengirim melihat status "Dibuka"
+                const csrfToken = getCsrfToken();
+                fetch(openUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    }
+                }).then(function() {
+                    pollMessages();
+                }).catch(function() {});
+
+                const senderName = row.getAttribute('data-sender-name') || 'Foto';
+                const footerTime = row.querySelector('[data-message-footer]')?.textContent?.replace(/Diedit\s*·\s*/i, '').trim() || '';
+                const caption = (row.getAttribute('data-message-body') || '').trim();
+
+                imageViewerActiveViewOnce = { row: row, blobUrl: blobUrl };
+                imageViewerCurrentSrc = '';
+                imageViewerCurrentName = '';
+                setImageViewerZoom(false);
+                imageViewerImg.src = blobUrl;
+                imageViewerImg.alt = displayName;
+
+                if (imageViewerViewOnceBadge) imageViewerViewOnceBadge.classList.remove('hidden');
+                if (imageViewerDownloadBtn) imageViewerDownloadBtn.classList.add('hidden');
+                if (imageViewerSender) {
+                    imageViewerSender.textContent = senderName + (footerTime ? (' · ' + footerTime) : '');
+                }
+                if (imageViewerMeta) {
+                    imageViewerMeta.textContent = 'Otomatis hilang setelah ditutup';
+                }
+                if (imageViewerCaptionBar && imageViewerCaption) {
+                    imageViewerCaption.textContent = caption
+                        ? (caption + '\n(Foto sekali lihat · Tidak dapat dibuka kembali setelah ditutup)')
+                        : 'Foto sekali lihat · Tidak dapat dibuka kembali setelah ditutup';
+                    imageViewerCaptionBar.classList.remove('hidden');
+                }
+
+                closeAllMessageMenus(null);
+                imageViewerModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            } catch (err) {
+                showChatActionToast(err.message || 'Gagal membuka foto sekali lihat.');
+            } finally {
+                if (triggerBtn) triggerBtn.disabled = false;
+            }
+        }
+
         function closeChatImageViewer() {
             if (!imageViewerModal) return;
             imageViewerModal.classList.add('hidden');
             setImageViewerZoom(false);
             if (imageViewerImg) imageViewerImg.src = '';
+            if (imageViewerViewOnceBadge) imageViewerViewOnceBadge.classList.add('hidden');
+            if (imageViewerDownloadBtn) imageViewerDownloadBtn.classList.remove('hidden');
+            if (imageViewerActiveViewOnce) {
+                const vo = imageViewerActiveViewOnce;
+                imageViewerActiveViewOnce = null;
+                if (vo.blobUrl) URL.revokeObjectURL(vo.blobUrl);
+                if (vo.row) markRowViewOnceOpenedInUi(vo.row);
+            }
             document.body.style.overflow = '';
+        }
+
+        if (imageViewerImg) {
+            imageViewerImg.addEventListener('contextmenu', function(ev) {
+                if (imageViewerActiveViewOnce) ev.preventDefault();
+            });
+        }
+
+        // ===== Modal Teruskan Pesan (Forward) ala WhatsApp =====
+        function closeForwardModal() {
+            if (forwardModal) forwardModal.classList.add('hidden');
+            activeForwardRow = null;
+            if (forwardError) {
+                forwardError.textContent = '';
+                forwardError.classList.add('hidden');
+            }
+            if (forwardSearchInput) forwardSearchInput.value = '';
+            document.querySelectorAll('[data-forward-item]').forEach(function(item) {
+                item.classList.remove('hidden');
+                const cb = item.querySelector('[data-forward-checkbox]');
+                if (cb) cb.checked = false;
+            });
+            updateForwardSelectionCount();
+        }
+
+        function updateForwardSelectionCount() {
+            const checked = document.querySelectorAll('[data-forward-checkbox]:checked').length;
+            if (forwardCountEl) forwardCountEl.textContent = checked + ' dipilih';
+            if (forwardSubmitBtn) forwardSubmitBtn.disabled = checked === 0;
+            if (forwardSubmitLabel) {
+                forwardSubmitLabel.textContent = checked > 0 ? ('Teruskan (' + checked + ')') : 'Teruskan';
+            }
+        }
+
+        function openForwardModal(row) {
+            if (!row || !forwardModal) return;
+            if (row.getAttribute('data-is-deleted-all') === '1' || row.getAttribute('data-is-view-once') === '1') {
+                showChatActionToast('Pesan ini tidak dapat diteruskan.');
+                return;
+            }
+            const rowIsE2ee = row.getAttribute('data-is-e2ee') === '1';
+            const rowHasCipher = Boolean(row.getAttribute('data-cipher-body'));
+            if (rowIsE2ee && rowHasCipher && !row.getAttribute('data-decrypted-cipher')) {
+                showChatActionToast('Pesan terenkripsi belum didekripsi sehingga belum bisa diteruskan.');
+                return;
+            }
+
+            closeForwardModal();
+            activeForwardRow = row;
+
+            const plainBody = (row.getAttribute('data-message-body') || '').trim();
+            const imgEl = row.querySelector('img:not([data-reply-card-thumb])');
+            const thumbSrc = imgEl && imgEl.src ? imgEl.src : '';
+            const hasAtt = row.getAttribute('data-has-attachment') === '1';
+            const isVn = Boolean(row.querySelector('[data-vn-player]'));
+            const kg = row.getAttribute('data-offer-kg') || '';
+            const price = row.getAttribute('data-offer-price') || '';
+
+            if (forwardPreviewThumb) {
+                if (thumbSrc) {
+                    forwardPreviewThumb.src = thumbSrc;
+                    forwardPreviewThumb.classList.remove('hidden');
+                } else {
+                    forwardPreviewThumb.src = '';
+                    forwardPreviewThumb.classList.add('hidden');
+                }
+            }
+            if (forwardPreviewText) {
+                if (thumbSrc) {
+                    forwardPreviewText.textContent = plainBody ? ('📷 ' + plainBody) : ('📷 ' + (row.getAttribute('data-download-name') || 'Foto'));
+                } else if (isVn) {
+                    forwardPreviewText.textContent = '🎤 Pesan Suara (VN)';
+                } else if (hasAtt) {
+                    forwardPreviewText.textContent = '📎 ' + (row.getAttribute('data-download-name') || 'Lampiran') + (plainBody ? (' — ' + plainBody) : '');
+                } else if (plainBody) {
+                    forwardPreviewText.textContent = plainBody;
+                } else if (kg || price) {
+                    forwardPreviewText.textContent = '⚖️ Tawaran Getah' + (kg ? (' ' + formatKg(kg) + ' Kg') : '') + (price ? (' · ' + formatRupiah(price) + '/Kg') : '');
+                } else {
+                    forwardPreviewText.textContent = 'Pesan';
+                }
+            }
+
+            forwardModal.classList.remove('hidden');
+            if (forwardSearchInput) forwardSearchInput.focus();
+        }
+
+        if (forwardCloseBtn) forwardCloseBtn.addEventListener('click', closeForwardModal);
+        if (forwardCancelBtn) forwardCancelBtn.addEventListener('click', closeForwardModal);
+        if (forwardModal) {
+            forwardModal.addEventListener('click', function(ev) {
+                if (ev.target === forwardModal) closeForwardModal();
+            });
+        }
+        if (forwardSearchInput) {
+            forwardSearchInput.addEventListener('input', function() {
+                const q = forwardSearchInput.value.trim().toLowerCase();
+                document.querySelectorAll('[data-forward-item]').forEach(function(item) {
+                    const hay = item.getAttribute('data-forward-search') || '';
+                    item.classList.toggle('hidden', q !== '' && !hay.includes(q));
+                });
+            });
+        }
+        document.querySelectorAll('[data-forward-checkbox]').forEach(function(cb) {
+            cb.addEventListener('change', updateForwardSelectionCount);
+        });
+
+        if (forwardSubmitBtn) {
+            forwardSubmitBtn.addEventListener('click', async function() {
+                if (!activeForwardRow) return;
+                const selectedItems = Array.from(document.querySelectorAll('[data-forward-item]')).filter(function(item) {
+                    const cb = item.querySelector('[data-forward-checkbox]');
+                    return cb && cb.checked;
+                });
+                if (selectedItems.length === 0) return;
+
+                forwardSubmitBtn.disabled = true;
+                if (forwardSubmitLabel) forwardSubmitLabel.textContent = 'Meneruskan...';
+                if (forwardError) forwardError.classList.add('hidden');
+
+                try {
+                    const row = activeForwardRow;
+                    const plainBody = (row.getAttribute('data-message-body') || '').trim();
+                    const offerKg = row.getAttribute('data-offer-kg') || '';
+                    const offerPrice = row.getAttribute('data-offer-price') || '';
+                    const hasAtt = row.getAttribute('data-has-attachment') === '1';
+                    const csrfToken = getCsrfToken();
+
+                    let forwardFile = null;
+                    if (hasAtt) {
+                        const dlUrl = row.getAttribute('data-download-url') || row.getAttribute('data-attachment-url') || '';
+                        const dlName = row.getAttribute('data-download-name') || 'lampiran';
+                        if (!dlUrl) {
+                            throw new Error('Lampiran belum siap didekripsi. Tunggu sebentar lalu coba lagi.');
+                        }
+                        const fRes = await fetch(dlUrl, { credentials: 'same-origin' });
+                        if (!fRes.ok) throw new Error('Gagal menyiapkan lampiran untuk diteruskan.');
+                        const fBlob = await fRes.blob();
+                        forwardFile = new File([fBlob], dlName, { type: fBlob.type || 'application/octet-stream' });
+                    }
+
+                    const outgoingPlain = '[[fwd]]' + (plainBody !== '' ? ('\n' + plainBody) : '');
+                    let successCount = 0;
+                    let lastOtherShowUrl = '';
+                    let lastTargetName = '';
+
+                    for (let i = 0; i < selectedItems.length; i++) {
+                        const item = selectedItems[i];
+                        let targetConvId = Number(item.getAttribute('data-forward-conv-id') || '0');
+                        let targetSendUrl = item.getAttribute('data-forward-send-url') || '';
+                        let targetShowUrl = item.getAttribute('data-forward-show-url') || '';
+                        let targetPeerKey = item.getAttribute('data-forward-peer-key') || '';
+                        const targetUserId = Number(item.getAttribute('data-forward-user-id') || '0');
+                        const targetName = item.getAttribute('data-forward-name') || 'Penerima';
+
+                        if (!targetConvId || !targetSendUrl) {
+                            const ensureRes = await fetch(ensureConversationUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify({ target_user_id: targetUserId })
+                            });
+                            const ensureData = await ensureRes.json();
+                            if (!ensureRes.ok || !ensureData.ok) {
+                                throw new Error(ensureData.message || ('Gagal menyiapkan percakapan dengan ' + targetName));
+                            }
+                            targetConvId = Number(ensureData.conversation_id);
+                            targetSendUrl = ensureData.send_url;
+                            targetShowUrl = ensureData.show_url;
+                            targetPeerKey = ensureData.counterpart_public_key || targetPeerKey;
+                            item.setAttribute('data-forward-conv-id', String(targetConvId));
+                            item.setAttribute('data-forward-send-url', targetSendUrl);
+                            item.setAttribute('data-forward-show-url', targetShowUrl);
+                            if (targetPeerKey) item.setAttribute('data-forward-peer-key', targetPeerKey);
+                        }
+
+                        const targetKey = (myPrivateKey && targetPeerKey && window.SipkaretE2EE)
+                            ? await getInboxConversationKey(targetConvId, targetPeerKey)
+                            : null;
+
+                        const fd = new FormData();
+                        if (offerKg) fd.set('offer_kg', offerKg);
+                        if (offerPrice) fd.set('offer_price', offerPrice);
+
+                        if (targetKey) {
+                            fd.set('is_e2ee', '1');
+                            const encBody = await window.SipkaretE2EE.encryptText(targetKey, outgoingPlain);
+                            fd.set('body', encBody);
+                            if (forwardFile) {
+                                const encAtt = await window.SipkaretE2EE.encryptFile(targetKey, forwardFile);
+                                fd.set('attachment_meta_encrypted', encAtt.encryptedMeta);
+                                fd.set('attachment', encAtt.blob, 'lampiran-terenkripsi.enc');
+                            }
+                        } else {
+                            fd.set('is_e2ee', '0');
+                            fd.set('body', outgoingPlain);
+                            if (forwardFile) {
+                                fd.set('attachment', forwardFile, forwardFile.name);
+                            }
+                        }
+
+                        const sendRes = await fetch(targetSendUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: fd
+                        });
+                        const sendData = await sendRes.json();
+                        if (!sendRes.ok || !sendData.ok) {
+                            const firstErr = sendData?.errors ? Object.values(sendData.errors)[0]?.[0] : null;
+                            throw new Error(firstErr || sendData.message || ('Gagal meneruskan pesan ke ' + targetName));
+                        }
+
+                        successCount++;
+                        lastTargetName = targetName;
+                        if (targetConvId === conversationId && sendData.message) {
+                            appendMessageBubble(sendData.message);
+                            scrollToBottom(true);
+                        } else if (targetShowUrl) {
+                            lastOtherShowUrl = targetShowUrl;
+                        }
+                    }
+
+                    closeForwardModal();
+                    if (window.sipkaretSound) window.sipkaretSound.playSentPop();
+                    pollMessages();
+
+                    if (successCount === 1 && lastOtherShowUrl) {
+                        showChatActionToast('Pesan diteruskan ke ' + lastTargetName, 'Buka', lastOtherShowUrl);
+                    } else if (successCount === 1) {
+                        showChatActionToast('Pesan diteruskan ke ' + lastTargetName);
+                    } else {
+                        showChatActionToast('Pesan diteruskan ke ' + successCount + ' penerima');
+                    }
+                } catch (err) {
+                    if (forwardError) {
+                        forwardError.textContent = err.message || 'Gagal meneruskan pesan.';
+                        forwardError.classList.remove('hidden');
+                    }
+                    updateForwardSelectionCount();
+                }
+            });
         }
 
         if (imageViewerCloseBtn) imageViewerCloseBtn.addEventListener('click', closeChatImageViewer);
@@ -2764,11 +3606,27 @@
                     const row = deleteBtn.closest('[data-message-id]');
                     if (!row || !deleteModal) return;
                     activeDeleteRow = row;
+                    const isMineRow = Number(row.getAttribute('data-sender-id')) === currentUserId;
+                    const isDeletedAll = row.getAttribute('data-is-deleted-all') === '1';
+                    const isViewOnceRow = row.getAttribute('data-is-view-once') === '1';
                     const msgText = (row.getAttribute('data-message-body') || '').trim();
                     const hasAttachment = row.getAttribute('data-has-attachment') === '1';
                     const rowIsE2ee = row.getAttribute('data-is-e2ee') === '1';
+
+                    if (deleteEveryoneBtn) {
+                        deleteEveryoneBtn.classList.toggle('hidden', !isMineRow || isDeletedAll);
+                    }
+                    if (deleteModalDesc) {
+                        deleteModalDesc.textContent = (isMineRow && !isDeletedAll)
+                            ? 'Hapus untuk Semua Orang akan menampilkan keterangan bahwa pesan telah dihapus, sedangkan Hapus untuk Saya hanya menghapus di layar Anda.'
+                            : 'Pesan ini hanya akan dihapus dari tampilan chat Anda dan tetap terlihat oleh lawan bicara.';
+                    }
                     if (deletePreview) {
-                        if (msgText !== '') {
+                        if (isDeletedAll) {
+                            deletePreview.textContent = 'Pesan ini telah dihapus';
+                        } else if (isViewOnceRow) {
+                            deletePreview.textContent = '① Foto sekali lihat';
+                        } else if (msgText !== '') {
                             deletePreview.textContent = msgText;
                         } else if (rowIsE2ee && row.getAttribute('data-cipher-body')) {
                             deletePreview.textContent = '[Pesan terenkripsi E2EE]';
@@ -2795,6 +3653,30 @@
                     e.stopPropagation();
                     closeAllMessageMenus(null);
                     triggerReplyForRow(replyBtn.closest('[data-message-id]'));
+                    return;
+                }
+
+                const copyBtn = e.target.closest('[data-action="copy-message"]');
+                if (copyBtn) {
+                    e.stopPropagation();
+                    closeAllMessageMenus(null);
+                    copyMessageFromRow(copyBtn.closest('[data-message-id]'));
+                    return;
+                }
+
+                const forwardBtn = e.target.closest('[data-action="forward-message"]');
+                if (forwardBtn) {
+                    e.stopPropagation();
+                    closeAllMessageMenus(null);
+                    openForwardModal(forwardBtn.closest('[data-message-id]'));
+                    return;
+                }
+
+                const viewOnceBtn = e.target.closest('[data-action="open-view-once"]');
+                if (viewOnceBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openViewOncePhoto(viewOnceBtn.closest('[data-message-id]'), viewOnceBtn);
                     return;
                 }
 
@@ -2841,8 +3723,8 @@
                     return;
                 }
 
-                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, foto, pemutar audio VN, kutipan balasan, atau seleksi teks
-                if (e.target.closest('a, audio, [data-vn-player], [data-action="jump-reply"], [data-action="open-image-viewer"], [data-msg-menu]')) return;
+                // Klik langsung gelembung pesan (seperti WhatsApp), abaikan klik tautan lampiran, foto, sekali lihat, pemutar audio VN, kutipan balasan, atau seleksi teks
+                if (e.target.closest('a, audio, [data-vn-player], [data-action="jump-reply"], [data-action="open-image-viewer"], [data-action="open-view-once"], [data-msg-menu]')) return;
                 const selection = window.getSelection ? window.getSelection().toString() : '';
                 if (selection && selection.length > 0) return;
 
@@ -2878,6 +3760,7 @@
             if (e.key === 'Escape') {
                 closeAllMessageMenus(null);
                 if (imageViewerModal && !imageViewerModal.classList.contains('hidden')) closeChatImageViewer();
+                if (forwardModal && !forwardModal.classList.contains('hidden')) closeForwardModal();
                 if (editModal && !editModal.classList.contains('hidden')) closeEditModal();
                 if (deleteModal && !deleteModal.classList.contains('hidden')) closeDeleteModal();
                 if (e2eeModal && !e2eeModal.classList.contains('hidden')) e2eeModal.classList.add('hidden');
@@ -2950,40 +3833,55 @@
             });
         }
 
-        if (deleteConfirmBtn) {
-            deleteConfirmBtn.addEventListener('click', async function() {
-                if (!activeDeleteRow) return;
-                const deleteUrl = activeDeleteRow.getAttribute('data-delete-url');
-                if (!deleteUrl) return;
+        async function executeDeleteWithScope(scope) {
+            if (!activeDeleteRow) return;
+            const deleteUrl = activeDeleteRow.getAttribute('data-delete-url');
+            if (!deleteUrl) return;
 
-                deleteConfirmBtn.disabled = true;
-                if (deleteError) deleteError.classList.add('hidden');
+            if (deleteEveryoneBtn) deleteEveryoneBtn.disabled = true;
+            if (deleteMeBtn) deleteMeBtn.disabled = true;
+            if (deleteError) deleteError.classList.add('hidden');
 
-                try {
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                    const res = await fetch(deleteUrl, {
-                        method: 'DELETE',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        }
-                    });
-                    const data = await res.json();
-                    if (!res.ok || !data.ok) {
-                        throw new Error(data.message || 'Gagal menghapus pesan.');
-                    }
-                    removeMessageRow(activeDeleteRow);
-                    closeDeleteModal();
-                    pollMessages();
-                } catch (err) {
-                    if (deleteError) {
-                        deleteError.textContent = err.message || 'Gagal menghapus pesan.';
-                        deleteError.classList.remove('hidden');
-                    }
-                } finally {
-                    deleteConfirmBtn.disabled = false;
+            try {
+                const csrfToken = getCsrfToken();
+                const res = await fetch(deleteUrl, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ scope: scope })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || 'Gagal menghapus pesan.');
                 }
-            });
+                if (scope === 'everyone' && data.message) {
+                    syncMessageBodyAndEditedState(activeDeleteRow, data.message);
+                    showChatActionToast('Pesan dihapus untuk semua orang');
+                } else {
+                    removeMessageRow(activeDeleteRow);
+                    showChatActionToast('Pesan dihapus untuk Anda');
+                }
+                closeDeleteModal();
+                pollMessages();
+            } catch (err) {
+                if (deleteError) {
+                    deleteError.textContent = err.message || 'Gagal menghapus pesan.';
+                    deleteError.classList.remove('hidden');
+                }
+            } finally {
+                if (deleteEveryoneBtn) deleteEveryoneBtn.disabled = false;
+                if (deleteMeBtn) deleteMeBtn.disabled = false;
+            }
+        }
+
+        if (deleteEveryoneBtn) {
+            deleteEveryoneBtn.addEventListener('click', function() { executeDeleteWithScope('everyone'); });
+        }
+        if (deleteMeBtn) {
+            deleteMeBtn.addEventListener('click', function() { executeDeleteWithScope('me'); });
         }
 
         const replyBar = document.getElementById('chat-reply-bar');
@@ -2993,16 +3891,19 @@
         const replyClearBtn = document.getElementById('chat-reply-clear');
 
         function triggerReplyForRow(row) {
-            if (!row) return;
+            if (!row || row.getAttribute('data-is-deleted-all') === '1') return;
             const msgId = row.getAttribute('data-message-id') || '';
             if (!msgId) return;
             const senderName = row.getAttribute('data-sender-name') || (Number(row.getAttribute('data-sender-id')) === currentUserId ? 'Anda' : @json($counterpart->displayName()));
             const plainBody = (row.getAttribute('data-message-body') || '').trim();
-            const imgEl = row.querySelector('img:not([data-reply-card-thumb])');
+            const isViewOnceRow = row.getAttribute('data-is-view-once') === '1';
+            const imgEl = !isViewOnceRow ? row.querySelector('img:not([data-reply-card-thumb])') : null;
             const thumbSrc = imgEl && imgEl.src ? imgEl.src : '';
 
             let snippet = plainBody;
-            if (thumbSrc) {
+            if (isViewOnceRow) {
+                snippet = plainBody ? ('① Foto · ' + plainBody) : '① Foto sekali lihat';
+            } else if (thumbSrc) {
                 snippet = plainBody ? ('📷 ' + plainBody) : '📷 Foto';
             } else if (!snippet) {
                 if (row.querySelector('[data-vn-player]')) {
@@ -3339,10 +4240,36 @@
             inspectModal.classList.remove('hidden');
         }
 
+        const viewOnceToggleBtn = document.getElementById('chat-view-once-toggle-btn');
+        let isViewOnceSelected = false;
+
+        function setViewOnceState(active) {
+            isViewOnceSelected = Boolean(active);
+            if (!viewOnceToggleBtn) return;
+            viewOnceToggleBtn.setAttribute('aria-pressed', isViewOnceSelected ? 'true' : 'false');
+            viewOnceToggleBtn.classList.toggle('bg-[#144842]', isViewOnceSelected);
+            viewOnceToggleBtn.classList.toggle('text-white', isViewOnceSelected);
+            viewOnceToggleBtn.classList.toggle('border-[#144842]', isViewOnceSelected);
+            viewOnceToggleBtn.classList.toggle('bg-white', !isViewOnceSelected);
+            viewOnceToggleBtn.classList.toggle('text-slate-700', !isViewOnceSelected);
+            viewOnceToggleBtn.classList.toggle('border-slate-300', !isViewOnceSelected);
+        }
+
+        if (viewOnceToggleBtn) {
+            viewOnceToggleBtn.addEventListener('click', function() {
+                setViewOnceState(!isViewOnceSelected);
+                showChatActionToast(isViewOnceSelected
+                    ? 'Foto diatur ke mode Sekali Lihat'
+                    : 'Mode Sekali Lihat dinonaktifkan');
+            });
+        }
+
         function clearAttachmentSelection() {
             attachmentPrepToken++;
             attachmentPrepPromise = null;
             preparedAttachmentFile = null;
+            setViewOnceState(false);
+            if (viewOnceToggleBtn) viewOnceToggleBtn.classList.add('hidden');
             closeAttachmentInspectModal();
             revokeInspectUrl();
             selectedInspectFile = null;
@@ -3358,6 +4285,7 @@
         function showAttachmentSelection(file) {
             if (!file || !previewBox) return;
             const canCompress = isCompressibleImage(file);
+            const isImageFile = Boolean((file.type && file.type.startsWith('image/')) || canCompress);
             const hardMaxBytes = canCompress ? (15 * 1024 * 1024) : safeUploadBytes;
             if (file.size > hardMaxBytes) {
                 clearAttachmentSelection();
@@ -3372,6 +4300,10 @@
 
             const token = ++attachmentPrepToken;
             revokeInspectUrl();
+            setViewOnceState(false);
+            if (viewOnceToggleBtn) {
+                viewOnceToggleBtn.classList.toggle('hidden', !isImageFile);
+            }
             selectedInspectFile = file;
             preparedAttachmentFile = file;
             selectedInspectUrl = URL.createObjectURL(file);
@@ -3385,7 +4317,7 @@
             }
             previewBox.classList.remove('hidden');
 
-            if (file.type && file.type.startsWith('image/') && previewThumb) {
+            if (isImageFile && previewThumb) {
                 previewThumb.src = selectedInspectUrl;
                 previewThumb.classList.remove('hidden');
                 if (previewIcon) previewIcon.classList.add('hidden');
@@ -3517,6 +4449,8 @@
                     const csrfToken = getCsrfToken();
                     const formData = new FormData(form);
                     const canEncrypt = Boolean(sharedKey && window.SipkaretE2EE);
+                    const sendAsViewOnce = Boolean(fileToSend && isViewOnceSelected);
+                    formData.set('is_view_once', sendAsViewOnce ? '1' : '0');
 
                     const replyPrefix = buildReplyPrefix(activeReply);
                     const outgoingPlainBody = (replyPrefix !== '' || bodyVal !== '') ? (replyPrefix + bodyVal) : '';

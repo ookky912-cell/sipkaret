@@ -35,7 +35,7 @@ class ChatController extends Controller
         }
 
         $messages = $activeConversation !== null
-            ? $activeConversation->messages()->with('sender')->get()
+            ? $this->visibleMessagesQuery($activeConversation, $userId)->with('sender')->get()
             : collect();
 
         $counterpart = $activeConversation?->counterpartFor($userId);
@@ -69,7 +69,7 @@ class ChatController extends Controller
         $conversation->load(['petani', 'pengepul']);
 
         $conversations = $this->loadUserConversations($userId);
-        $messages = $conversation->messages()->with('sender')->get();
+        $messages = $this->visibleMessagesQuery($conversation, $userId)->with('sender')->get();
 
         $counterpart = $conversation->counterpartFor($userId);
         $onlineUserIds = $this->resolveOnlineCounterpartIds($conversations, $userId, $counterpart);
@@ -144,6 +144,61 @@ class ChatController extends Controller
         }
 
         return redirect()->route('chat.show', $conversation->id_conversation);
+    }
+
+    /**
+     * Siapkan atau temukan percakapan dengan pengguna tujuan (JSON) untuk fitur Teruskan Pesan (E2EE).
+     */
+    public function ensureConversation(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        $data = $request->validate([
+            'target_user_id' => 'required|integer|exists:users,id_user',
+        ], [
+            'target_user_id.required' => 'Pilih penerima tujuan terlebih dahulu.',
+            'target_user_id.exists' => 'Akun tujuan tidak ditemukan.',
+        ]);
+
+        $target = User::findOrFail((int) $data['target_user_id']);
+
+        if ((int) $target->id_user === (int) $user->id_user) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Anda tidak dapat meneruskan pesan ke akun sendiri.',
+            ], 422);
+        }
+
+        if ($user->isPengepul() && ! $target->isPengepul()) {
+            $petaniId = (int) $target->id_user;
+            $pengepulId = (int) $user->id_user;
+        } elseif (! $user->isPengepul() && $target->isPengepul()) {
+            $petaniId = (int) $user->id_user;
+            $pengepulId = (int) $target->id_user;
+        } else {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Percakapan hanya dapat dilakukan antara Petani dan Pembeli.',
+            ], 422);
+        }
+
+        $conversation = ChatConversation::firstOrCreate(
+            [
+                'petani_id' => $petaniId,
+                'pengepul_id' => $pengepulId,
+            ],
+            [
+                'last_message_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'ok' => true,
+            'conversation_id' => (int) $conversation->id_conversation,
+            'send_url' => route('chat.send', $conversation->id_conversation),
+            'show_url' => route('chat.show', $conversation->id_conversation),
+            'counterpart_name' => $target->displayName(),
+            'counterpart_public_key' => $target->e2ee_public_key,
+        ]);
     }
 
     /**
@@ -297,6 +352,7 @@ class ChatController extends Controller
             'body' => $isE2ee ? 'nullable|string|max:4000' : 'nullable|string|max:1000',
             'offer_kg' => 'nullable|numeric|min:0.1|max:50000',
             'offer_price' => 'nullable|numeric|min:1000|max:100000',
+            'is_view_once' => 'nullable|boolean',
             'attachment_meta_encrypted' => 'nullable|string|max:2000',
             'attachment' => $isE2ee
                 ? 'nullable|file|max:5632'
@@ -363,6 +419,8 @@ class ChatController extends Controller
             $attachmentSize = (int) $uploadedFile->getSize();
         }
 
+        $isViewOnce = $uploadedFile !== null && $request->boolean('is_view_once');
+
         $message = ChatMessage::create([
             'id_conversation' => $conversation->id_conversation,
             'sender_id' => $userId,
@@ -375,6 +433,7 @@ class ChatController extends Controller
             'attachment_mime' => $attachmentMime,
             'attachment_size' => $attachmentSize,
             'attachment_meta_encrypted' => ($isE2ee && $metaEncrypted !== '') ? $metaEncrypted : null,
+            'is_view_once' => $isViewOnce,
         ]);
 
         $conversation->update(['last_message_at' => now()]);
@@ -396,6 +455,13 @@ class ChatController extends Controller
     public function updateMessage(Request $request, ChatConversation $conversation, ChatMessage $message): JsonResponse|RedirectResponse
     {
         $this->authorizeOwnMessage($conversation, $message);
+
+        if ($message->isDeletedForEveryone()) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Pesan yang sudah dihapus tidak dapat diubah.',
+            ], 422);
+        }
 
         $isE2ee = $request->boolean('is_e2ee') || (bool) $message->is_e2ee;
 
@@ -445,10 +511,91 @@ class ChatController extends Controller
     }
 
     /**
-     * Hapus pesan chat milik pengguna sendiri beserta lampirannya (jika ada).
+     * Tandai foto Sekali Lihat (View Once) telah dibuka oleh penerima dan hapus file aslinya secara permanen.
+     */
+    public function openViewOnce(ChatConversation $conversation, ChatMessage $message): JsonResponse
+    {
+        $userId = (int) Auth::id();
+
+        abort_unless(
+            $conversation->hasParticipant($userId)
+            && (int) $message->id_conversation === (int) $conversation->id_conversation
+            && $message->is_view_once
+            && ! $message->isDeletedForEveryone(),
+            404
+        );
+
+        if ((int) $message->sender_id === $userId) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Foto sekali lihat hanya dapat dibuka oleh penerima.',
+            ], 403);
+        }
+
+        if ($message->isViewOnceOpened()) {
+            $message->load('sender');
+
+            return response()->json([
+                'ok' => false,
+                'message' => 'Foto sekali lihat ini sudah pernah dibuka dan telah dihapus.',
+                'data' => $message->toChatPayload(),
+            ], 410);
+        }
+
+        if ($message->hasAttachment()) {
+            $disk = Storage::disk('local');
+            if ($disk->exists((string) $message->attachment_path)) {
+                $disk->delete((string) $message->attachment_path);
+            }
+        }
+
+        $message->update([
+            'view_once_opened_at' => now(),
+            'attachment_path' => null,
+            'attachment_meta_encrypted' => null,
+        ]);
+
+        $message->load('sender');
+
+        return response()->json([
+            'ok' => true,
+            'message' => $message->toChatPayload(),
+        ]);
+    }
+
+    /**
+     * Hapus pesan chat: mendukung mode 'me' (Hapus untuk Saya), 'everyone' (Hapus untuk Semua Orang dengan bekas ala WA),
+     * serta penghapusan standar saat scope tidak disertakan.
      */
     public function destroyMessage(Request $request, ChatConversation $conversation, ChatMessage $message): JsonResponse|RedirectResponse
     {
+        $userId = (int) Auth::id();
+        $scope = strtolower(trim((string) $request->input('scope', '')));
+
+        if ($scope === 'me') {
+            abort_unless(
+                $conversation->hasParticipant($userId)
+                && (int) $message->id_conversation === (int) $conversation->id_conversation,
+                404
+            );
+
+            $update = (int) $conversation->petani_id === $userId
+                ? ['deleted_for_petani' => true]
+                : ['deleted_for_pengepul' => true];
+
+            $message->update($update);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'scope' => 'me',
+                    'deleted_id' => (int) $message->id_message,
+                ]);
+            }
+
+            return redirect()->route('chat.show', $conversation->id_conversation);
+        }
+
         $this->authorizeOwnMessage($conversation, $message);
 
         if ($message->hasAttachment()) {
@@ -456,6 +603,35 @@ class ChatController extends Controller
             if ($disk->exists((string) $message->attachment_path)) {
                 $disk->delete((string) $message->attachment_path);
             }
+        }
+
+        if ($scope === 'everyone') {
+            $message->update([
+                'body' => '',
+                'is_e2ee' => false,
+                'offer_kg' => null,
+                'offer_price' => null,
+                'attachment_path' => null,
+                'attachment_name' => null,
+                'attachment_mime' => null,
+                'attachment_size' => null,
+                'attachment_meta_encrypted' => null,
+                'is_view_once' => false,
+                'view_once_opened_at' => null,
+                'deleted_for_everyone_at' => now(),
+            ]);
+
+            $message->load('sender');
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'scope' => 'everyone',
+                    'message' => $message->toChatPayload(),
+                ]);
+            }
+
+            return redirect()->route('chat.show', $conversation->id_conversation);
         }
 
         $deletedId = (int) $message->id_message;
@@ -486,19 +662,26 @@ class ChatController extends Controller
         abort_unless(
             $conversation->hasParticipant($userId)
             && (int) $message->id_conversation === (int) $conversation->id_conversation
+            && ! $message->isDeletedForEveryone()
+            && ! $message->isViewOnceOpened()
             && $message->hasAttachment(),
             404
         );
 
+        if ($message->is_view_once && (int) $message->sender_id === $userId) {
+            abort(403, 'Foto sekali lihat hanya dapat dibuka oleh penerima.');
+        }
+
         $disk = Storage::disk('local');
         abort_unless($disk->exists((string) $message->attachment_path), 404);
 
+        $cacheHeader = $message->is_view_once ? 'no-store, no-cache, must-revalidate' : 'private, max-age=86400';
         $headers = ['X-Content-Type-Options' => 'nosniff'];
 
         if ($message->is_e2ee) {
             return response()->file($disk->path((string) $message->attachment_path), array_merge($headers, [
                 'Content-Type' => 'application/octet-stream',
-                'Cache-Control' => 'private, max-age=86400',
+                'Cache-Control' => $cacheHeader,
             ]));
         }
 
@@ -506,7 +689,7 @@ class ChatController extends Controller
             return response()->file($disk->path((string) $message->attachment_path), array_merge($headers, [
                 'Content-Type' => (string) $message->attachment_mime,
                 'Accept-Ranges' => 'bytes',
-                'Cache-Control' => 'private, max-age=86400',
+                'Cache-Control' => $cacheHeader,
             ]));
         }
 
@@ -530,7 +713,7 @@ class ChatController extends Controller
 
         $this->markCounterpartMessagesAsRead($conversation, $userId);
 
-        $newMessages = $conversation->messages()
+        $newMessages = $this->visibleMessagesQuery($conversation, $userId)
             ->with('sender')
             ->where('id_message', '>', $afterId)
             ->get()
@@ -538,16 +721,20 @@ class ChatController extends Controller
             ->values();
 
         $editedMessages = $afterId > 0
-            ? $conversation->messages()
+            ? $this->visibleMessagesQuery($conversation, $userId)
                 ->with('sender')
                 ->where('id_message', '<=', $afterId)
-                ->whereNotNull('edited_at')
+                ->where(function ($query): void {
+                    $query->whereNotNull('edited_at')
+                        ->orWhereNotNull('deleted_for_everyone_at')
+                        ->orWhereNotNull('view_once_opened_at');
+                })
                 ->get()
                 ->map(fn (ChatMessage $message): array => $message->toChatPayload())
                 ->values()
             : collect();
 
-        $existingMessageIds = $conversation->messages()
+        $existingMessageIds = $this->visibleMessagesQuery($conversation, $userId)
             ->pluck('id_message')
             ->map(fn (mixed $id): int => (int) $id)
             ->values();
@@ -571,7 +758,11 @@ class ChatController extends Controller
 
         $inboxMeta = $conversations->map(function (ChatConversation $conv) use ($userId, $onlineUserIds): array {
             $other = $conv->counterpartFor($userId);
-            $latest = $conv->latestMessage;
+            $latest = $this->visibleMessagesQuery($conv, $userId)->latest('id_message')->first();
+            $latestE2ee = $latest !== null
+                && $latest->is_e2ee
+                && ! $latest->isDeletedForEveryone()
+                && ! $latest->is_view_once;
 
             return [
                 'id' => (int) $conv->id_conversation,
@@ -580,9 +771,9 @@ class ChatController extends Controller
                 'counterpart_online' => $other !== null && in_array((int) $other->id_user, $onlineUserIds, true),
                 'unread_count' => (int) ($conv->unread_count ?? 0),
                 'last_preview' => $latest ? $latest->previewText(56) : 'Belum ada pesan',
-                'last_is_e2ee' => (bool) ($latest?->is_e2ee ?? false),
-                'last_body_cipher' => ($latest && $latest->is_e2ee) ? (string) $latest->body : null,
-                'last_has_attachment' => (bool) ($latest?->hasAttachment() ?? false),
+                'last_is_e2ee' => $latestE2ee,
+                'last_body_cipher' => $latestE2ee ? (string) $latest->body : null,
+                'last_has_attachment' => (bool) ($latest !== null && ! $latest->isDeletedForEveryone() && ! $latest->isViewOnceOpened() && $latest->hasAttachment()),
                 'last_time' => $latest?->created_at?->timezone('Asia/Jakarta')->format('H:i') ?? '',
             ];
         })->values();
@@ -759,6 +950,24 @@ class ChatController extends Controller
         }
 
         return max(1, (int) ceil($bytes / 1024)).' KB';
+    }
+
+    /**
+     * Query pesan yang masih terlihat oleh pengguna tertentu (mengecualikan pesan yang dihapus untuk diri sendiri).
+     */
+    private function visibleMessagesQuery(ChatConversation $conversation, int $userId)
+    {
+        $query = $conversation->messages();
+
+        if ((int) $conversation->petani_id === $userId) {
+            return $query->where('deleted_for_petani', false);
+        }
+
+        if ((int) $conversation->pengepul_id === $userId) {
+            return $query->where('deleted_for_pengepul', false);
+        }
+
+        return $query;
     }
 
     /**

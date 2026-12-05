@@ -123,6 +123,7 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
     Route::post('/chat/e2ee/kunci', [ChatController::class, 'saveE2eeKey'])->name('chat.e2ee.key');
     Route::get('/chat/e2ee/cadangan', [ChatController::class, 'getE2eeKeyBackup'])->name('chat.e2ee.backup');
     Route::post('/chat/mulai', [ChatController::class, 'start'])->name('chat.start');
+    Route::post('/chat/siapkan', [ChatController::class, 'ensureConversation'])->name('chat.ensure');
     Route::get('/chat/{conversation}', [ChatController::class, 'show'])->whereNumber('conversation')->name('chat.show');
     Route::get('/chat/{conversation}/pesan', [ChatController::class, 'poll'])->whereNumber('conversation')->name('chat.poll');
     Route::get('/chat/{conversation}/lampiran/{message}', [ChatController::class, 'downloadAttachment'])
@@ -135,6 +136,9 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
     Route::patch('/chat/{conversation}/pesan/{message}', [ChatController::class, 'updateMessage'])
         ->whereNumber(['conversation', 'message'])
         ->name('chat.message.update');
+    Route::post('/chat/{conversation}/pesan/{message}/buka-sekali-lihat', [ChatController::class, 'openViewOnce'])
+        ->whereNumber(['conversation', 'message'])
+        ->name('chat.message.view-once');
     Route::delete('/chat/{conversation}/pesan/{message}', [ChatController::class, 'destroyMessage'])
         ->whereNumber(['conversation', 'message'])
         ->name('chat.message.destroy');
