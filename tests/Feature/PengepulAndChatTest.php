@@ -380,7 +380,12 @@ test('admin melihat statistik pengepul dan dapat mencari, mengubah peran, serta 
         ->assertDontSee('Harga Acuan Getah')
         ->assertDontSee('Input Harga Acuan')
         ->assertDontSee('Pesan Kontak')
+        ->assertDontSee('Getah Dicatat')
+        ->assertDontSee('Total Penjualan')
+        ->assertDontSee('Kontak &amp; Bantuan', false)
         ->assertSee('sidebar-logout-btn')
+        ->assertSee('Pengguna Online')
+        ->assertSee('Wilayah Terjangkau')
         ->assertSee('Pembeli Terdaftar')
         ->assertSee('Petani Terdaftar');
 

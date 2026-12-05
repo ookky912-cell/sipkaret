@@ -60,21 +60,23 @@
 
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2.5">
             <div class="min-w-0">
-                <span class="text-[11px] text-slate-500 font-bold block truncate">Getah Dicatat</span>
-                <span class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-0.5 block truncate">{{ number_format($totalSadapanKg, 1, ',', '.') }} <span class="text-xs font-semibold text-slate-500">Kg</span></span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Pengguna Online</span>
+                <span class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5 block">{{ $totalPenggunaOnline }}</span>
+                <span class="text-[11px] text-slate-500 block truncate">Aktif di web saat ini</span>
             </div>
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#A1B307]/15 text-[#647004] flex items-center justify-center text-sm sm:text-base shrink-0">
-                <i class="fa-solid fa-scale-balanced"></i>
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm sm:text-base shrink-0">
+                <i class="fa-solid fa-signal"></i>
             </div>
         </div>
 
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2.5">
             <div class="min-w-0">
-                <span class="text-[11px] text-slate-500 font-bold block truncate">Total Penjualan</span>
-                <span class="text-base sm:text-xl font-extrabold text-slate-900 mt-0.5 block truncate">Rp {{ number_format($totalPenjualanRp, 0, ',', '.') }}</span>
+                <span class="text-[11px] text-slate-500 font-bold block truncate">Wilayah Terjangkau</span>
+                <span class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5 block">{{ $totalWilayahAktif }}</span>
+                <span class="text-[11px] text-slate-500 block truncate">Kabupaten / daerah</span>
             </div>
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-sm sm:text-base shrink-0">
-                <i class="fa-solid fa-money-bill-wave"></i>
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#A1B307]/15 text-[#647004] flex items-center justify-center text-sm sm:text-base shrink-0">
+                <i class="fa-solid fa-location-dot"></i>
             </div>
         </div>
 

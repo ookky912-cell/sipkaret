@@ -135,15 +135,19 @@
                 </a>
             @endif
 
-            <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mt-3.5 mb-1.5">Bantuan &amp; Panduan</div>
+            @if($isAdminUser)
+                <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mt-3.5 mb-1.5">Akun</div>
+            @else
+                <div class="text-[11px] font-bold text-emerald-200/80 uppercase tracking-wider px-3 mt-3.5 mb-1.5">Bantuan &amp; Panduan</div>
 
-            <!-- Kontak & Bantuan (Membuka Modal Bantuan Cepat WhatsApp & Layanan) -->
-            <button type="button" id="tour-side-bantuan" onclick="bukaModalBantuan()" class="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-emerald-50/90 hover:bg-white/10 hover:text-white transition-all group">
-                <div class="flex items-center gap-3">
-                    <i class="fa-brands fa-whatsapp w-5 text-center text-emerald-300 text-base group-hover:scale-110 transition-transform"></i>
-                    <span>Kontak &amp; Bantuan</span>
-                </div>
-            </button>
+                <!-- Kontak & Bantuan (Membuka Modal Bantuan Cepat WhatsApp & Layanan) -->
+                <button type="button" id="tour-side-bantuan" onclick="bukaModalBantuan()" class="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-emerald-50/90 hover:bg-white/10 hover:text-white transition-all group">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-brands fa-whatsapp w-5 text-center text-emerald-300 text-base group-hover:scale-110 transition-transform"></i>
+                        <span>Kontak &amp; Bantuan</span>
+                    </div>
+                </button>
+            @endif
 
             <!-- Pengaturan Akun -->
             <a href="{{ route('akun') }}" id="tour-side-pengaturan-akun" class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-all group {{ request()->routeIs('akun*') ? 'bg-white/15 text-white shadow-inner font-bold border-l-4 border-accent' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white hover:translate-x-0.5' }}">
@@ -238,12 +242,12 @@
                         <i class="fa-solid fa-bell text-amber-700 text-xs"></i>
                         <span>Notif</span>
                     </button>
-                @endif
 
-                <!-- Tombol Bantuan Cepat WhatsApp -->
-                <button type="button" id="tour-dash-btn-bantuan" onclick="bukaModalBantuan()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200/90 shadow-2xs transition-all active:scale-95" title="Bantuan Petani via WhatsApp">
-                    <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
-                </button>
+                    <!-- Tombol Bantuan Cepat WhatsApp -->
+                    <button type="button" id="tour-dash-btn-bantuan" onclick="bukaModalBantuan()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200/90 shadow-2xs transition-all active:scale-95" title="Bantuan Petani via WhatsApp">
+                        <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i>
+                    </button>
+                @endif
 
                 <!-- Tombol Keluar Langsung (Khusus Mobile) -->
                 <button type="button" id="tour-dash-btn-keluar" onclick="bukaModalKeluar()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200/90 shadow-2xs transition-all active:scale-95 group" title="Keluar dari Akun">
@@ -813,7 +817,7 @@
             if (document.getElementById('tour-admin-stats')) {
                 steps.push({
                     element: '#tour-admin-stats',
-                    popover: { title: '6 Metrik Global Platform', description: 'Memantau jumlah petani, pembeli, lapak buka, total timbangan getah, dan aktivitas harian.', side: 'top', align: 'center' }
+                    popover: { title: '6 Metrik Global Platform', description: 'Memantau jumlah petani, pembeli, lapak buka, pengguna online, wilayah terjangkau, dan obrolan aktif.', side: 'top', align: 'center' }
                 });
             }
         } else if (userRole === 'pembeli') {

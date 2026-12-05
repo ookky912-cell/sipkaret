@@ -4,9 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
-use App\Models\HasilSadapan;
-use App\Models\Penjualan;
 use App\Models\User;
+use App\Models\UserDeviceSession;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,15 +16,26 @@ use Illuminate\Support\Facades\Storage;
 class AdminController extends Controller
 {
     /**
-     * Dashboard Administrator (ringkasan statistik global platform SIPKaret).
+     * Dashboard Administrator (ringkasan statistik pengguna, lapak, wilayah, dan aktivitas platform).
      */
     public function index(): View
     {
         $totalPetani = User::whereIn('role', ['petani', 'user'])->count();
         $totalPengepul = User::where('role', 'pengepul')->count();
         $totalPengepulAktif = User::where('role', 'pengepul')->where('status_beli_aktif', true)->count();
-        $totalSadapanKg = (float) HasilSadapan::sum('jumlah_kg');
-        $totalPenjualanRp = (float) Penjualan::sum('total');
+        $totalPenggunaOnline = Schema::hasTable('user_device_sessions')
+            ? UserDeviceSession::query()
+                ->whereNull('revoked_at')
+                ->where('last_active_at', '>=', now()->subSeconds(User::ONLINE_WINDOW_SECONDS))
+                ->distinct('id_user')
+                ->count('id_user')
+            : 0;
+        $totalWilayahAktif = User::query()
+            ->whereIn('role', ['petani', 'user', 'pengepul'])
+            ->whereNotNull('kabupaten')
+            ->where('kabupaten', '!=', '')
+            ->distinct('kabupaten')
+            ->count('kabupaten');
         $totalChatAktif = ChatConversation::count();
         $totalPesanChat = ChatMessage::count();
 
@@ -33,8 +43,8 @@ class AdminController extends Controller
             'totalPetani' => $totalPetani,
             'totalPengepul' => $totalPengepul,
             'totalPengepulAktif' => $totalPengepulAktif,
-            'totalSadapanKg' => $totalSadapanKg,
-            'totalPenjualanRp' => $totalPenjualanRp,
+            'totalPenggunaOnline' => $totalPenggunaOnline,
+            'totalWilayahAktif' => $totalWilayahAktif,
             'totalChatAktif' => $totalChatAktif,
             'totalPesanChat' => $totalPesanChat,
         ]);
