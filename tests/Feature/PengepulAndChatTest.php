@@ -1336,3 +1336,33 @@ test('akun admin utama yang dilindungi tidak dapat diubah perannya atau dihapus 
         ->assertOk()
         ->assertSee('Akun dilindungi');
 });
+
+test('pengguna yang dijadikan admin kehilangan profil dan seluruh percakapan chatnya', function (): void {
+    $admin = createUserWithRole('admin', ['nama_lengkap' => 'Admin Pengubah']);
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Naik Jabatan']);
+    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pengepul Lawan']);
+
+    $conv = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now(),
+    ]);
+    $this->actingAs($petani)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'halo bos'])->assertCreated();
+
+    $this->actingAs($pengepul)
+        ->get(route('chat.index'))
+        ->assertOk()
+        ->assertSee('Petani Naik Jabatan');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.role', $petani->id_user), ['role' => 'admin'])
+        ->assertRedirect(route('admin.users'));
+
+    expect(ChatConversation::query()->whereKey($conv->id_conversation)->exists())->toBeFalse()
+        ->and(ChatMessage::query()->where('id_conversation', $conv->id_conversation)->exists())->toBeFalse();
+
+    $this->actingAs($pengepul)
+        ->get(route('chat.index'))
+        ->assertOk()
+        ->assertDontSee('halo bos');
+});

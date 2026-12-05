@@ -854,6 +854,8 @@ class ChatController extends Controller
     {
         $conversations = ChatConversation::query()
             ->forUser($userId)
+            ->whereDoesntHave('petani', fn ($q) => $q->where('role', 'admin')->where('id_user', '!=', $userId))
+            ->whereDoesntHave('pengepul', fn ($q) => $q->where('role', 'admin')->where('id_user', '!=', $userId))
             ->with(['petani', 'pengepul'])
             ->withCount([
                 'messages as unread_count' => function ($query) use ($userId): void {

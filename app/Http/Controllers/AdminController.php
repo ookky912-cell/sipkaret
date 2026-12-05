@@ -109,11 +109,47 @@ class AdminController extends Controller
             return back()->with('error', 'Akun ini dilindungi dan tidak dapat diubah perannya.');
         }
 
+        $becameAdmin = $validated['role'] === 'admin' && ! $user->isAdmin();
+
         $user->role = $validated['role'];
         $user->save();
 
+        if ($becameAdmin) {
+            $this->purgeUserChats($user);
+        }
+
         return redirect()->route('admin.users')
             ->with('success', "Peran '{$user->nama_lengkap}' berhasil diubah menjadi {$user->roleLabel()}.");
+    }
+
+    /**
+     * Hapus seluruh percakapan chat beserta lampirannya milik pengguna (admin tidak punya profil chat).
+     */
+    private function purgeUserChats(User $user): void
+    {
+        if (! Schema::hasTable('chat_messages') || ! Schema::hasTable('chat_conversations')) {
+            return;
+        }
+
+        $attachmentPaths = ChatMessage::query()
+            ->whereNotNull('attachment_path')
+            ->whereHas('conversation', function ($query) use ($user): void {
+                $query->where('petani_id', $user->id_user)
+                    ->orWhere('pengepul_id', $user->id_user);
+            })
+            ->pluck('attachment_path');
+
+        $disk = Storage::disk('local');
+        foreach ($attachmentPaths as $path) {
+            if ($path && $disk->exists((string) $path)) {
+                $disk->delete((string) $path);
+            }
+        }
+
+        ChatConversation::query()
+            ->where('petani_id', $user->id_user)
+            ->orWhere('pengepul_id', $user->id_user)
+            ->delete();
     }
 
     /**
