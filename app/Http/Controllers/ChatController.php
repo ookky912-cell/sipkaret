@@ -641,6 +641,30 @@ class ChatController extends Controller
     }
 
     /**
+     * Bersihkan seluruh pesan pada percakapan ini hanya untuk tampilan pengguna saat ini (ala WhatsApp).
+     */
+    public function clearForMe(ChatConversation $conversation): JsonResponse
+    {
+        $userId = (int) Auth::id();
+        abort_unless($conversation->hasParticipant($userId), 404);
+
+        $column = (int) $conversation->petani_id === $userId
+            ? 'deleted_for_petani'
+            : 'deleted_for_pengepul';
+
+        $affected = $conversation->messages()
+            ->where($column, false)
+            ->update([$column => true]);
+
+        $this->markCounterpartMessagesAsRead($conversation, $userId);
+
+        return response()->json([
+            'ok' => true,
+            'cleared_count' => $affected,
+        ]);
+    }
+
+    /**
      * Unduh atau tampilkan foto/file lampiran chat khusus bagi peserta percakapan yang sah.
      */
     public function downloadAttachment(ChatConversation $conversation, ChatMessage $message): BinaryFileResponse|StreamedResponse

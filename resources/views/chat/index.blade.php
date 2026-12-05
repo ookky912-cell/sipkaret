@@ -154,79 +154,179 @@
         </aside>
 
         <!-- PANEL KANAN: Ruang Obrolan Aktif -->
-        <section class="{{ $hasActive ? 'flex' : 'hidden lg:flex' }} flex-1 min-w-0 flex-col min-h-0 bg-[#F4F8F7]">
+        <section id="chat-room-panel" class="{{ $hasActive ? 'flex' : 'hidden lg:flex' }} flex-1 min-w-0 flex-col min-h-0 bg-[#F4F8F7] transition-colors">
             @if($hasActive)
-                <!-- Header Ruang Chat -->
-                <div class="px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <a href="{{ route('chat.index') }}" class="lg:hidden w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" title="Kembali ke daftar percakapan">
-                            <i class="fa-solid fa-arrow-left text-xs"></i>
+                <!-- Header Ruang Chat Minimalis ala WhatsApp (Klik Profil untuk Info Kontak, Kanan: Cari & Titik Tiga) -->
+                <div class="relative px-3 sm:px-5 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0 z-20">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <a href="{{ route('chat.index') }}" class="lg:hidden w-8 h-8 rounded-full hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 transition-colors" title="Kembali ke daftar percakapan" aria-label="Kembali">
+                            <i class="fa-solid fa-arrow-left text-sm"></i>
                         </a>
                         @php
                             $counterpartAvatarUrl = $counterpart->avatarUrl();
                             $isCounterpartOnline = (bool) ($counterpartOnline ?? false);
                         @endphp
-                        <div class="relative shrink-0">
-                            <div class="w-10 h-10 rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm">
-                                @if($counterpartAvatarUrl)
-                                    <img src="{{ $counterpartAvatarUrl }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
-                                @elseif($counterpart->isPengepul())
-                                    <i class="fa-solid fa-store text-sm"></i>
-                                @else
-                                    {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
-                                @endif
-                            </div>
-                            <span id="chat-counterpart-online-dot" class="{{ $isCounterpartOnline ? '' : 'hidden' }} absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" title="Sedang online"></span>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{{ $counterpart->displayName() }}</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $counterpart->isPengepul() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200' }} shrink-0">
-                                    {{ $counterpart->isPengepul() ? 'Pembeli' : 'Petani' }}
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-600 truncate flex items-center gap-1.5">
-                                <span id="chat-counterpart-online-text" class="{{ $isCounterpartOnline ? 'inline-flex' : 'hidden' }} items-center gap-1 font-bold text-emerald-600 shrink-0">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    <span>Online</span>
-                                </span>
-                                <span id="chat-counterpart-meta-sep" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'hidden' }} text-slate-400 shrink-0">&bull;</span>
-                                <span id="chat-counterpart-meta-text" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'inline' }} truncate">
-                                    @if($counterpart->isPengepul())
-                                        {{ $counterpart->nama_lengkap }}
-                                        @if($counterpart->kabupaten) &bull; {{ $counterpart->kabupaten }} @endif
-                                        @if($counterpart->harga_beli_per_kg)
-                                            &bull; <strong class="text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</strong>
-                                        @endif
+                        <button type="button" id="chat-contact-info-trigger" class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left group focus:outline-none" title="Lihat info kontak">
+                            <div class="relative shrink-0">
+                                <div class="w-10 h-10 rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center font-extrabold text-sm ring-1 ring-slate-200/70">
+                                    @if($counterpartAvatarUrl)
+                                        <img src="{{ $counterpartAvatarUrl }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
+                                    @elseif($counterpart->isPengepul())
+                                        <i class="fa-solid fa-store text-sm"></i>
                                     @else
-                                        {{ $counterpart->kabupaten ?: 'Wilayah belum diisi' }}
-                                        @if($counterpart->privacy_profil_privat ?? true)
-                                            &bull; <i class="fa-solid fa-lock text-[10px]"></i> Kontak Privat
-                                        @elseif($counterpart->luas_lahan)
-                                            &bull; Lahan {{ number_format((float) $counterpart->luas_lahan, 1) }} Ha
-                                        @endif
+                                        {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
                                     @endif
-                                </span>
-                            </p>
-                        </div>
+                                </div>
+                                <span id="chat-counterpart-online-dot" class="{{ $isCounterpartOnline ? '' : 'hidden' }} absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" title="Sedang online"></span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-primary truncate transition-colors">{{ $counterpart->displayName() }}</h3>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $counterpart->isPengepul() ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200' }} shrink-0">
+                                        {{ $counterpart->isPengepul() ? 'Pembeli' : 'Petani' }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-600 truncate flex items-center gap-1.5">
+                                    <span id="chat-counterpart-online-text" class="{{ $isCounterpartOnline ? 'inline-flex' : 'hidden' }} items-center gap-1 font-bold text-emerald-600 shrink-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        <span>Online</span>
+                                    </span>
+                                    <span id="chat-counterpart-meta-sep" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'hidden' }} text-slate-400 shrink-0">&bull;</span>
+                                    <span id="chat-counterpart-meta-text" class="{{ $isCounterpartOnline ? 'hidden sm:inline' : 'inline' }} truncate">
+                                        @if($counterpart->isPengepul())
+                                            {{ $counterpart->nama_lengkap }}
+                                            @if($counterpart->kabupaten) &bull; {{ $counterpart->kabupaten }} @endif
+                                            @if($counterpart->harga_beli_per_kg)
+                                                &bull; <strong class="text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</strong>
+                                            @endif
+                                        @else
+                                            {{ $counterpart->kabupaten ?: 'Wilayah belum diisi' }}
+                                            @if($counterpart->privacy_profil_privat ?? true)
+                                                &bull; <i class="fa-solid fa-lock text-[10px]"></i> Kontak Privat
+                                            @elseif($counterpart->luas_lahan)
+                                                &bull; Lahan {{ number_format((float) $counterpart->luas_lahan, 1) }} Ha
+                                            @endif
+                                        @endif
+                                    </span>
+                                </p>
+                            </div>
+                        </button>
                     </div>
 
-                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <button type="button" id="chat-sound-toggle-btn"
-                                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-primary transition-colors"
-                                title="Suara notifikasi aktif (klik untuk membisukan / tes suara)" aria-label="Atur suara notifikasi chat">
-                            <i id="chat-sound-toggle-icon" class="fa-solid fa-volume-high text-xs"></i>
+                    <!-- Aksi Kanan Minimalis ala WhatsApp: Cari & Menu Titik Tiga -->
+                    <div class="relative flex items-center gap-0.5 sm:gap-1 shrink-0">
+                        <button type="button" id="chat-search-toggle-btn"
+                                class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition-colors"
+                                title="Cari pesan dalam obrolan" aria-label="Cari pesan">
+                            <i class="fa-solid fa-magnifying-glass text-[15px]"></i>
                         </button>
-                        <button type="button" id="chat-e2ee-badge"
-                                class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors"
-                                title="Lihat status Enkripsi End-to-End & Cadangan PIN">
-                            <i id="chat-e2ee-badge-icon" class="fa-solid fa-lock text-[11px]"></i>
-                            <span id="chat-e2ee-badge-text">Menyiapkan E2EE...</span>
+                        <button type="button" id="chat-header-menu-btn"
+                                aria-haspopup="menu" aria-expanded="false"
+                                class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition-colors"
+                                title="Menu obrolan lainnya" aria-label="Menu obrolan">
+                            <i class="fa-solid fa-ellipsis-vertical text-[16px]"></i>
                         </button>
-                        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span id="chat-live-status">Terhubung</span>
+
+                        <!-- Dropdown Menu Titik Tiga ala WhatsApp -->
+                        <div id="chat-header-menu" data-static-card role="menu"
+                             class="hidden absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white text-slate-800 border border-slate-200/90 shadow-2xl py-2 z-50">
+                            <button type="button" data-header-action="contact-info" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-circle-info text-slate-500 w-4 text-center"></i>
+                                <span>Info kontak</span>
+                            </button>
+                            <button type="button" data-header-action="search" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-magnifying-glass text-slate-500 w-4 text-center"></i>
+                                <span>Cari</span>
+                            </button>
+                            <button type="button" data-header-action="select-messages" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-regular fa-square-check text-slate-500 w-4 text-center"></i>
+                                <span>Pilih pesan</span>
+                            </button>
+                            <button type="button" id="chat-sound-toggle-btn" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <i id="chat-sound-toggle-icon" class="fa-regular fa-bell-slash text-slate-500 w-4 text-center"></i>
+                                    <span id="chat-sound-toggle-label" class="truncate">Senyapkan notifikasi</span>
+                                </span>
+                            </button>
+                            <button type="button" id="chat-e2ee-badge" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors">
+                                <span class="flex items-center gap-3 min-w-0">
+                                    <i id="chat-e2ee-badge-icon" class="fa-solid fa-lock text-primary w-4 text-center"></i>
+                                    <span id="chat-e2ee-badge-text" class="truncate">Enkripsi E2EE</span>
+                                </span>
+                            </button>
+                            <button type="button" data-header-action="chat-theme" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-palette text-slate-500 w-4 text-center"></i>
+                                <span>Tema obrolan</span>
+                            </button>
+                            <button type="button" data-header-action="export-chat" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-download text-slate-500 w-4 text-center"></i>
+                                <span>Ekspor obrolan</span>
+                            </button>
+                            <a href="{{ route('chat.index') }}" role="menuitem"
+                               class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-regular fa-circle-xmark text-slate-500 w-4 text-center"></i>
+                                <span>Tutup obrolan</span>
+                            </a>
+
+                            <div class="my-1.5 border-t border-slate-100"></div>
+
+                            <button type="button" data-header-action="clear-chat" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-solid fa-circle-minus text-rose-500 w-4 text-center"></i>
+                                <span>Bersihkan obrolan</span>
+                            </button>
+                            <button type="button" data-header-action="delete-chat" role="menuitem"
+                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-3 transition-colors">
+                                <i class="fa-regular fa-trash-can text-rose-500 w-4 text-center"></i>
+                                <span>Hapus obrolan</span>
+                            </button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Bar Pencarian Pesan dalam Obrolan (Muncul saat klik Cari 🔍) -->
+                <div id="chat-in-room-search-bar" class="hidden px-3 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 shrink-0">
+                    <div class="relative flex-1 min-w-0">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="search" id="chat-in-room-search-input" placeholder="Cari teks pesan dalam obrolan ini..."
+                               class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary">
+                    </div>
+                    <span id="chat-in-room-search-count" class="text-[11px] font-bold text-slate-500 shrink-0 min-w-[44px] text-center">0/0</span>
+                    <button type="button" id="chat-in-room-search-prev" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 inline-flex items-center justify-center shrink-0" title="Hasil sebelumnya" aria-label="Hasil sebelumnya">
+                        <i class="fa-solid fa-chevron-up text-xs"></i>
+                    </button>
+                    <button type="button" id="chat-in-room-search-next" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 inline-flex items-center justify-center shrink-0" title="Hasil berikutnya" aria-label="Hasil berikutnya">
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </button>
+                    <button type="button" id="chat-in-room-search-close" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-600 inline-flex items-center justify-center shrink-0" title="Tutup pencarian" aria-label="Tutup pencarian">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Bar Mode Pilih Banyak Pesan (Muncul saat klik "Pilih pesan") -->
+                <div id="chat-select-mode-bar" class="hidden px-3 sm:px-5 py-2.5 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button type="button" id="chat-select-cancel-btn" class="w-8 h-8 rounded-full hover:bg-emerald-100 text-primary inline-flex items-center justify-center shrink-0" title="Batal pilih pesan" aria-label="Batal">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                        <span id="chat-select-count-label" class="text-xs sm:text-sm font-extrabold text-primary truncate">0 dipilih</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="chat-select-copy-btn" disabled class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 disabled:opacity-45 border border-emerald-200 text-primary text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+                            <i class="fa-regular fa-copy text-[11px]"></i>
+                            <span class="hidden sm:inline">Salin</span>
+                        </button>
+                        <button type="button" id="chat-select-delete-btn" disabled class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 disabled:opacity-45 border border-rose-200 text-rose-600 text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                            <span>Hapus</span>
+                        </button>
                     </div>
                 </div>
 
@@ -902,6 +1002,154 @@
     </div>
 </div>
 
+<!-- Modal Info Kontak ala WhatsApp -->
+<div id="chat-contact-info-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-900/65" role="dialog" aria-modal="true" aria-labelledby="chat-contact-info-title">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+            <h3 id="chat-contact-info-title" class="text-sm sm:text-base font-extrabold text-slate-900">Info Kontak</h3>
+            <button type="button" id="chat-contact-info-close" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center" aria-label="Tutup">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 space-y-4 custom-scroll">
+            <div class="text-center space-y-2.5">
+                <div class="w-20 h-20 mx-auto rounded-full overflow-hidden {{ $counterpart->isPengepul() ? 'bg-[#144842] text-accent' : 'bg-emerald-100 text-primary' }} flex items-center justify-center text-2xl font-extrabold ring-4 ring-emerald-50 shadow-sm">
+                    @if($counterpart->avatarUrl())
+                        <img src="{{ $counterpart->avatarUrl() }}" alt="Foto {{ $counterpart->displayName() }}" class="w-full h-full object-cover">
+                    @elseif($counterpart->isPengepul())
+                        <i class="fa-solid fa-store"></i>
+                    @else
+                        {{ strtoupper(substr($counterpart->displayName(), 0, 1)) }}
+                    @endif
+                </div>
+                <div>
+                    <h4 class="text-base font-extrabold text-slate-900">{{ $counterpart->displayName() }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        {{ $counterpart->isPengepul() ? 'Pembeli Getah Karet' : 'Petani Karet' }}
+                        &bull; <span id="chat-live-status" class="text-emerald-700 font-bold">Terhubung</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-slate-500 font-semibold">Wilayah</span>
+                    <span class="font-bold text-slate-900">{{ $counterpart->kabupaten ?: 'Belum diisi' }}</span>
+                </div>
+                @if($counterpart->isPengepul())
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-semibold">Pemilik</span>
+                        <span class="font-bold text-slate-900">{{ $counterpart->nama_lengkap }}</span>
+                    </div>
+                    @if($counterpart->harga_beli_per_kg)
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 font-semibold">Harga Beli</span>
+                            <span class="font-extrabold text-primary">Rp {{ number_format($counterpart->harga_beli_per_kg, 0, ',', '.') }}/Kg</span>
+                        </div>
+                    @endif
+                    @if($counterpart->alamat_lapak)
+                        <div class="pt-1.5 border-t border-slate-200/70">
+                            <span class="text-slate-500 font-semibold block">Alamat Lapak</span>
+                            <span class="font-semibold text-slate-800">{{ $counterpart->alamat_lapak }}</span>
+                        </div>
+                    @endif
+                @else
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-500 font-semibold">Privasi Kontak</span>
+                        <span class="font-bold text-slate-900">{{ ($counterpart->privacy_profil_privat ?? true) ? 'Kontak Privat' : 'Terbuka' }}</span>
+                    </div>
+                    @if(! ($counterpart->privacy_profil_privat ?? true) && $counterpart->luas_lahan)
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-500 font-semibold">Luas Kebun</span>
+                            <span class="font-bold text-slate-900">{{ number_format((float) $counterpart->luas_lahan, 1) }} Ha</span>
+                        </div>
+                    @endif
+                @endif
+            </div>
+
+            <button type="button" id="chat-contact-info-e2ee-btn"
+                    class="w-full p-3.5 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100/80 border border-emerald-200 text-left flex items-center justify-between gap-3 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-white text-primary border border-emerald-200 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-lock text-sm"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-emerald-950">Enkripsi End-to-End</p>
+                        <p class="text-[11px] text-emerald-800/90 truncate">Ketuk untuk verifikasi kode keamanan &amp; PIN</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-primary shrink-0"></i>
+            </button>
+
+            <div class="space-y-2">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Foto dalam Obrolan Ini</p>
+                <div id="chat-contact-info-media" class="grid grid-cols-4 gap-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tema Obrolan ala WhatsApp -->
+<div id="chat-theme-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-900/65" role="dialog" aria-modal="true" aria-labelledby="chat-theme-title">
+    <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h3 id="chat-theme-title" class="text-sm sm:text-base font-extrabold text-slate-900">Tema Obrolan</h3>
+                <p class="text-[11px] text-slate-500">Pilih warna latar belakang ruang chat Anda</p>
+            </div>
+            <button type="button" id="chat-theme-close" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center" aria-label="Tutup">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-chat-theme-opt="default" class="p-3 rounded-2xl border border-slate-200 hover:border-primary text-left flex items-center gap-2.5 transition-colors">
+                <span class="w-7 h-7 rounded-full bg-[#F4F8F7] border border-slate-300 shrink-0"></span>
+                <span class="text-xs font-bold text-slate-800">Default</span>
+            </button>
+            <button type="button" data-chat-theme-opt="sage" class="p-3 rounded-2xl border border-slate-200 hover:border-primary text-left flex items-center gap-2.5 transition-colors">
+                <span class="w-7 h-7 rounded-full bg-[#E5F2EE] border border-emerald-300 shrink-0"></span>
+                <span class="text-xs font-bold text-slate-800">Hijau Daun</span>
+            </button>
+            <button type="button" data-chat-theme-opt="warm" class="p-3 rounded-2xl border border-slate-200 hover:border-primary text-left flex items-center gap-2.5 transition-colors">
+                <span class="w-7 h-7 rounded-full bg-[#F5EFE6] border border-amber-300 shrink-0"></span>
+                <span class="text-xs font-bold text-slate-800">Krem WA</span>
+            </button>
+            <button type="button" data-chat-theme-opt="sky" class="p-3 rounded-2xl border border-slate-200 hover:border-primary text-left flex items-center gap-2.5 transition-colors">
+                <span class="w-7 h-7 rounded-full bg-[#EAF3FA] border border-sky-300 shrink-0"></span>
+                <span class="text-xs font-bold text-slate-800">Biru Sejuk</span>
+            </button>
+            <button type="button" data-chat-theme-opt="dark" class="col-span-2 p-3 rounded-2xl border border-slate-200 hover:border-primary text-left flex items-center gap-2.5 transition-colors">
+                <span class="w-7 h-7 rounded-full bg-[#0F1E1C] border border-emerald-700 shrink-0"></span>
+                <span class="text-xs font-bold text-slate-800">Mode Gelap (Dark Chat)</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Konfirmasi Bersihkan / Hapus Obrolan -->
+<div id="chat-clear-modal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-900/65" role="dialog" aria-modal="true" aria-labelledby="chat-clear-title">
+    <div class="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start gap-3">
+            <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-trash-can text-sm"></i>
+            </span>
+            <div>
+                <h3 id="chat-clear-title" class="text-sm sm:text-base font-extrabold text-slate-900">Bersihkan Obrolan?</h3>
+                <p id="chat-clear-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">Seluruh isi obrolan ini akan dibersihkan hanya dari tampilan Anda. Lawan bicara tetap dapat melihat riwayat pesannya.</p>
+            </div>
+        </div>
+        <p id="chat-clear-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <div class="flex items-center justify-end gap-2">
+            <button type="button" id="chat-clear-cancel-btn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors">
+                Batal
+            </button>
+            <button type="button" id="chat-clear-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition-colors">
+                Bersihkan
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Info Keamanan & Cadangan Kunci E2EE -->
 <div id="chat-e2ee-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" role="dialog" aria-modal="true" aria-labelledby="chat-e2ee-modal-title">
     <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1052,10 +1300,11 @@
 
         function setE2eeUiState(mode, safetyCode) {
             if (!e2eeBadge || !e2eeBadgeText || !e2eeBadgeIcon) return;
+            const baseMenuClass = 'w-full px-4 py-2.5 text-left text-[13px] font-semibold flex items-center justify-between gap-2 transition-colors';
             if (mode === 'active') {
-                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition-colors';
-                e2eeBadgeIcon.className = 'fa-solid fa-lock text-[11px] text-primary';
-                e2eeBadgeText.textContent = 'Terenkripsi E2EE';
+                e2eeBadge.className = baseMenuClass + ' text-slate-800 hover:bg-slate-50';
+                e2eeBadgeIcon.className = 'fa-solid fa-lock text-primary w-4 text-center';
+                e2eeBadgeText.textContent = 'Enkripsi E2EE (Aktif)';
                 if (e2eeBannerText) {
                     e2eeBannerText.innerHTML = 'Pesan, foto, dan file dilindungi <strong>Enkripsi End-to-End (ECDH P-256 &amp; AES-256-GCM)</strong>. Server tidak dapat membaca isi obrolan Anda.';
                 }
@@ -1068,16 +1317,16 @@
                     e2eeSafetyWrap.classList.remove('hidden');
                 }
             } else if (mode === 'unlock') {
-                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-colors';
-                e2eeBadgeIcon.className = 'fa-solid fa-key text-[11px]';
+                e2eeBadge.className = baseMenuClass + ' text-rose-700 bg-rose-50/70 hover:bg-rose-50';
+                e2eeBadgeIcon.className = 'fa-solid fa-key text-rose-600 w-4 text-center';
                 e2eeBadgeText.textContent = 'Buka Kunci E2EE';
                 if (e2eeModalStatus) {
                     e2eeModalStatus.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed';
                     e2eeModalStatus.textContent = 'Kunci privat Anda belum ada di perangkat ini. Masukkan PIN Pemulihan E2EE untuk membuka pesan terenkripsi.';
                 }
             } else if (mode === 'waiting_peer') {
-                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors';
-                e2eeBadgeIcon.className = 'fa-solid fa-shield-halved text-[11px]';
+                e2eeBadge.className = baseMenuClass + ' text-amber-800 hover:bg-amber-50/70';
+                e2eeBadgeIcon.className = 'fa-solid fa-shield-halved text-amber-600 w-4 text-center';
                 e2eeBadgeText.textContent = 'Menunggu Kunci Lawan';
                 if (e2eeBannerText) {
                     e2eeBannerText.innerHTML = 'Kunci E2EE Anda siap. E2EE penuh aktif otomatis begitu <strong>{{ e($counterpart->displayName()) }}</strong> membuka halaman Chat (sementara pesan tetap dienkripsi AES-256 di database).';
@@ -1088,8 +1337,8 @@
                 }
                 if (e2eeSafetyWrap) e2eeSafetyWrap.classList.add('hidden');
             } else {
-                e2eeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold';
-                e2eeBadgeIcon.className = 'fa-solid fa-shield text-[11px]';
+                e2eeBadge.className = baseMenuClass + ' text-slate-700 hover:bg-slate-50';
+                e2eeBadgeIcon.className = 'fa-solid fa-shield text-slate-500 w-4 text-center';
                 e2eeBadgeText.textContent = 'Enkripsi Server';
             }
         }
@@ -2752,22 +3001,22 @@
             if (cid > 0) prevInboxUnreadMap.set(cid, cnt);
         });
 
-        // Sinkronisasi tombol suara notifikasi di header chat
+        // Sinkronisasi item senyapkan/aktifkan suara notifikasi di menu titik tiga chat
         (function initChatSoundToggle() {
             const btn = document.getElementById('chat-sound-toggle-btn');
             const icon = document.getElementById('chat-sound-toggle-icon');
+            const label = document.getElementById('chat-sound-toggle-label');
+            const headerMenu = document.getElementById('chat-header-menu');
+            const headerMenuBtn = document.getElementById('chat-header-menu-btn');
             if (!btn || !icon) return;
 
             function syncUi(enabled) {
-                icon.className = enabled ? 'fa-solid fa-volume-high text-xs' : 'fa-solid fa-volume-xmark text-xs';
-                btn.classList.toggle('bg-emerald-50', enabled);
-                btn.classList.toggle('hover:bg-emerald-100', enabled);
-                btn.classList.toggle('border-emerald-200', enabled);
-                btn.classList.toggle('text-primary', enabled);
-                btn.classList.toggle('bg-slate-100', !enabled);
-                btn.classList.toggle('hover:bg-slate-200', !enabled);
-                btn.classList.toggle('border-slate-200', !enabled);
-                btn.classList.toggle('text-slate-500', !enabled);
+                icon.className = enabled
+                    ? 'fa-regular fa-bell-slash text-slate-500 w-4 text-center'
+                    : 'fa-regular fa-bell text-primary w-4 text-center';
+                if (label) {
+                    label.textContent = enabled ? 'Senyapkan notifikasi' : 'Aktifkan notifikasi';
+                }
                 btn.title = enabled
                     ? 'Suara notifikasi aktif (klik untuk membisukan)'
                     : 'Suara notifikasi dibisukan (klik untuk mengaktifkan & tes suara)';
@@ -2779,8 +3028,12 @@
             });
             btn.addEventListener('click', function() {
                 if (window.sipkaretSound) {
-                    syncUi(window.sipkaretSound.toggle());
+                    const nextEnabled = window.sipkaretSound.toggle();
+                    syncUi(nextEnabled);
+                    showChatActionToast(nextEnabled ? 'Suara notifikasi diaktifkan' : 'Notifikasi obrolan disenyapkan');
                 }
+                if (headerMenu) headerMenu.classList.add('hidden');
+                if (headerMenuBtn) headerMenuBtn.setAttribute('aria-expanded', 'false');
             });
         })();
 
@@ -4759,6 +5012,11 @@
         // Kontrol Modal Info E2EE, Cadangan PIN Pemulihan, dan Buka Kunci Perangkat Baru
         if (e2eeBadge) {
             e2eeBadge.addEventListener('click', function() {
+                const headerMenuEl = document.getElementById('chat-header-menu');
+                const headerMenuBtnEl = document.getElementById('chat-header-menu-btn');
+                if (headerMenuEl) headerMenuEl.classList.add('hidden');
+                if (headerMenuBtnEl) headerMenuBtnEl.setAttribute('aria-expanded', 'false');
+
                 if (e2eeNeedsUnlock && cachedBackupPayload && e2eeUnlockModal) {
                     e2eeUnlockModal.classList.remove('hidden');
                     if (e2eeUnlockPin) setTimeout(() => e2eeUnlockPin.focus(), 30);
@@ -4915,6 +5173,654 @@
                 }
             });
         }
+
+        // =========================================================================
+        // Header Chat ala WhatsApp: Info Kontak, Cari, Pilih Pesan, Tema, Ekspor,
+        // Bersihkan Obrolan & Hapus Obrolan
+        // =========================================================================
+        (function initWhatsappHeaderFeatures() {
+            const roomPanel = document.getElementById('chat-room-panel');
+            const headerMenuBtn = document.getElementById('chat-header-menu-btn');
+            const headerMenu = document.getElementById('chat-header-menu');
+            const contactTrigger = document.getElementById('chat-contact-info-trigger');
+            const searchToggleBtn = document.getElementById('chat-search-toggle-btn');
+
+            const contactModal = document.getElementById('chat-contact-info-modal');
+            const contactCloseBtn = document.getElementById('chat-contact-info-close');
+            const contactE2eeBtn = document.getElementById('chat-contact-info-e2ee-btn');
+            const contactMediaGrid = document.getElementById('chat-contact-info-media');
+
+            const searchBar = document.getElementById('chat-in-room-search-bar');
+            const searchInput = document.getElementById('chat-in-room-search-input');
+            const searchCount = document.getElementById('chat-in-room-search-count');
+            const searchPrevBtn = document.getElementById('chat-in-room-search-prev');
+            const searchNextBtn = document.getElementById('chat-in-room-search-next');
+            const searchCloseBtn = document.getElementById('chat-in-room-search-close');
+
+            const selectBar = document.getElementById('chat-select-mode-bar');
+            const selectCancelBtn = document.getElementById('chat-select-cancel-btn');
+            const selectCountLabel = document.getElementById('chat-select-count-label');
+            const selectCopyBtn = document.getElementById('chat-select-copy-btn');
+            const selectDeleteBtn = document.getElementById('chat-select-delete-btn');
+
+            const themeModal = document.getElementById('chat-theme-modal');
+            const themeCloseBtn = document.getElementById('chat-theme-close');
+            const themeOptBtns = Array.from(document.querySelectorAll('[data-chat-theme-opt]'));
+
+            const clearModal = document.getElementById('chat-clear-modal');
+            const clearTitle = document.getElementById('chat-clear-title');
+            const clearDesc = document.getElementById('chat-clear-desc');
+            const clearError = document.getElementById('chat-clear-error');
+            const clearCancelBtn = document.getElementById('chat-clear-cancel-btn');
+            const clearConfirmBtn = document.getElementById('chat-clear-confirm-btn');
+
+            const clearChatUrl = @json(route('chat.clear', $activeConversation->id_conversation));
+            const chatIndexUrl = @json(route('chat.index'));
+            const counterpartDisplayName = @json($counterpart->displayName());
+
+            function closeHeaderMenu() {
+                if (headerMenu) headerMenu.classList.add('hidden');
+                if (headerMenuBtn) headerMenuBtn.setAttribute('aria-expanded', 'false');
+            }
+
+            function toggleHeaderMenu() {
+                if (!headerMenu) return;
+                const willOpen = headerMenu.classList.contains('hidden');
+                if (typeof closeAllMessageMenus === 'function') closeAllMessageMenus(null);
+                headerMenu.classList.toggle('hidden', !willOpen);
+                if (headerMenuBtn) headerMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            }
+
+            if (headerMenuBtn && headerMenu) {
+                headerMenuBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    toggleHeaderMenu();
+                });
+                document.addEventListener('click', function(e) {
+                    if (headerMenu.classList.contains('hidden')) return;
+                    if (headerMenu.contains(e.target) || headerMenuBtn.contains(e.target)) return;
+                    closeHeaderMenu();
+                });
+            }
+
+            // 1) Info Kontak & Galeri Foto Obrolan
+            function renderContactInfoMedia() {
+                if (!contactMediaGrid || !box) return;
+                contactMediaGrid.innerHTML = '';
+                const triggers = Array.from(box.querySelectorAll('[data-image-viewer-trigger]')).filter(function(el) {
+                    const row = el.closest('[data-message-id]');
+                    if (!row || row.getAttribute('data-is-deleted-all') === '1' || row.getAttribute('data-is-view-once') === '1') {
+                        return false;
+                    }
+                    const src = el.getAttribute('data-image-src') || el.querySelector('img')?.getAttribute('src') || '';
+                    return Boolean(src);
+                });
+
+                if (triggers.length === 0) {
+                    const empty = document.createElement('p');
+                    empty.className = 'col-span-4 text-xs text-slate-500 py-2';
+                    empty.textContent = 'Belum ada foto dalam obrolan ini.';
+                    contactMediaGrid.appendChild(empty);
+                    return;
+                }
+
+                triggers.slice(-12).reverse().forEach(function(sourceTrigger) {
+                    const src = sourceTrigger.getAttribute('data-image-src') || sourceTrigger.querySelector('img')?.getAttribute('src') || '';
+                    const thumbBtn = document.createElement('button');
+                    thumbBtn.type = 'button';
+                    thumbBtn.className = 'aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-primary/50';
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.alt = sourceTrigger.getAttribute('data-image-name') || 'Foto obrolan';
+                    img.className = 'w-full h-full object-cover';
+                    thumbBtn.appendChild(img);
+                    thumbBtn.addEventListener('click', function() {
+                        if (contactModal) contactModal.classList.add('hidden');
+                        if (typeof openChatImageViewer === 'function') {
+                            openChatImageViewer(sourceTrigger);
+                        }
+                    });
+                    contactMediaGrid.appendChild(thumbBtn);
+                });
+            }
+
+            function openContactInfoModal() {
+                closeHeaderMenu();
+                renderContactInfoMedia();
+                if (contactModal) contactModal.classList.remove('hidden');
+            }
+
+            if (contactTrigger) {
+                contactTrigger.addEventListener('click', openContactInfoModal);
+            }
+            if (contactCloseBtn && contactModal) {
+                contactCloseBtn.addEventListener('click', function() { contactModal.classList.add('hidden'); });
+            }
+            if (contactModal) {
+                contactModal.addEventListener('click', function(e) {
+                    if (e.target === contactModal) contactModal.classList.add('hidden');
+                });
+            }
+            if (contactE2eeBtn) {
+                contactE2eeBtn.addEventListener('click', function() {
+                    if (contactModal) contactModal.classList.add('hidden');
+                    if (e2eeNeedsUnlock && cachedBackupPayload && e2eeUnlockModal) {
+                        e2eeUnlockModal.classList.remove('hidden');
+                        if (e2eeUnlockPin) setTimeout(function() { e2eeUnlockPin.focus(); }, 30);
+                    } else if (e2eeModal) {
+                        e2eeModal.classList.remove('hidden');
+                    }
+                });
+            }
+
+            // 2) Cari Pesan dalam Obrolan
+            let searchMatches = [];
+            let searchIndex = -1;
+
+            function clearSearchHighlights() {
+                if (!box) return;
+                box.querySelectorAll('[data-chat-bubble]').forEach(function(bubble) {
+                    bubble.classList.remove('ring-2', 'ring-amber-400', 'ring-offset-2', 'ring-amber-500');
+                });
+                searchMatches = [];
+                searchIndex = -1;
+                if (searchCount) searchCount.textContent = '0/0';
+            }
+
+            function focusSearchMatch(idx) {
+                if (searchMatches.length === 0) {
+                    if (searchCount) searchCount.textContent = '0/0';
+                    return;
+                }
+                searchIndex = (idx + searchMatches.length) % searchMatches.length;
+                searchMatches.forEach(function(row, i) {
+                    const bubble = row.querySelector('[data-chat-bubble]');
+                    if (!bubble) return;
+                    bubble.classList.toggle('ring-amber-500', i === searchIndex);
+                    bubble.classList.toggle('ring-offset-2', i === searchIndex);
+                    bubble.classList.toggle('ring-amber-400', i !== searchIndex);
+                });
+                if (searchCount) {
+                    searchCount.textContent = (searchIndex + 1) + '/' + searchMatches.length;
+                }
+                searchMatches[searchIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function runInRoomSearch() {
+                clearSearchHighlights();
+                if (!searchInput || !box) return;
+                const q = searchInput.value.trim().toLowerCase();
+                if (!q) return;
+
+                const rows = Array.from(box.querySelectorAll('[data-message-id]'));
+                rows.forEach(function(row) {
+                    if (row.getAttribute('data-is-deleted-all') === '1') return;
+                    const haystack = [
+                        row.getAttribute('data-message-body') || '',
+                        row.getAttribute('data-download-name') || '',
+                        row.querySelector('[data-message-text]')?.textContent || '',
+                        row.getAttribute('data-offer-kg') ? ('tawaran ' + row.getAttribute('data-offer-kg') + ' kg ' + (row.getAttribute('data-offer-price') || '')) : ''
+                    ].join(' ').toLowerCase();
+                    if (haystack.includes(q)) {
+                        searchMatches.push(row);
+                        const bubble = row.querySelector('[data-chat-bubble]');
+                        if (bubble) bubble.classList.add('ring-2', 'ring-amber-400');
+                    }
+                });
+
+                if (searchMatches.length > 0) {
+                    focusSearchMatch(searchMatches.length - 1);
+                }
+            }
+
+            function openInRoomSearch() {
+                closeHeaderMenu();
+                exitSelectMode();
+                if (!searchBar) return;
+                searchBar.classList.remove('hidden');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.select();
+                }
+            }
+
+            function closeInRoomSearch() {
+                if (searchBar) searchBar.classList.add('hidden');
+                if (searchInput) searchInput.value = '';
+                clearSearchHighlights();
+            }
+
+            if (searchToggleBtn) {
+                searchToggleBtn.addEventListener('click', function() {
+                    if (searchBar && !searchBar.classList.contains('hidden')) {
+                        closeInRoomSearch();
+                    } else {
+                        openInRoomSearch();
+                    }
+                });
+            }
+            if (searchInput) {
+                searchInput.addEventListener('input', runInRoomSearch);
+                searchInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (searchMatches.length > 0) {
+                            focusSearchMatch(e.shiftKey ? searchIndex - 1 : searchIndex + 1);
+                        }
+                    } else if (e.key === 'Escape') {
+                        closeInRoomSearch();
+                    }
+                });
+            }
+            if (searchPrevBtn) {
+                searchPrevBtn.addEventListener('click', function() { focusSearchMatch(searchIndex - 1); });
+            }
+            if (searchNextBtn) {
+                searchNextBtn.addEventListener('click', function() { focusSearchMatch(searchIndex + 1); });
+            }
+            if (searchCloseBtn) {
+                searchCloseBtn.addEventListener('click', closeInRoomSearch);
+            }
+
+            // 3) Mode Pilih Banyak Pesan
+            let isSelectMode = false;
+            const selectedMessageIds = new Set();
+
+            function syncSelectModeUi() {
+                const count = selectedMessageIds.size;
+                if (selectCountLabel) selectCountLabel.textContent = count + ' dipilih';
+                if (selectCopyBtn) selectCopyBtn.disabled = count === 0;
+                if (selectDeleteBtn) selectDeleteBtn.disabled = count === 0;
+            }
+
+            function setRowSelectedStyle(row, selected) {
+                row.classList.toggle('bg-emerald-100/70', selected);
+                row.classList.toggle('rounded-2xl', selected);
+                row.classList.toggle('px-2', selected);
+                row.classList.toggle('py-1', selected);
+            }
+
+            function enterSelectMode() {
+                closeHeaderMenu();
+                closeInRoomSearch();
+                isSelectMode = true;
+                selectedMessageIds.clear();
+                if (selectBar) selectBar.classList.remove('hidden');
+                if (box) box.classList.add('cursor-pointer', 'select-none');
+                syncSelectModeUi();
+                showChatActionToast('Ketuk pesan yang ingin dipilih');
+            }
+
+            function exitSelectMode() {
+                if (!isSelectMode) return;
+                isSelectMode = false;
+                selectedMessageIds.clear();
+                if (selectBar) selectBar.classList.add('hidden');
+                if (box) {
+                    box.classList.remove('cursor-pointer', 'select-none');
+                    box.querySelectorAll('[data-message-id]').forEach(function(row) {
+                        setRowSelectedStyle(row, false);
+                    });
+                }
+                syncSelectModeUi();
+            }
+
+            if (box) {
+                box.addEventListener('click', function(e) {
+                    if (!isSelectMode) return;
+                    const row = e.target.closest('[data-message-id]');
+                    if (!row) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const id = String(row.getAttribute('data-message-id') || '');
+                    if (!id) return;
+                    if (selectedMessageIds.has(id)) {
+                        selectedMessageIds.delete(id);
+                        setRowSelectedStyle(row, false);
+                    } else {
+                        selectedMessageIds.add(id);
+                        setRowSelectedStyle(row, true);
+                    }
+                    syncSelectModeUi();
+                }, true);
+            }
+
+            if (selectCancelBtn) {
+                selectCancelBtn.addEventListener('click', exitSelectMode);
+            }
+
+            if (selectCopyBtn) {
+                selectCopyBtn.addEventListener('click', async function() {
+                    if (!box || selectedMessageIds.size === 0) return;
+                    const lines = [];
+                    box.querySelectorAll('[data-message-id]').forEach(function(row) {
+                        const id = String(row.getAttribute('data-message-id') || '');
+                        if (!selectedMessageIds.has(id)) return;
+                        const text = buildCopyableTextForRow(row);
+                        if (text) {
+                            const sender = row.getAttribute('data-sender-name') || '';
+                            lines.push(selectedMessageIds.size > 1 && sender ? (sender + ': ' + text) : text);
+                        }
+                    });
+                    if (lines.length === 0) {
+                        showChatActionToast('Tidak ada teks pada pesan yang dipilih.');
+                        return;
+                    }
+                    const combined = lines.join('\n');
+                    try {
+                        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                            await navigator.clipboard.writeText(combined);
+                        } else {
+                            const ta = document.createElement('textarea');
+                            ta.value = combined;
+                            ta.setAttribute('readonly', '');
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            document.execCommand('copy');
+                            ta.remove();
+                        }
+                        showChatActionToast(lines.length + ' pesan disalin ke clipboard');
+                        exitSelectMode();
+                    } catch (err) {
+                        showChatActionToast('Gagal menyalin pesan terpilih.');
+                    }
+                });
+            }
+
+            if (selectDeleteBtn) {
+                selectDeleteBtn.addEventListener('click', async function() {
+                    if (!box || selectedMessageIds.size === 0) return;
+                    const rowsToDelete = Array.from(box.querySelectorAll('[data-message-id]')).filter(function(row) {
+                        return selectedMessageIds.has(String(row.getAttribute('data-message-id') || ''));
+                    });
+                    if (rowsToDelete.length === 0) return;
+
+                    selectDeleteBtn.disabled = true;
+                    let deletedCount = 0;
+                    const csrfToken = getCsrfToken();
+
+                    for (const row of rowsToDelete) {
+                        const deleteUrl = row.getAttribute('data-delete-url');
+                        if (!deleteUrl) continue;
+                        try {
+                            const res = await fetch(deleteUrl, {
+                                method: 'DELETE',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': csrfToken
+                                },
+                                body: JSON.stringify({ scope: 'me' })
+                            });
+                            if (res.ok) {
+                                removeMessageRow(row);
+                                deletedCount++;
+                            }
+                        } catch (err) {
+                            // lanjutkan pesan berikutnya
+                        }
+                    }
+
+                    exitSelectMode();
+                    if (deletedCount > 0) {
+                        showChatActionToast(deletedCount + ' pesan dihapus untuk Anda');
+                        pollMessages();
+                    } else {
+                        showChatActionToast('Gagal menghapus pesan terpilih.');
+                    }
+                });
+            }
+
+            // 4) Tema Obrolan (Disimpan di localStorage)
+            const THEME_STORAGE_KEY = 'sipkaret_chat_theme';
+            const THEME_BG_MAP = {
+                default: '#F4F8F7',
+                sage: '#E5F2EE',
+                warm: '#F5EFE6',
+                sky: '#EAF3FA',
+                dark: '#0F1E1C'
+            };
+
+            function applyChatTheme(themeKey, showFeedback) {
+                const key = THEME_BG_MAP[themeKey] ? themeKey : 'default';
+                if (roomPanel) {
+                    roomPanel.style.backgroundColor = THEME_BG_MAP[key];
+                    roomPanel.setAttribute('data-chat-theme', key);
+                }
+                themeOptBtns.forEach(function(btn) {
+                    const active = btn.getAttribute('data-chat-theme-opt') === key;
+                    btn.classList.toggle('border-primary', active);
+                    btn.classList.toggle('ring-2', active);
+                    btn.classList.toggle('ring-primary/30', active);
+                    btn.classList.toggle('bg-emerald-50/60', active);
+                });
+                try {
+                    localStorage.setItem(THEME_STORAGE_KEY, key);
+                } catch (e) {}
+                if (showFeedback) {
+                    showChatActionToast('Tema obrolan berhasil diterapkan');
+                }
+            }
+
+            try {
+                const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+                if (savedTheme && THEME_BG_MAP[savedTheme]) {
+                    applyChatTheme(savedTheme, false);
+                } else {
+                    applyChatTheme('default', false);
+                }
+            } catch (e) {
+                applyChatTheme('default', false);
+            }
+
+            themeOptBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    applyChatTheme(btn.getAttribute('data-chat-theme-opt') || 'default', true);
+                    if (themeModal) themeModal.classList.add('hidden');
+                });
+            });
+            if (themeCloseBtn && themeModal) {
+                themeCloseBtn.addEventListener('click', function() { themeModal.classList.add('hidden'); });
+            }
+            if (themeModal) {
+                themeModal.addEventListener('click', function(e) {
+                    if (e.target === themeModal) themeModal.classList.add('hidden');
+                });
+            }
+
+            // 5) Ekspor Obrolan (.txt)
+            function exportChatToTxt() {
+                closeHeaderMenu();
+                if (!box) return;
+                const lines = [
+                    'Riwayat Obrolan SIPKaret',
+                    'Kontak: ' + counterpartDisplayName,
+                    'Diekspor pada: ' + new Date().toLocaleString('id-ID'),
+                    '----------------------------------------',
+                    ''
+                ];
+                let currentDate = '';
+                let exportedCount = 0;
+
+                Array.from(box.children).forEach(function(child) {
+                    if (child.hasAttribute('data-date-sep')) {
+                        const dateTxt = (child.textContent || '').trim();
+                        if (dateTxt) {
+                            currentDate = dateTxt;
+                            lines.push('=== ' + currentDate + ' ===');
+                        }
+                        return;
+                    }
+                    if (!child.hasAttribute('data-message-id')) return;
+
+                    const sender = child.getAttribute('data-sender-name') || 'Pengguna';
+                    const timeTxt = (child.querySelector('[data-message-footer]')?.textContent || '')
+                        .replace(/Diedit\s*·\s*/i, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    const isDeletedAll = child.getAttribute('data-is-deleted-all') === '1';
+                    const isViewOnce = child.getAttribute('data-is-view-once') === '1';
+
+                    let content = '';
+                    if (isDeletedAll) {
+                        content = '[Pesan telah dihapus]';
+                    } else if (isViewOnce) {
+                        content = '[Foto sekali lihat]';
+                    } else {
+                        const bodyTxt = buildCopyableTextForRow(child);
+                        const fileName = child.getAttribute('data-download-name') || '';
+                        if (bodyTxt && fileName) {
+                            content = '[Lampiran: ' + fileName + '] ' + bodyTxt;
+                        } else if (bodyTxt) {
+                            content = bodyTxt;
+                        } else if (fileName) {
+                            content = '[Lampiran: ' + fileName + ']';
+                        } else if (child.querySelector('[data-vn-player]')) {
+                            content = '[Pesan suara]';
+                        } else {
+                            content = '[Media]';
+                        }
+                    }
+
+                    lines.push('[' + (timeTxt || '-') + '] ' + sender + ': ' + content);
+                    exportedCount++;
+                });
+
+                if (exportedCount === 0) {
+                    showChatActionToast('Belum ada pesan untuk diekspor.');
+                    return;
+                }
+
+                const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const safeName = counterpartDisplayName.replace(/[^a-z0-9\-_]+/gi, '_').replace(/^_+|_+$/g, '') || 'Obrolan';
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Obrolan_SIPKaret_' + safeName + '.txt';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+                showChatActionToast('Obrolan berhasil diekspor (.txt)');
+            }
+
+            // 6) Bersihkan & Hapus Obrolan
+            let clearModalMode = 'clear'; // 'clear' | 'delete'
+
+            function openClearModal(mode) {
+                closeHeaderMenu();
+                clearModalMode = mode === 'delete' ? 'delete' : 'clear';
+                if (clearError) clearError.classList.add('hidden');
+                if (clearModalMode === 'delete') {
+                    if (clearTitle) clearTitle.textContent = 'Hapus Obrolan?';
+                    if (clearDesc) clearDesc.textContent = 'Seluruh pesan dalam obrolan bersama ' + counterpartDisplayName + ' akan dihapus dari akun Anda lalu kembali ke daftar Kotak Pesan. Lawan bicara tetap dapat melihat riwayat pesannya.';
+                    if (clearConfirmBtn) clearConfirmBtn.textContent = 'Hapus Obrolan';
+                } else {
+                    if (clearTitle) clearTitle.textContent = 'Bersihkan Obrolan?';
+                    if (clearDesc) clearDesc.textContent = 'Seluruh isi obrolan ini akan dibersihkan hanya dari tampilan Anda. Lawan bicara tetap dapat melihat riwayat pesannya.';
+                    if (clearConfirmBtn) clearConfirmBtn.textContent = 'Bersihkan';
+                }
+                if (clearModal) clearModal.classList.remove('hidden');
+            }
+
+            function closeClearModal() {
+                if (clearModal) clearModal.classList.add('hidden');
+                if (clearError) clearError.classList.add('hidden');
+            }
+
+            if (clearCancelBtn) clearCancelBtn.addEventListener('click', closeClearModal);
+            if (clearModal) {
+                clearModal.addEventListener('click', function(e) {
+                    if (e.target === clearModal) closeClearModal();
+                });
+            }
+
+            if (clearConfirmBtn) {
+                clearConfirmBtn.addEventListener('click', async function() {
+                    clearConfirmBtn.disabled = true;
+                    if (clearError) clearError.classList.add('hidden');
+                    try {
+                        const res = await fetch(clearChatUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': getCsrfToken()
+                            },
+                            body: JSON.stringify({ mode: clearModalMode })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.ok) {
+                            throw new Error(data.message || 'Gagal membersihkan obrolan.');
+                        }
+                        closeClearModal();
+                        if (clearModalMode === 'delete') {
+                            window.location.href = chatIndexUrl;
+                            return;
+                        }
+                        if (box) {
+                            box.querySelectorAll('[data-message-id], [data-date-sep]').forEach(function(el) {
+                                el.remove();
+                            });
+                            if (!document.getElementById('chat-empty-state')) {
+                                const emptyDiv = document.createElement('div');
+                                emptyDiv.id = 'chat-empty-state';
+                                emptyDiv.className = 'h-full flex flex-col items-center justify-center text-center py-12 px-4';
+                                emptyDiv.innerHTML = '<div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-primary mb-3 shadow-sm"><i class="fa-regular fa-comment-dots text-xl"></i></div><p class="text-sm font-bold text-slate-800">Obrolan dibersihkan</p><p class="text-xs text-slate-500 mt-1 max-w-sm">Kirim pesan baru kapan saja untuk melanjutkan percakapan.</p>';
+                                box.appendChild(emptyDiv);
+                            }
+                        }
+                        lastDateLabel = null;
+                        showChatActionToast('Obrolan berhasil dibersihkan');
+                        pollMessages();
+                    } catch (err) {
+                        if (clearError) {
+                            clearError.textContent = err.message || 'Gagal membersihkan obrolan.';
+                            clearError.classList.remove('hidden');
+                        }
+                    } finally {
+                        clearConfirmBtn.disabled = false;
+                    }
+                });
+            }
+
+            // Delegasi klik item dropdown menu titik tiga
+            if (headerMenu) {
+                headerMenu.addEventListener('click', function(e) {
+                    const item = e.target.closest('[data-header-action]');
+                    if (!item) return;
+                    const action = item.getAttribute('data-header-action');
+                    if (action === 'contact-info') {
+                        openContactInfoModal();
+                    } else if (action === 'search') {
+                        openInRoomSearch();
+                    } else if (action === 'select-messages') {
+                        enterSelectMode();
+                    } else if (action === 'chat-theme') {
+                        closeHeaderMenu();
+                        if (themeModal) themeModal.classList.remove('hidden');
+                    } else if (action === 'export-chat') {
+                        exportChatToTxt();
+                    } else if (action === 'clear-chat') {
+                        openClearModal('clear');
+                    } else if (action === 'delete-chat') {
+                        openClearModal('delete');
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key !== 'Escape') return;
+                closeHeaderMenu();
+                if (contactModal && !contactModal.classList.contains('hidden')) contactModal.classList.add('hidden');
+                if (themeModal && !themeModal.classList.contains('hidden')) themeModal.classList.add('hidden');
+                if (clearModal && !clearModal.classList.contains('hidden')) closeClearModal();
+                if (isSelectMode) exitSelectMode();
+                if (searchBar && !searchBar.classList.contains('hidden')) closeInRoomSearch();
+            });
+        })();
 
         hydrateStaticVnAndReactions();
         scrollToBottom(true);

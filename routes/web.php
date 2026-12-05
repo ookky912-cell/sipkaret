@@ -142,6 +142,9 @@ Route::middleware(['auth', 'role:petani,pengepul,admin'])->group(function (): vo
     Route::delete('/chat/{conversation}/pesan/{message}', [ChatController::class, 'destroyMessage'])
         ->whereNumber(['conversation', 'message'])
         ->name('chat.message.destroy');
+    Route::post('/chat/{conversation}/bersihkan', [ChatController::class, 'clearForMe'])
+        ->whereNumber('conversation')
+        ->name('chat.clear');
 
     // Akun Saya, Foto Profil Galeri, Keamanan Sesi, Verifikasi 2 Langkah, Privasi & Hapus Akun Mandiri
     Route::get('/akun', [AkunController::class, 'index'])->name('akun');

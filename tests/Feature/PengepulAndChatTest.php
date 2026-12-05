@@ -1265,3 +1265,46 @@ test('menu chat menampilkan daftar percakapan tanpa langsung membuka isi chat da
         ->assertOk()
         ->assertJsonPath('inbox_meta.0.last_preview', 'karet sekilo bang');
 });
+
+test('header chat ala whatsapp tampil dan bersihkan obrolan hanya berlaku untuk pengguna yang membersihkan', function (): void {
+    $petani = createUserWithRole('petani', ['nama_lengkap' => 'Petani Bersih']);
+    $pengepul = createUserWithRole('pengepul', ['nama_lengkap' => 'Pembeli Bersih']);
+    $outsider = createUserWithRole('petani', ['nama_lengkap' => 'Orang Luar']);
+
+    $conv = ChatConversation::create([
+        'petani_id' => $petani->id_user,
+        'pengepul_id' => $pengepul->id_user,
+        'last_message_at' => now(),
+    ]);
+
+    $this->actingAs($petani)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'halo'])->assertCreated();
+    $this->actingAs($pengepul)->postJson(route('chat.send', $conv->id_conversation), ['body' => 'iya bang'])->assertCreated();
+
+    $this->actingAs($petani)
+        ->get(route('chat.show', $conv->id_conversation))
+        ->assertOk()
+        ->assertSee('id="chat-header-menu"', false)
+        ->assertSee('id="chat-search-toggle-btn"', false)
+        ->assertSee('id="chat-contact-info-modal"', false)
+        ->assertSee('id="chat-theme-modal"', false);
+
+    $this->actingAs($outsider)
+        ->postJson(route('chat.clear', $conv->id_conversation))
+        ->assertNotFound();
+
+    $this->actingAs($petani)
+        ->postJson(route('chat.clear', $conv->id_conversation))
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('cleared_count', 2);
+
+    $this->actingAs($petani)
+        ->get(route('chat.show', $conv->id_conversation))
+        ->assertOk()
+        ->assertDontSee('iya bang');
+
+    $this->actingAs($pengepul)
+        ->get(route('chat.show', $conv->id_conversation))
+        ->assertOk()
+        ->assertSee('iya bang');
+});
