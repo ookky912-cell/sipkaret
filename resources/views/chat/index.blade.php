@@ -252,13 +252,12 @@
                                     <span id="chat-sound-toggle-label" class="truncate">Senyapkan notifikasi</span>
                                 </span>
                             </button>
-                            <button type="button" id="chat-e2ee-badge" role="menuitem"
-                                    class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors">
-                                <span class="flex items-center gap-3 min-w-0">
-                                    <i id="chat-e2ee-badge-icon" class="fa-solid fa-lock text-primary w-4 text-center"></i>
-                                    <span id="chat-e2ee-badge-text" class="truncate">Enkripsi E2EE</span>
-                                </span>
-                            </button>
+                            <div class="hidden" aria-hidden="true">
+                                <button type="button" id="chat-e2ee-badge" tabindex="-1">
+                                    <i id="chat-e2ee-badge-icon" class="fa-solid fa-lock"></i>
+                                    <span id="chat-e2ee-badge-text">Enkripsi E2EE</span>
+                                </button>
+                            </div>
                             <button type="button" data-header-action="chat-theme" role="menuitem"
                                     class="w-full px-4 py-2.5 text-left text-[13px] font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition-colors">
                                 <i class="fa-solid fa-palette text-slate-500 w-4 text-center"></i>
