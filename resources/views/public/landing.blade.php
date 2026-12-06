@@ -12,8 +12,7 @@
         <div class="absolute inset-0 bg-gradient-to-br from-primary-dark/90 via-primary/80 to-[#0A2421]/92"></div>
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(161,179,7,0.14),transparent_65%)] pointer-events-none"></div>
     </div>
-    <!-- Decorative background elements + Interactive Golden-Lime Ambient Canvas -->
-    <canvas data-sip-hero-canvas class="absolute inset-0 w-full h-full pointer-events-none z-10 opacity-75"></canvas>
+    <!-- Decorative background elements -->
     <div class="absolute -top-32 -right-32 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none z-10"></div>
     <div class="absolute top-1/3 -left-20 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none z-10"></div>
 
@@ -318,73 +317,4 @@
         </div>
     </div>
 </section>
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.documentElement.classList.contains('lite-mode')) return;
-    const canvas = document.querySelector('[data-sip-hero-canvas]');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let w = 0, h = 0;
-    const pointer = { x: -999, y: -999 };
-    const dots = [];
-    const count = window.innerWidth < 768 ? 22 : 42;
-
-    function resize() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        w = canvas.width = Math.max(300, Math.floor(rect.width));
-        h = canvas.height = Math.max(240, Math.floor(rect.height));
-    }
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
-
-    for (let i = 0; i < count; i++) {
-        dots.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            vx: (Math.random() - 0.5) * 0.35,
-            vy: -0.15 - Math.random() * 0.3,
-            r: 1.5 + Math.random() * 2.2,
-            c: i % 2 === 0 ? 'rgba(212, 232, 21, 0.55)' : 'rgba(110, 231, 183, 0.48)'
-        });
-    }
-
-    canvas.parentElement.addEventListener('pointermove', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        pointer.x = e.clientX - rect.left;
-        pointer.y = e.clientY - rect.top;
-    }, { passive: true });
-    canvas.parentElement.addEventListener('pointerleave', () => { pointer.x = -999; pointer.y = -999; });
-
-    function tick() {
-        if (document.hidden) { requestAnimationFrame(tick); return; }
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < dots.length; i++) {
-            const d = dots[i];
-            d.x += d.vx; d.y += d.vy;
-            if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
-            if (d.x < -10) d.x = w + 10;
-            if (d.x > w + 10) d.x = -10;
-
-            const dx = d.x - pointer.x, dy = d.y - pointer.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 110 && dist > 1) {
-                const push = (1 - dist / 110) * 1.6;
-                d.x += (dx / dist) * push;
-                d.y += (dy / dist) * push;
-            }
-            ctx.fillStyle = d.c;
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-});
-</script>
-@endpush
 @endsection

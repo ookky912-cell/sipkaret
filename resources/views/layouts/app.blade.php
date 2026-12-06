@@ -807,6 +807,100 @@
                 });
             }
         }
+
+        // 7) Efek Kunang-Kunang Bercahaya (Golden-Lime & Emerald Fireflies) otomatis di SEMUA menu!
+        if (!window.location.pathname.startsWith('/chat')) {
+            const ffCanvas = document.createElement('canvas');
+            ffCanvas.id = 'sip-fireflies-canvas';
+            ffCanvas.setAttribute('aria-hidden', 'true');
+            ffCanvas.className = 'fixed inset-0 w-full h-full pointer-events-none z-30';
+            document.body.appendChild(ffCanvas);
+
+            const fctx = ffCanvas.getContext('2d');
+            if (fctx) {
+                let fw = 0, fh = 0;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const ptr = { x: -999, y: -999 };
+                const fireflies = [];
+                const ffCount = window.innerWidth < 768 ? 20 : 38;
+
+                const resizeFf = () => {
+                    fw = window.innerWidth;
+                    fh = window.innerHeight;
+                    ffCanvas.width = Math.floor(fw * dpr);
+                    ffCanvas.height = Math.floor(fh * dpr);
+                    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                };
+                resizeFf();
+                window.addEventListener('resize', resizeFf, { passive: true });
+
+                for (let i = 0; i < ffCount; i++) {
+                    fireflies.push({
+                        x: Math.random() * fw,
+                        y: Math.random() * fh,
+                        vx: (Math.random() - 0.5) * 0.42,
+                        vy: -0.18 - Math.random() * 0.34,
+                        r: 1.6 + Math.random() * 2.4,
+                        phase: Math.random() * Math.PI * 2,
+                        pulseSpeed: 0.025 + Math.random() * 0.03,
+                        isGold: i % 2 === 0
+                    });
+                }
+
+                window.addEventListener('pointermove', (e) => {
+                    ptr.x = e.clientX;
+                    ptr.y = e.clientY;
+                }, { passive: true });
+                document.addEventListener('pointerleave', () => { ptr.x = -999; ptr.y = -999; });
+
+                const tickFf = () => {
+                    if (document.hidden) { requestAnimationFrame(tickFf); return; }
+                    fctx.clearRect(0, 0, fw, fh);
+
+                    for (let i = 0; i < fireflies.length; i++) {
+                        const f = fireflies[i];
+                        f.phase += f.pulseSpeed;
+                        f.x += f.vx + Math.sin(f.phase * 0.6) * 0.18;
+                        f.y += f.vy;
+
+                        if (f.y < -16) { f.y = fh + 16; f.x = Math.random() * fw; }
+                        if (f.x < -16) f.x = fw + 16;
+                        if (f.x > fw + 16) f.x = -16;
+
+                        const dx = f.x - ptr.x, dy = f.y - ptr.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < 130 && dist > 1) {
+                            const push = (1 - dist / 130) * 1.8;
+                            f.x += (dx / dist) * push;
+                            f.y += (dy / dist) * push;
+                        }
+
+                        const glowAlpha = 0.25 + (Math.sin(f.phase) * 0.5 + 0.5) * 0.6;
+                        const rgb = f.isGold ? '190, 214, 14' : '16, 185, 129';
+
+                        // Soft outer firefly halo
+                        const grad = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3.6);
+                        grad.addColorStop(0, 'rgba(' + rgb + ',' + glowAlpha.toFixed(2) + ')');
+                        grad.addColorStop(0.45, 'rgba(' + rgb + ',' + (glowAlpha * 0.32).toFixed(2) + ')');
+                        grad.addColorStop(1, 'rgba(' + rgb + ', 0)');
+                        fctx.fillStyle = grad;
+                        fctx.beginPath();
+                        fctx.arc(f.x, f.y, f.r * 3.6, 0, Math.PI * 2);
+                        fctx.fill();
+
+                        // Bright core speck
+                        fctx.fillStyle = f.isGold
+                            ? 'rgba(236, 252, 130,' + Math.min(0.95, glowAlpha + 0.25).toFixed(2) + ')'
+                            : 'rgba(167, 243, 208,' + Math.min(0.95, glowAlpha + 0.25).toFixed(2) + ')';
+                        fctx.beginPath();
+                        fctx.arc(f.x, f.y, f.r * 0.72, 0, Math.PI * 2);
+                        fctx.fill();
+                    }
+                    requestAnimationFrame(tickFf);
+                };
+                requestAnimationFrame(tickFf);
+            }
+        }
     });
     </script>
 
