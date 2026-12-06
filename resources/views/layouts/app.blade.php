@@ -808,90 +808,114 @@
             }
         }
 
-        // 7) Efek Kunang-Kunang Bercahaya (Golden-Lime & Emerald Fireflies) otomatis di SEMUA menu!
+        // 7) Efek Kunang-Kunang Bercahaya KHUSUS DI DALAM gambar hero/banner (di belakang kartu putih) di SEMUA menu!
         if (!window.location.pathname.startsWith('/chat')) {
-            const ffCanvas = document.createElement('canvas');
-            ffCanvas.id = 'sip-fireflies-canvas';
-            ffCanvas.setAttribute('aria-hidden', 'true');
-            ffCanvas.className = 'fixed inset-0 w-full h-full pointer-events-none z-30';
-            document.body.appendChild(ffCanvas);
+            const heroHosts = new Set([
+                ...document.querySelectorAll('main section.relative.text-white, section.relative.text-white'),
+                ...document.querySelectorAll('main .bg-batik-daun')
+            ]);
 
-            const fctx = ffCanvas.getContext('2d');
-            if (fctx) {
+            heroHosts.forEach((host) => {
+                if (host.closest('header, footer, aside, nav') || host.dataset.sipFireflyMounted) return;
+                host.dataset.sipFireflyMounted = '1';
+                const computed = window.getComputedStyle(host);
+                if (computed.position === 'static') host.style.position = 'relative';
+                if (computed.overflow === 'visible') host.style.overflow = 'hidden';
+
+                const ffCanvas = document.createElement('canvas');
+                ffCanvas.setAttribute('aria-hidden', 'true');
+                // Tepat di atas foto latar / batik, tetapi DI BELAKANG konten & kartu putih (z-[1] / z-0)
+                ffCanvas.className = 'absolute inset-0 w-full h-full pointer-events-none';
+                ffCanvas.style.zIndex = '1';
+                host.prepend(ffCanvas);
+
+                const fctx = ffCanvas.getContext('2d');
+                if (!fctx) return;
+
                 let fw = 0, fh = 0;
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 const ptr = { x: -999, y: -999 };
                 const fireflies = [];
-                const ffCount = window.innerWidth < 768 ? 20 : 38;
-
                 const resizeFf = () => {
-                    fw = window.innerWidth;
-                    fh = window.innerHeight;
+                    const rect = host.getBoundingClientRect();
+                    fw = Math.max(240, Math.floor(rect.width));
+                    fh = Math.max(100, Math.floor(rect.height));
                     ffCanvas.width = Math.floor(fw * dpr);
                     ffCanvas.height = Math.floor(fh * dpr);
                     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 };
                 resizeFf();
-                window.addEventListener('resize', resizeFf, { passive: true });
+                if ('ResizeObserver' in window) {
+                    new ResizeObserver(resizeFf).observe(host);
+                } else {
+                    window.addEventListener('resize', resizeFf, { passive: true });
+                }
 
+                const ffCount = fh > 300 ? (window.innerWidth < 768 ? 20 : 38) : (window.innerWidth < 768 ? 10 : 18);
                 for (let i = 0; i < ffCount; i++) {
                     fireflies.push({
                         x: Math.random() * fw,
                         y: Math.random() * fh,
-                        vx: (Math.random() - 0.5) * 0.42,
-                        vy: -0.18 - Math.random() * 0.34,
-                        r: 1.6 + Math.random() * 2.4,
+                        vx: (Math.random() - 0.5) * 0.36,
+                        vy: -0.14 - Math.random() * 0.28,
+                        r: 1.4 + Math.random() * 2.1,
                         phase: Math.random() * Math.PI * 2,
                         pulseSpeed: 0.025 + Math.random() * 0.03,
                         isGold: i % 2 === 0
                     });
                 }
 
-                window.addEventListener('pointermove', (e) => {
-                    ptr.x = e.clientX;
-                    ptr.y = e.clientY;
+                host.addEventListener('pointermove', (e) => {
+                    const rect = host.getBoundingClientRect();
+                    ptr.x = e.clientX - rect.left;
+                    ptr.y = e.clientY - rect.top;
                 }, { passive: true });
-                document.addEventListener('pointerleave', () => { ptr.x = -999; ptr.y = -999; });
+                host.addEventListener('pointerleave', () => { ptr.x = -999; ptr.y = -999; });
+
+                let visible = true;
+                if ('IntersectionObserver' in window) {
+                    new IntersectionObserver((entries) => {
+                        visible = entries[0]?.isIntersecting ?? true;
+                    }, { threshold: 0.02 }).observe(host);
+                }
 
                 const tickFf = () => {
-                    if (document.hidden) { requestAnimationFrame(tickFf); return; }
+                    if (!visible || document.hidden) { requestAnimationFrame(tickFf); return; }
                     fctx.clearRect(0, 0, fw, fh);
 
                     for (let i = 0; i < fireflies.length; i++) {
                         const f = fireflies[i];
                         f.phase += f.pulseSpeed;
-                        f.x += f.vx + Math.sin(f.phase * 0.6) * 0.18;
+                        f.x += f.vx + Math.sin(f.phase * 0.6) * 0.16;
                         f.y += f.vy;
 
-                        if (f.y < -16) { f.y = fh + 16; f.x = Math.random() * fw; }
-                        if (f.x < -16) f.x = fw + 16;
-                        if (f.x > fw + 16) f.x = -16;
+                        if (f.y < -12) { f.y = fh + 12; f.x = Math.random() * fw; }
+                        if (f.x < -12) f.x = fw + 12;
+                        if (f.x > fw + 12) f.x = -12;
 
                         const dx = f.x - ptr.x, dy = f.y - ptr.y;
                         const dist = Math.hypot(dx, dy);
-                        if (dist < 130 && dist > 1) {
-                            const push = (1 - dist / 130) * 1.8;
+                        if (dist < 115 && dist > 1) {
+                            const push = (1 - dist / 115) * 1.6;
                             f.x += (dx / dist) * push;
                             f.y += (dy / dist) * push;
                         }
 
-                        const glowAlpha = 0.25 + (Math.sin(f.phase) * 0.5 + 0.5) * 0.6;
-                        const rgb = f.isGold ? '190, 214, 14' : '16, 185, 129';
+                        const glowAlpha = 0.28 + (Math.sin(f.phase) * 0.5 + 0.5) * 0.58;
+                        const rgb = f.isGold ? '212, 232, 21' : '110, 231, 183';
 
-                        // Soft outer firefly halo
-                        const grad = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3.6);
+                        const grad = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3.2);
                         grad.addColorStop(0, 'rgba(' + rgb + ',' + glowAlpha.toFixed(2) + ')');
-                        grad.addColorStop(0.45, 'rgba(' + rgb + ',' + (glowAlpha * 0.32).toFixed(2) + ')');
+                        grad.addColorStop(0.5, 'rgba(' + rgb + ',' + (glowAlpha * 0.28).toFixed(2) + ')');
                         grad.addColorStop(1, 'rgba(' + rgb + ', 0)');
                         fctx.fillStyle = grad;
                         fctx.beginPath();
-                        fctx.arc(f.x, f.y, f.r * 3.6, 0, Math.PI * 2);
+                        fctx.arc(f.x, f.y, f.r * 3.2, 0, Math.PI * 2);
                         fctx.fill();
 
-                        // Bright core speck
                         fctx.fillStyle = f.isGold
-                            ? 'rgba(236, 252, 130,' + Math.min(0.95, glowAlpha + 0.25).toFixed(2) + ')'
-                            : 'rgba(167, 243, 208,' + Math.min(0.95, glowAlpha + 0.25).toFixed(2) + ')';
+                            ? 'rgba(236, 252, 130,' + Math.min(0.95, glowAlpha + 0.22).toFixed(2) + ')'
+                            : 'rgba(167, 243, 208,' + Math.min(0.95, glowAlpha + 0.22).toFixed(2) + ')';
                         fctx.beginPath();
                         fctx.arc(f.x, f.y, f.r * 0.72, 0, Math.PI * 2);
                         fctx.fill();
@@ -899,7 +923,7 @@
                     requestAnimationFrame(tickFf);
                 };
                 requestAnimationFrame(tickFf);
-            }
+            });
         }
     });
     </script>
