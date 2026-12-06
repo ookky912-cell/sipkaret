@@ -96,7 +96,55 @@
     </script>
 
     <style>
+        @view-transition {
+            navigation: auto;
+        }
         [x-cloak] {
+            display: none !important;
+        }
+        #sip-scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            z-index: 90;
+            transform-origin: 0 50%;
+            transform: scaleX(0);
+            background: linear-gradient(90deg, #A1B307, #34D399, #1A5A54);
+            pointer-events: none;
+        }
+        [data-sip-tilt] {
+            position: relative;
+            transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, border-color 240ms ease;
+            will-change: transform;
+        }
+        [data-sip-tilt]::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(161, 179, 7, 0.14), transparent 72%);
+            transition: opacity 220ms ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            [data-sip-tilt]:hover::after { opacity: 1; }
+        }
+        .sip-ripple-ink {
+            position: absolute;
+            border-radius: 9999px;
+            transform: scale(0);
+            background: rgba(161, 179, 7, 0.28);
+            pointer-events: none;
+            animation: sipRippleAnim 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes sipRippleAnim {
+            to { transform: scale(2.8); opacity: 0; }
+        }
+        html.lite-mode #sip-scroll-progress,
+        html.lite-mode [data-sip-tilt]::after {
             display: none !important;
         }
         html, body {
@@ -496,6 +544,85 @@
             node.nodeValue = fmt(0);
             requestAnimationFrame(tick);
         });
+
+        // 3) Scroll Progress Bar 60fps & Tombol Kembali ke Atas
+        const progBar = document.createElement('div');
+        progBar.id = 'sip-scroll-progress';
+        progBar.setAttribute('aria-hidden', 'true');
+        document.body.prepend(progBar);
+
+        const topBtn = document.createElement('button');
+        topBtn.type = 'button';
+        topBtn.setAttribute('aria-label', 'Kembali ke atas');
+        topBtn.className = 'opacity-0 pointer-events-none fixed bottom-20 lg:bottom-6 right-4 z-40 w-10 h-10 rounded-full bg-primary hover:bg-primary-dark text-white shadow-lg border border-white/20 flex items-center justify-center transition-all duration-300';
+        topBtn.innerHTML = '<i class="fa-solid fa-arrow-up text-xs"></i>';
+        document.body.appendChild(topBtn);
+
+        let scrollTick = false;
+        const syncScroll = () => {
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const ratio = Math.min(1, Math.max(0, window.scrollY / max));
+            progBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+            if (window.scrollY > 340) topBtn.classList.remove('opacity-0', 'pointer-events-none');
+            else topBtn.classList.add('opacity-0', 'pointer-events-none');
+            scrollTick = false;
+        };
+        window.addEventListener('scroll', () => {
+            if (!scrollTick) { scrollTick = true; requestAnimationFrame(syncScroll); }
+        }, { passive: true });
+        syncScroll();
+        topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+        // 4) Tactile Ripple pada tombol interaktif
+        document.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest && e.target.closest('button, a.sip-ripple');
+            if (!btn || btn.disabled || btn.closest('#chat-messages-box')) return;
+            const style = window.getComputedStyle(btn);
+            if (style.position === 'static') btn.style.position = 'relative';
+            if (style.overflow !== 'hidden') btn.style.overflow = 'hidden';
+            const rect = btn.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height) * 0.7;
+            const ink = document.createElement('span');
+            ink.className = 'sip-ripple-ink';
+            ink.style.width = ink.style.height = size + 'px';
+            ink.style.left = (e.clientX - rect.left - size / 2) + 'px';
+            ink.style.top = (e.clientY - rect.top - size / 2) + 'px';
+            btn.appendChild(ink);
+            setTimeout(() => ink.remove(), 540);
+        }, { passive: true });
+
+        // 5) 3D Perspective Tilt & Magnetic CTA pada perangkat desktop
+        const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (finePointer) {
+            let activeTilt = null;
+            document.addEventListener('pointermove', (e) => {
+                const card = e.target.closest && e.target.closest('[data-sip-tilt]');
+                if (activeTilt && activeTilt !== card) activeTilt.style.transform = '';
+                activeTilt = card;
+                if (!card) return;
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rx = ((y / rect.height) - 0.5) * -6.5;
+                const ry = ((x / rect.width) - 0.5) * 6.5;
+                card.style.setProperty('--mx', x.toFixed(1) + 'px');
+                card.style.setProperty('--my', y.toFixed(1) + 'px');
+                card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
+            }, { passive: true });
+            document.addEventListener('pointerleave', () => {
+                if (activeTilt) { activeTilt.style.transform = ''; activeTilt = null; }
+            });
+
+            document.querySelectorAll('[data-sip-magnetic]').forEach((el) => {
+                el.addEventListener('pointermove', (e) => {
+                    const rect = el.getBoundingClientRect();
+                    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
+                    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+                    el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0)';
+                });
+                el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+            });
+        }
     });
     </script>
 

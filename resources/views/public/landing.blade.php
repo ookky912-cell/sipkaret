@@ -12,7 +12,8 @@
         <div class="absolute inset-0 bg-gradient-to-br from-primary-dark/90 via-primary/80 to-[#0A2421]/92"></div>
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(161,179,7,0.14),transparent_65%)] pointer-events-none"></div>
     </div>
-    <!-- Decorative background elements -->
+    <!-- Decorative background elements + Interactive Golden-Lime Ambient Canvas -->
+    <canvas data-sip-hero-canvas class="absolute inset-0 w-full h-full pointer-events-none z-10 opacity-75"></canvas>
     <div class="absolute -top-32 -right-32 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none z-10"></div>
     <div class="absolute top-1/3 -left-20 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none z-10"></div>
 
@@ -37,7 +38,7 @@
 
             <!-- Right Hero Card: Ringkasan Hari Ini -->
             <div id="tour-hero-info-card" class="lg:col-span-5 sip-enter">
-                <div class="bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] text-slate-800 border border-white/60 relative sip-float-soft">
+                <div data-sip-tilt class="bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] text-slate-800 border border-white/60 relative sip-float-soft">
                     <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -184,7 +185,7 @@
 
         <div id="tour-4-fitur" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             <!-- Fitur 1: Cuaca & Rekomendasi Ngaret -->
-            <div id="fitur-cuaca" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-cuaca" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -206,7 +207,7 @@
             </div>
 
             <!-- Fitur 2: Catat Hasil Sadapan -->
-            <div id="fitur-sadapan" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-sadapan" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -228,7 +229,7 @@
             </div>
 
             <!-- Fitur 3: Harga Beli per Daerah -->
-            <div id="fitur-harga" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-[#A1B307]/60 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-harga" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-[#A1B307]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -250,7 +251,7 @@
             </div>
 
             <!-- Fitur 4: Riwayat & Evaluasi Penjualan -->
-            <div id="fitur-riwayat" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-riwayat" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -272,7 +273,7 @@
             </div>
 
             <!-- Fitur 5: Daftar Pengepul Getah -->
-            <div id="fitur-pembeli" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-pembeli" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -294,7 +295,7 @@
             </div>
 
             <!-- Fitur 6: Pesan Chat Langsung -->
-            <div id="fitur-chat" class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-chat" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -318,4 +319,174 @@
     </div>
 </section>
 
+<!-- Kalkulator Simulasi Pendapatan Getah Interaktif -->
+@php
+    $hargaDefaultSim = ! empty($pembeliTerbaik)
+        ? (int) round((float) $pembeliTerbaik->harga_beli_per_kg)
+        : (! empty($ringkasanHargaDaerah) ? (int) round((float) $ringkasanHargaDaerah['median']) : 12000);
+@endphp
+<section class="py-10 sm:py-16 bg-white border-t border-slate-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div x-data="{
+                berat: 25,
+                harga: {{ max(5000, min(30000, $hargaDefaultSim)) }},
+                hariPerMinggu: 4,
+                formatRp(v) { return 'Rp ' + Math.round(v).toLocaleString('id-ID'); },
+                get harian() { return this.berat * this.harga; },
+                get mingguan() { return this.harian * this.hariPerMinggu; },
+                get bulanan() { return this.mingguan * 4; },
+                preset(b, h) { this.berat = b; this.hariPerMinggu = h; }
+             }"
+             class="rounded-3xl bg-gradient-to-br from-[#0D2E2B] via-[#144842] to-[#1A5A54] bg-batik-daun text-white p-6 sm:p-8 lg:p-10 shadow-xl border border-emerald-900/30 relative overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+                <!-- Kiri: Kontrol Slider Interaktif -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="space-y-1.5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-accent text-[11px] font-extrabold uppercase tracking-wider">
+                            <i class="fa-solid fa-calculator text-[10px]"></i> Simulasi Interaktif Petani
+                        </span>
+                        <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight">Hitung Estimasi Hasil Sadapan Anda</h2>
+                        <p class="text-xs sm:text-sm text-emerald-100/85">Geser tombol di bawah untuk langsung melihat perkiraan pendapatan kebun karet harian hingga bulanan.</p>
+                    </div>
+
+                    <!-- Preset Cepat -->
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" @click="preset(15, 4)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-accent hover:text-slate-950 border border-white/15 text-xs font-bold transition-colors">Kebun 1 Ha (~15 Kg)</button>
+                        <button type="button" @click="preset(35, 4)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-accent hover:text-slate-950 border border-white/15 text-xs font-bold transition-colors">Kebun 2 Ha (~35 Kg)</button>
+                        <button type="button" @click="preset(70, 5)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-accent hover:text-slate-950 border border-white/15 text-xs font-bold transition-colors">Kebun 4 Ha (~70 Kg)</button>
+                    </div>
+
+                    <div class="space-y-4 pt-1">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                                <span class="text-emerald-100">Berat Getah per Sadap</span>
+                                <span class="text-accent font-extrabold text-sm"><span x-text="berat"></span> Kg</span>
+                            </div>
+                            <input type="range" min="5" max="150" step="1" x-model.number="berat" class="w-full accent-[#A1B307] cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                                <span class="text-emerald-100">Harga Getah per Kg</span>
+                                <span class="text-accent font-extrabold text-sm" x-text="formatRp(harga)"></span>
+                            </div>
+                            <input type="range" min="5000" max="25000" step="250" x-model.number="harga" class="w-full accent-[#A1B307] cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                                <span class="text-emerald-100">Hari Sadap per Minggu</span>
+                                <span class="text-accent font-extrabold text-sm"><span x-text="hariPerMinggu"></span> Hari / Minggu</span>
+                            </div>
+                            <input type="range" min="1" max="6" step="1" x-model.number="hariPerMinggu" class="w-full accent-[#A1B307] cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kanan: Kartu Hasil Realtime -->
+                <div class="lg:col-span-5">
+                    <div data-sip-tilt class="bg-white/95 text-slate-900 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 border border-white">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Perkiraan Pendapatan</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-primary text-[10px] font-extrabold">Realtime</span>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-600">Per Hari Sadap</span>
+                                <span class="text-sm sm:text-base font-extrabold text-slate-900" x-text="formatRp(harian)"></span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between">
+                                <span class="text-xs font-bold text-emerald-800">Per Minggu (<span x-text="hariPerMinggu"></span>x)</span>
+                                <span class="text-base sm:text-lg font-extrabold text-primary" x-text="formatRp(mingguan)"></span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-gradient-to-r from-primary to-primary-dark text-white flex items-center justify-between shadow-md">
+                                <div>
+                                    <span class="text-[11px] font-bold text-emerald-100 block">Estimasi Per Bulan</span>
+                                    <span class="text-xl sm:text-2xl font-black tracking-tight" x-text="formatRp(bulanan)"></span>
+                                </div>
+                                <i class="fa-solid fa-coins text-accent text-2xl"></i>
+                            </div>
+                        </div>
+
+                        <a href="{{ route('catat-hasil') }}" data-sip-magnetic
+                           class="sip-ripple w-full py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md transition-all">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>Catat Hasil Sadapan Sekarang</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.documentElement.classList.contains('lite-mode')) return;
+    const canvas = document.querySelector('[data-sip-hero-canvas]');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let w = 0, h = 0;
+    const pointer = { x: -999, y: -999 };
+    const dots = [];
+    const count = window.innerWidth < 768 ? 22 : 42;
+
+    function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        w = canvas.width = Math.max(300, Math.floor(rect.width));
+        h = canvas.height = Math.max(240, Math.floor(rect.height));
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    for (let i = 0; i < count; i++) {
+        dots.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: -0.15 - Math.random() * 0.3,
+            r: 1.5 + Math.random() * 2.2,
+            c: i % 2 === 0 ? 'rgba(212, 232, 21, 0.55)' : 'rgba(110, 231, 183, 0.48)'
+        });
+    }
+
+    canvas.parentElement.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+    }, { passive: true });
+    canvas.parentElement.addEventListener('pointerleave', () => { pointer.x = -999; pointer.y = -999; });
+
+    function tick() {
+        if (document.hidden) { requestAnimationFrame(tick); return; }
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < dots.length; i++) {
+            const d = dots[i];
+            d.x += d.vx; d.y += d.vy;
+            if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
+            if (d.x < -10) d.x = w + 10;
+            if (d.x > w + 10) d.x = -10;
+
+            const dx = d.x - pointer.x, dy = d.y - pointer.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 110 && dist > 1) {
+                const push = (1 - dist / 110) * 1.6;
+                d.x += (dx / dist) * push;
+                d.y += (dy / dist) * push;
+            }
+            ctx.fillStyle = d.c;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+});
+</script>
+@endpush
 @endsection
