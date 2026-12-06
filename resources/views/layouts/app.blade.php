@@ -613,9 +613,15 @@
             setTimeout(() => ink.remove(), 540);
         }, { passive: true });
 
-        // 5) 3D Perspective Tilt & Magnetic CTA pada perangkat desktop
+        // 5) 3D Perspective Tilt & Magnetic CTA di SEMUA menu (kecuali chat, modal, dan form input)
         const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-        if (finePointer) {
+        if (finePointer && !window.location.pathname.startsWith('/chat')) {
+            // Otomatis tandai kartu informasi di semua halaman agar interaktif saat di-hover
+            document.querySelectorAll('main .rounded-2xl.border, main .rounded-3xl.border, main a.rounded-2xl').forEach((card) => {
+                if (card.closest('[x-cloak], [role="dialog"], form, table, #chat-messages-box') || card.querySelector('input, textarea, select, table')) return;
+                if (!card.hasAttribute('data-sip-tilt')) card.setAttribute('data-sip-tilt', '');
+            });
+
             let activeTilt = null;
             document.addEventListener('pointermove', (e) => {
                 const card = e.target.closest && e.target.closest('[data-sip-tilt]');
@@ -625,8 +631,8 @@
                 const rect = card.getBoundingClientRect();
                 const x = e.clientX - rect.left;
                 const y = e.clientY - rect.top;
-                const rx = ((y / rect.height) - 0.5) * -6.5;
-                const ry = ((x / rect.width) - 0.5) * 6.5;
+                const rx = ((y / rect.height) - 0.5) * -5.5;
+                const ry = ((x / rect.width) - 0.5) * 5.5;
                 card.style.setProperty('--mx', x.toFixed(1) + 'px');
                 card.style.setProperty('--my', y.toFixed(1) + 'px');
                 card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-3px)';
@@ -635,35 +641,29 @@
                 if (activeTilt) { activeTilt.style.transform = ''; activeTilt = null; }
             });
 
-            document.querySelectorAll('[data-sip-magnetic]').forEach((el) => {
+            // Magnetic buttons di navbar & CTA seluruh halaman
+            document.querySelectorAll('[data-sip-magnetic], header a.bg-accent, main a.bg-accent, main button.bg-primary').forEach((el) => {
+                if (el.closest('form') && el.tagName === 'BUTTON') return;
                 if (window.gsap) {
                     const qx = window.gsap.quickTo(el, 'x', { duration: 0.42, ease: 'power3.out' });
                     const qy = window.gsap.quickTo(el, 'y', { duration: 0.42, ease: 'power3.out' });
                     el.addEventListener('pointermove', (e) => {
                         const rect = el.getBoundingClientRect();
-                        qx((e.clientX - (rect.left + rect.width / 2)) * 0.18);
-                        qy((e.clientY - (rect.top + rect.height / 2)) * 0.18);
+                        qx((e.clientX - (rect.left + rect.width / 2)) * 0.16);
+                        qy((e.clientY - (rect.top + rect.height / 2)) * 0.16);
                     });
                     el.addEventListener('pointerleave', () => { qx(0); qy(0); });
-                } else {
-                    el.addEventListener('pointermove', (e) => {
-                        const rect = el.getBoundingClientRect();
-                        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
-                        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
-                        el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0)';
-                    });
-                    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
                 }
             });
         }
 
-        // 6) Engine GSAP + ScrollTrigger + Lenis Smooth Scroll (seperti referensi TikTok)
+        // 6) Engine GSAP + ScrollTrigger + Lenis Smooth Scroll OTOMATIS di SEMUA MENU SIPKaret
         if (window.gsap && window.ScrollTrigger) {
             const gsap = window.gsap;
             const ScrollTrigger = window.ScrollTrigger;
             gsap.registerPlugin(ScrollTrigger);
 
-            // A. Lenis Smooth Inertia Scroll (lewati di halaman /chat agar scroll pesan tetap native)
+            // A. Lenis Smooth Inertia Scroll di semua halaman (kecuali /chat)
             const isChatPage = window.location.pathname.startsWith('/chat');
             if (window.Lenis && !isChatPage) {
                 const lenis = new window.Lenis({
@@ -678,17 +678,32 @@
                 gsap.ticker.lagSmoothing(0);
             }
 
-            // B. Split-Text Word-by-Word Reveal (judul muncul per kata halus saat tampil / discroll)
-            document.querySelectorAll('[data-gsap-words]').forEach((heading) => {
-                const mode = heading.getAttribute('data-gsap-words') || 'scroll';
+            // B. Split-Text Word-by-Word Reveal di SEMUA halaman (aman untuk span gradient bg-clip-text!)
+            const autoHeadings = new Set([
+                ...document.querySelectorAll('[data-gsap-words]'),
+                ...(!isChatPage ? document.querySelectorAll('main h1, main section > div > h2, main section > div > div > h2') : [])
+            ]);
+            autoHeadings.forEach((heading) => {
+                if (heading.closest('[x-cloak], [role="dialog"], .hidden') || heading.dataset.gsapSplitDone) return;
+                heading.dataset.gsapSplitDone = '1';
+
+                const isHero = heading.getAttribute('data-gsap-words') === 'hero' || heading.tagName === 'H1';
                 const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
                 const textNodes = [];
                 let n;
                 while ((n = walker.nextNode())) {
                     if (n.nodeValue && n.nodeValue.trim().length > 0) textNodes.push(n);
                 }
+
                 const wordEls = [];
                 textNodes.forEach((tn) => {
+                    const parentEl = tn.parentElement;
+                    const isGradientClip = parentEl && parentEl.classList.contains('bg-clip-text');
+                    // Salin kelas gradien ke setiap kata jika parent memakai bg-clip-text agar warna teks TIDAK hilang!
+                    const gradientClasses = isGradientClip
+                        ? Array.from(parentEl.classList).filter((c) => c.startsWith('bg-') || c.startsWith('from-') || c.startsWith('via-') || c.startsWith('to-') || c === 'text-transparent')
+                        : [];
+
                     const frag = document.createDocumentFragment();
                     const tokens = tn.nodeValue.split(/(\s+)/);
                     tokens.forEach((tok) => {
@@ -699,7 +714,7 @@
                             const mask = document.createElement('span');
                             mask.className = 'sip-word-mask';
                             const inner = document.createElement('span');
-                            inner.className = 'sip-word-inner';
+                            inner.className = 'sip-word-inner' + (gradientClasses.length ? ' ' + gradientClasses.join(' ') : '');
                             inner.textContent = tok;
                             mask.appendChild(inner);
                             frag.appendChild(mask);
@@ -711,32 +726,34 @@
 
                 if (!wordEls.length) return;
                 const animConfig = {
-                    yPercent: 115,
+                    yPercent: 110,
                     opacity: 0,
-                    rotateZ: 1.8,
-                    duration: 0.78,
-                    stagger: 0.055,
+                    rotateZ: 1.5,
+                    duration: 0.72,
+                    stagger: 0.05,
                     ease: 'power4.out',
-                    clearProps: 'transform'
+                    clearProps: 'transform,opacity'
                 };
-                if (mode === 'hero') {
-                    gsap.from(wordEls, { ...animConfig, delay: 0.08 });
+                if (isHero) {
+                    gsap.from(wordEls, { ...animConfig, delay: 0.06 });
                 } else {
                     gsap.from(wordEls, {
                         ...animConfig,
-                        scrollTrigger: { trigger: heading, start: 'top 88%', once: true }
+                        scrollTrigger: { trigger: heading, start: 'top 90%', once: true }
                     });
                 }
             });
 
-            // C. Scrub Parallax 3D untuk foto latar hero kebun karet
-            document.querySelectorAll('[data-gsap-parallax]').forEach((el) => {
+            // C. Scrub Parallax 3D untuk foto latar hero (Landing, Tentang Kami, Panduan, Kontak, dll.)
+            document.querySelectorAll('[data-gsap-parallax], section > div.absolute.inset-0 > img').forEach((el) => {
+                if (el.dataset.gsapParallaxDone) return;
+                el.dataset.gsapParallaxDone = '1';
                 const section = el.closest('section') || el.parentElement;
                 gsap.fromTo(el,
-                    { yPercent: -6, scale: 1.08 },
+                    { yPercent: -6, scale: 1.07 },
                     {
                         yPercent: 14,
-                        scale: 1.15,
+                        scale: 1.14,
                         ease: 'none',
                         scrollTrigger: {
                             trigger: section,
@@ -748,38 +765,47 @@
                 );
             });
 
-            // D. Hero Card Spring Entrance + Subtle Float
-            document.querySelectorAll('[data-gsap-hero-card]').forEach((card) => {
+            // D. Hero Card Spring Entrance
+            document.querySelectorAll('[data-gsap-hero-card], #tour-dash-hero').forEach((card) => {
                 gsap.from(card, {
-                    y: 44,
+                    y: 34,
                     opacity: 0,
-                    scale: 0.95,
-                    duration: 0.95,
-                    delay: 0.18,
+                    scale: 0.97,
+                    duration: 0.82,
+                    delay: 0.12,
                     ease: 'power3.out',
-                    clearProps: 'transform'
+                    clearProps: 'transform,opacity'
                 });
             });
 
-            // E. Staggered ScrollTrigger Group Reveals (Trust Strip, 6 Fitur, KPI Cards)
-            document.querySelectorAll('[data-gsap-stagger-group]').forEach((group) => {
-                const items = group.querySelectorAll('[data-gsap-stagger-item]');
-                if (!items.length) return;
-                gsap.from(items, {
-                    y: 34,
-                    opacity: 0,
-                    scale: 0.96,
-                    duration: 0.72,
-                    stagger: 0.08,
-                    ease: 'power3.out',
-                    clearProps: 'transform,opacity',
-                    scrollTrigger: {
-                        trigger: group,
-                        start: 'top 86%',
-                        once: true
-                    }
+            // E. Staggered ScrollTrigger Reveal untuk SEMUA Grid Kartu di SEMUA Menu
+            if (!isChatPage) {
+                const groups = new Set([
+                    ...document.querySelectorAll('[data-gsap-stagger-group]'),
+                    ...document.querySelectorAll('main .grid')
+                ]);
+                groups.forEach((group) => {
+                    if (group.closest('[x-cloak], [role="dialog"], .hidden, #chat-messages-box') || group.dataset.gsapGroupDone) return;
+                    const explicitItems = group.querySelectorAll(':scope > [data-gsap-stagger-item]');
+                    const items = explicitItems.length ? explicitItems : group.querySelectorAll(':scope > div, :scope > a, :scope > article');
+                    if (items.length < 2) return;
+                    group.dataset.gsapGroupDone = '1';
+                    gsap.from(items, {
+                        y: 30,
+                        opacity: 0,
+                        scale: 0.97,
+                        duration: 0.68,
+                        stagger: 0.065,
+                        ease: 'power3.out',
+                        clearProps: 'transform,opacity',
+                        scrollTrigger: {
+                            trigger: group,
+                            start: 'top 89%',
+                            once: true
+                        }
+                    });
                 });
-            });
+            }
         }
     });
     </script>
