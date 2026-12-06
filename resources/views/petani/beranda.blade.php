@@ -51,20 +51,20 @@
     </div>
 
     <!-- Aksi Cepat Interaktif -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <a href="{{ route('catat-hasil') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-primary/50 hover:shadow-md transition-all">
+    <div data-gsap-stagger-group class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <a data-gsap-stagger-item href="{{ route('catat-hasil') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-primary/50 hover:shadow-md transition-all">
             <span class="w-9 h-9 rounded-xl bg-emerald-50 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0"><i class="fa-solid fa-plus text-sm"></i></span>
             <span class="text-xs font-extrabold text-slate-800 group-hover:text-primary truncate">Catat Sadapan</span>
         </a>
-        <a href="{{ route('cuaca') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400/60 hover:shadow-md transition-all">
+        <a data-gsap-stagger-item href="{{ route('cuaca') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-sky-400/60 hover:shadow-md transition-all">
             <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 group-hover:bg-sky-600 group-hover:text-white flex items-center justify-center transition-colors shrink-0"><i class="fa-solid fa-cloud-sun text-sm"></i></span>
             <span class="text-xs font-extrabold text-slate-800 group-hover:text-sky-700 truncate">Cek Cuaca</span>
         </a>
-        <a href="{{ route('harga-getah') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-[#A1B307]/60 hover:shadow-md transition-all">
+        <a data-gsap-stagger-item href="{{ route('harga-getah') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-[#A1B307]/60 hover:shadow-md transition-all">
             <span class="w-9 h-9 rounded-xl bg-[#A1B307]/15 text-[#647004] group-hover:bg-[#A1B307] group-hover:text-slate-950 flex items-center justify-center transition-colors shrink-0"><i class="fa-solid fa-tags text-sm"></i></span>
             <span class="text-xs font-extrabold text-slate-800 group-hover:text-[#647004] truncate">Harga Getah</span>
         </a>
-        <a href="{{ route('chat.index') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-400/60 hover:shadow-md transition-all">
+        <a data-gsap-stagger-item href="{{ route('chat.index') }}" class="sip-ripple group flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-400/60 hover:shadow-md transition-all">
             <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center transition-colors shrink-0"><i class="fa-solid fa-comments text-sm"></i></span>
             <span class="text-xs font-extrabold text-slate-800 group-hover:text-teal-700 truncate">Pesan Chat</span>
         </a>

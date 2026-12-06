@@ -5,9 +5,9 @@
 @section('subcontent')
 <!-- Hero Section -->
 <section class="relative text-white pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 overflow-hidden">
-    <!-- Background photo kebun karet -->
-    <div class="absolute inset-0 z-0">
-        <img src="{{ asset('images/kebun-karet.jpg') }}?v=2" alt="Kebun Karet" class="w-full h-full object-cover object-center">
+    <!-- Background photo kebun karet (GSAP Scrub Parallax) -->
+    <div class="absolute inset-0 z-0 overflow-hidden">
+        <img data-gsap-parallax src="{{ asset('images/kebun-karet.jpg') }}?v=2" alt="Kebun Karet" class="w-full h-full object-cover object-center will-change-transform">
         <!-- Dark overlay with radial depth so text stays ultra-readable -->
         <div class="absolute inset-0 bg-gradient-to-br from-primary-dark/90 via-primary/80 to-[#0A2421]/92"></div>
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(161,179,7,0.14),transparent_65%)] pointer-events-none"></div>
@@ -26,7 +26,7 @@
                     <span>Platform Digital Petani &amp; Pengepul Karet</span>
                 </div>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                <h1 data-gsap-words="hero" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
                     Pantau Cuaca &amp; Harga, <br/>
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent via-[#d4e815] to-emerald-300 font-black">Catat Hasil &amp; Chat Pengepul</span>
                 </h1>
@@ -37,7 +37,7 @@
             </div>
 
             <!-- Right Hero Card: Ringkasan Hari Ini -->
-            <div id="tour-hero-info-card" class="lg:col-span-5 sip-enter">
+            <div id="tour-hero-info-card" data-gsap-hero-card class="lg:col-span-5">
                 <div data-sip-tilt class="bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] text-slate-800 border border-white/60 relative sip-float-soft">
                     <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
                         <div class="flex items-center gap-2">
@@ -175,7 +175,7 @@
             <span class="text-xs font-black uppercase tracking-widest text-primary bg-emerald-50 border border-emerald-200/70 px-3.5 py-1 rounded-full inline-block">
                 Fitur Lengkap Platform
             </span>
-            <h2 class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h2 data-gsap-words="scroll" class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
                 Fitur Utama untuk Petani &amp; Pengepul Karet
             </h2>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -183,9 +183,9 @@
             </p>
         </div>
 
-        <div id="tour-4-fitur" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div id="tour-4-fitur" data-gsap-stagger-group class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             <!-- Fitur 1: Cuaca & Rekomendasi Ngaret -->
-            <div id="fitur-cuaca" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-cuaca" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -207,7 +207,7 @@
             </div>
 
             <!-- Fitur 2: Catat Hasil Sadapan -->
-            <div id="fitur-sadapan" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-sadapan" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -229,7 +229,7 @@
             </div>
 
             <!-- Fitur 3: Harga Beli per Daerah -->
-            <div id="fitur-harga" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-[#A1B307]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-harga" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-[#A1B307]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -251,7 +251,7 @@
             </div>
 
             <!-- Fitur 4: Riwayat & Evaluasi Penjualan -->
-            <div id="fitur-riwayat" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-riwayat" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -273,7 +273,7 @@
             </div>
 
             <!-- Fitur 5: Daftar Pengepul Getah -->
-            <div id="fitur-pembeli" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-pembeli" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
@@ -295,7 +295,7 @@
             </div>
 
             <!-- Fitur 6: Pesan Chat Langsung -->
-            <div id="fitur-chat" data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <div id="fitur-chat" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between mb-3 sm:mb-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">

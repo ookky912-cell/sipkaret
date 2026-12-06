@@ -75,6 +75,11 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
+    <!-- GSAP + ScrollTrigger + Lenis Smooth Scroll (Animasi 60fps kelas Awwwards) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+
     <!-- Driver.js (Defer agar tidak memblokir First Paint di HP & jaringan lambat) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" media="print" onload="this.media='all'"/>
     <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
@@ -142,6 +147,23 @@
         }
         @keyframes sipRippleAnim {
             to { transform: scale(2.8); opacity: 0; }
+        }
+        .sip-word-mask {
+            display: inline-block;
+            overflow: hidden;
+            vertical-align: bottom;
+            padding-bottom: 0.08em;
+            margin-bottom: -0.08em;
+        }
+        .sip-word-inner {
+            display: inline-block;
+            will-change: transform, opacity;
+        }
+        html.lenis, html.lenis body {
+            height: auto;
+        }
+        .lenis.lenis-smooth {
+            scroll-behavior: auto !important;
         }
         html.lite-mode #sip-scroll-progress,
         html.lite-mode [data-sip-tilt]::after {
@@ -614,13 +636,149 @@
             });
 
             document.querySelectorAll('[data-sip-magnetic]').forEach((el) => {
-                el.addEventListener('pointermove', (e) => {
-                    const rect = el.getBoundingClientRect();
-                    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
-                    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
-                    el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0)';
+                if (window.gsap) {
+                    const qx = window.gsap.quickTo(el, 'x', { duration: 0.42, ease: 'power3.out' });
+                    const qy = window.gsap.quickTo(el, 'y', { duration: 0.42, ease: 'power3.out' });
+                    el.addEventListener('pointermove', (e) => {
+                        const rect = el.getBoundingClientRect();
+                        qx((e.clientX - (rect.left + rect.width / 2)) * 0.18);
+                        qy((e.clientY - (rect.top + rect.height / 2)) * 0.18);
+                    });
+                    el.addEventListener('pointerleave', () => { qx(0); qy(0); });
+                } else {
+                    el.addEventListener('pointermove', (e) => {
+                        const rect = el.getBoundingClientRect();
+                        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
+                        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+                        el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0)';
+                    });
+                    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+                }
+            });
+        }
+
+        // 6) Engine GSAP + ScrollTrigger + Lenis Smooth Scroll (seperti referensi TikTok)
+        if (window.gsap && window.ScrollTrigger) {
+            const gsap = window.gsap;
+            const ScrollTrigger = window.ScrollTrigger;
+            gsap.registerPlugin(ScrollTrigger);
+
+            // A. Lenis Smooth Inertia Scroll (lewati di halaman /chat agar scroll pesan tetap native)
+            const isChatPage = window.location.pathname.startsWith('/chat');
+            if (window.Lenis && !isChatPage) {
+                const lenis = new window.Lenis({
+                    duration: 1.1,
+                    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                    smoothWheel: true,
+                    touchMultiplier: 1.35,
                 });
-                el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+                window.__sipLenis = lenis;
+                lenis.on('scroll', ScrollTrigger.update);
+                gsap.ticker.add((time) => lenis.raf(time * 1000));
+                gsap.ticker.lagSmoothing(0);
+            }
+
+            // B. Split-Text Word-by-Word Reveal (judul muncul per kata halus saat tampil / discroll)
+            document.querySelectorAll('[data-gsap-words]').forEach((heading) => {
+                const mode = heading.getAttribute('data-gsap-words') || 'scroll';
+                const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+                const textNodes = [];
+                let n;
+                while ((n = walker.nextNode())) {
+                    if (n.nodeValue && n.nodeValue.trim().length > 0) textNodes.push(n);
+                }
+                const wordEls = [];
+                textNodes.forEach((tn) => {
+                    const frag = document.createDocumentFragment();
+                    const tokens = tn.nodeValue.split(/(\s+)/);
+                    tokens.forEach((tok) => {
+                        if (!tok) return;
+                        if (/^\s+$/.test(tok)) {
+                            frag.appendChild(document.createTextNode(tok));
+                        } else {
+                            const mask = document.createElement('span');
+                            mask.className = 'sip-word-mask';
+                            const inner = document.createElement('span');
+                            inner.className = 'sip-word-inner';
+                            inner.textContent = tok;
+                            mask.appendChild(inner);
+                            frag.appendChild(mask);
+                            wordEls.push(inner);
+                        }
+                    });
+                    tn.parentNode.replaceChild(frag, tn);
+                });
+
+                if (!wordEls.length) return;
+                const animConfig = {
+                    yPercent: 115,
+                    opacity: 0,
+                    rotateZ: 1.8,
+                    duration: 0.78,
+                    stagger: 0.055,
+                    ease: 'power4.out',
+                    clearProps: 'transform'
+                };
+                if (mode === 'hero') {
+                    gsap.from(wordEls, { ...animConfig, delay: 0.08 });
+                } else {
+                    gsap.from(wordEls, {
+                        ...animConfig,
+                        scrollTrigger: { trigger: heading, start: 'top 88%', once: true }
+                    });
+                }
+            });
+
+            // C. Scrub Parallax 3D untuk foto latar hero kebun karet
+            document.querySelectorAll('[data-gsap-parallax]').forEach((el) => {
+                const section = el.closest('section') || el.parentElement;
+                gsap.fromTo(el,
+                    { yPercent: -6, scale: 1.08 },
+                    {
+                        yPercent: 14,
+                        scale: 1.15,
+                        ease: 'none',
+                        scrollTrigger: {
+                            trigger: section,
+                            start: 'top top',
+                            end: 'bottom top',
+                            scrub: 1.1
+                        }
+                    }
+                );
+            });
+
+            // D. Hero Card Spring Entrance + Subtle Float
+            document.querySelectorAll('[data-gsap-hero-card]').forEach((card) => {
+                gsap.from(card, {
+                    y: 44,
+                    opacity: 0,
+                    scale: 0.95,
+                    duration: 0.95,
+                    delay: 0.18,
+                    ease: 'power3.out',
+                    clearProps: 'transform'
+                });
+            });
+
+            // E. Staggered ScrollTrigger Group Reveals (Trust Strip, 6 Fitur, KPI Cards)
+            document.querySelectorAll('[data-gsap-stagger-group]').forEach((group) => {
+                const items = group.querySelectorAll('[data-gsap-stagger-item]');
+                if (!items.length) return;
+                gsap.from(items, {
+                    y: 34,
+                    opacity: 0,
+                    scale: 0.96,
+                    duration: 0.72,
+                    stagger: 0.08,
+                    ease: 'power3.out',
+                    clearProps: 'transform,opacity',
+                    scrollTrigger: {
+                        trigger: group,
+                        start: 'top 86%',
+                        once: true
+                    }
+                });
             });
         }
     });
