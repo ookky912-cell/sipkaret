@@ -102,9 +102,6 @@
             </a>
         </div>
     </div>
-
-    <!-- Scroll Progress Bar at Bottom of Header -->
-    <div id="public-scroll-progress" class="absolute bottom-0 left-0 h-[2.5px] bg-gradient-to-r from-accent via-[#D9EF1A] to-emerald-400 w-0 transition-all duration-75"></div>
 </header>
 
 <!-- Main Page Content Slot (Bebas dari floating bottom bar sehingga 100% ruang layar dapat digunakan) -->
@@ -256,7 +253,6 @@ function mulaiTurPublik() {
 
 document.addEventListener('DOMContentLoaded', function() {
     const header = document.getElementById('public-header');
-    const progressBar = document.getElementById('public-scroll-progress');
 
     // Auto-start tour jika pengunjung pertama kali buka web publik dan di halaman landing
     @if(request()->routeIs('landing'))
@@ -269,13 +265,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function onScroll() {
         const scrollY = window.scrollY || document.documentElement.scrollTop;
-        const maxScroll = (document.documentElement.scrollHeight - window.innerHeight) || 1;
-        
-        // Dynamic scroll progress bar at header bottom
-        if (progressBar) {
-            const pct = Math.min(Math.max((scrollY / maxScroll) * 100, 0), 100);
-            progressBar.style.width = pct + '%';
-        }
 
         // Header shadow and backdrop refinement on scroll (tetap hijau hutan tua)
         if (header) {
