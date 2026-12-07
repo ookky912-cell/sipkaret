@@ -107,18 +107,6 @@
         [x-cloak] {
             display: none !important;
         }
-        #sip-scroll-progress {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            z-index: 90;
-            transform-origin: 0 50%;
-            transform: scaleX(0);
-            background: linear-gradient(90deg, #A1B307, #34D399, #1A5A54);
-            pointer-events: none;
-        }
         [data-sip-tilt] {
             position: relative;
             transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, border-color 240ms ease;
@@ -616,12 +604,7 @@
             requestAnimationFrame(tick);
         });
 
-        // 3) Scroll Progress Bar 60fps & Tombol Kembali ke Atas
-        const progBar = document.createElement('div');
-        progBar.id = 'sip-scroll-progress';
-        progBar.setAttribute('aria-hidden', 'true');
-        document.body.prepend(progBar);
-
+        // 3) Tombol Kembali ke Atas
         const topBtn = document.createElement('button');
         topBtn.type = 'button';
         topBtn.setAttribute('aria-label', 'Kembali ke atas');
@@ -631,9 +614,6 @@
 
         let scrollTick = false;
         const syncScroll = () => {
-            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-            const ratio = Math.min(1, Math.max(0, window.scrollY / max));
-            progBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
             if (window.scrollY > 340) topBtn.classList.remove('opacity-0', 'pointer-events-none');
             else topBtn.classList.add('opacity-0', 'pointer-events-none');
             scrollTick = false;
