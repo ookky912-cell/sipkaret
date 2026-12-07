@@ -18,10 +18,10 @@ class SocialAuthController extends Controller
      *
      * @var list<string>
      */
-    protected array $supportedProviders = ['google', 'facebook'];
+    protected array $supportedProviders = ['google'];
 
     /**
-     * Redirect langsung pengguna ke server resmi OAuth Google / Facebook.
+     * Redirect langsung pengguna ke server resmi OAuth Google.
      */
     public function redirectToProvider(string $provider): RedirectResponse
     {
@@ -59,7 +59,7 @@ class SocialAuthController extends Controller
         $state = Str::random(40);
         session(["oauth_state_{$provider}" => $state]);
 
-        // 1. Google OAuth 2.0 (Langsung ke accounts.google.com)
+        // Google OAuth 2.0 (Langsung ke accounts.google.com)
         if ($provider === 'google') {
             $query = http_build_query([
                 'client_id' => $clientId,
@@ -72,19 +72,6 @@ class SocialAuthController extends Controller
             ]);
 
             return redirect('https://accounts.google.com/o/oauth2/v2/auth?'.$query);
-        }
-
-        // 2. Facebook OAuth (Langsung ke facebook.com)
-        if ($provider === 'facebook') {
-            $query = http_build_query([
-                'client_id' => $clientId,
-                'redirect_uri' => $this->getRedirectUri('facebook'),
-                'response_type' => 'code',
-                'scope' => 'email,public_profile',
-                'state' => $state,
-            ]);
-
-            return redirect('https://www.facebook.com/v19.0/dialog/oauth?'.$query);
         }
 
         return redirect()->route('login');
@@ -173,40 +160,6 @@ class SocialAuthController extends Controller
                 $profile = $profileResponse->json();
                 $name = $profile['name'] ?? 'Pengguna Google';
                 $email = $profile['email'] ?? null;
-            } elseif ($provider === 'facebook') {
-                // Tukar authorization code dengan Facebook Access Token
-                $tokenResponse = (app()->isLocal() ? Http::withoutVerifying() : Http::asJson())
-                    ->get('https://graph.facebook.com/v19.0/oauth/access_token', [
-                        'client_id' => config('services.facebook.client_id') ?: env('FACEBOOK_CLIENT_ID'),
-                        'client_secret' => config('services.facebook.client_secret') ?: env('FACEBOOK_CLIENT_SECRET'),
-                        'redirect_uri' => $this->getRedirectUri('facebook'),
-                        'code' => $code,
-                    ]);
-
-                if (! $tokenResponse->successful()) {
-                    Log::warning('Facebook OAuth token exchange failed', ['status' => $tokenResponse->status()]);
-
-                    return redirect()->route('login')->withErrors([
-                        'login' => 'Gagal memverifikasi akun Facebook. Silakan coba lagi.',
-                    ]);
-                }
-
-                $accessToken = $tokenResponse->json('access_token');
-
-                // Ambil profil resmi pengguna dari Facebook Graph API
-                $profileResponse = (app()->isLocal() ? Http::withoutVerifying() : Http::asJson())
-                    ->get('https://graph.facebook.com/v19.0/me', [
-                        'fields' => 'id,name,email',
-                        'access_token' => $accessToken,
-                    ]);
-
-                if (! $profileResponse->successful()) {
-                    return redirect()->route('login')->withErrors(['login' => 'Gagal mengambil data profil Facebook.']);
-                }
-
-                $profile = $profileResponse->json();
-                $name = $profile['name'] ?? 'Pengguna Facebook';
-                $email = $profile['email'] ?? "fb_{$profile['id']}@facebook.com";
             }
 
             if (empty($email)) {

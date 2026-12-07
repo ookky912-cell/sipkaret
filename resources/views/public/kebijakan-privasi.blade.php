@@ -29,7 +29,7 @@
             <div class="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-xs">
                 <h2 class="text-base font-extrabold text-slate-900 mb-2">1. Data yang Dikumpulkan</h2>
                 <p>
-                    SIPKaret mengumpulkan data dasar saat Anda mendaftar atau masuk menggunakan akun Google/Facebook, meliputi: Nama Lengkap, Alamat Email, dan ID Pengguna sosial media untuk keperluan autentikasi dan pencatatan hasil sadapan.
+                    SIPKaret mengumpulkan data dasar saat Anda mendaftar atau masuk menggunakan akun Google, meliputi: Nama Lengkap, Alamat Email, dan ID Pengguna untuk keperluan autentikasi dan pencatatan hasil sadapan.
                 </p>
             </div>
 
@@ -43,7 +43,7 @@
             <div class="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-xs">
                 <h2 class="text-base font-extrabold text-slate-900 mb-2">3. Penghapusan Data (User Data Deletion)</h2>
                 <p>
-                    Sesuai kebijakan platform Meta / Facebook dan Google, pengguna berhak menghapus seluruh data akunnya kapan saja secara <strong>otomatis dan instan</strong> melalui menu <strong>Pengaturan Akun &rarr; Hapus Akun Permanen</strong> setelah login (seluruh profil, riwayat timbangan, dan catatan penjualan langsung terhapus permanen dari server). Jika mengalami kendala mengakses akun, pengguna juga dapat mengajukan penghapusan melalui halaman <a href="{{ route('kontak') }}" class="text-primary font-bold hover:underline">Kontak Kami</a> atau email ke <strong>bantuansipkaret@gmail.com</strong> dengan subjek <em>"Penghapusan Akun & Data"</em> (diproses maksimal 1&times;24 jam).
+                    Sesuai kebijakan perlindungan data pengguna dan Google, pengguna berhak menghapus seluruh data akunnya kapan saja secara <strong>otomatis dan instan</strong> melalui menu <strong>Pengaturan Akun &rarr; Hapus Akun Permanen</strong> setelah login (seluruh profil, riwayat timbangan, dan catatan penjualan langsung terhapus permanen dari server). Jika mengalami kendala mengakses akun, pengguna juga dapat mengajukan penghapusan melalui halaman <a href="{{ route('kontak') }}" class="text-primary font-bold hover:underline">Kontak Kami</a> atau email ke <strong>bantuansipkaret@gmail.com</strong> dengan subjek <em>"Penghapusan Akun & Data"</em> (diproses maksimal 1&times;24 jam).
                 </p>
             </div>
         </div>

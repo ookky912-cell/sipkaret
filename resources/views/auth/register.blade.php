@@ -111,7 +111,7 @@
                 </div>
 
                 <!-- Field Khusus Petani vs Pengepul -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
                     <div x-show="jenisAkun === 'petani'">
                         <label for="luas_lahan" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                             Luas Lahan <span class="text-slate-400 font-normal lowercase">(opsional)</span>
@@ -164,7 +164,7 @@
                 </div>
 
                 <!-- Harga Beli & Alamat Lapak (Muncul jika memilih Pengepul) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" x-show="jenisAkun === 'pengepul'" x-cloak>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end" x-show="jenisAkun === 'pengepul'" x-cloak>
                     <div>
                         <label for="harga_beli_per_kg" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                             Harga Beli Awal <span class="text-slate-400 font-normal lowercase">(Rp/Kg)</span>

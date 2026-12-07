@@ -5,47 +5,48 @@
 @section('content')
 <!-- Public Header: Hijau Hutan Tua & Motif Batik Daun Selaras Logo SIPKaret -->
 <header id="public-header" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-batik-daun overflow-hidden" style="background: linear-gradient(90deg, rgba(13, 46, 43, 0.95) 0%, rgba(19, 69, 64, 0.95) 55%, rgba(26, 90, 84, 0.95) 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.18);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
         <!-- Logo SIPKaret (Warna Asli Resmi SIPKaret) -->
-        <a href="{{ route('landing') }}" class="flex items-center gap-2.5 sm:gap-3 group shrink-0" title="Beranda SIPKaret">
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-accent to-[#b5c70b] flex items-center justify-center text-slate-950 shadow-md shadow-accent/30 group-hover:scale-105 transition-transform">
+        <a href="{{ route('landing') }}" class="flex items-center gap-2 sm:gap-3 group min-w-0 shrink" title="Beranda SIPKaret">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-accent to-[#b5c70b] flex items-center justify-center text-slate-950 shadow-md shadow-accent/30 group-hover:scale-105 transition-transform shrink-0">
                 <i class="fa-solid fa-leaf text-white text-xs sm:text-base drop-shadow-xs"></i>
             </div>
-            <div class="flex flex-col">
+            <div class="flex flex-col min-w-0">
                 <span class="text-base sm:text-xl font-black tracking-tight text-white leading-tight">
                     SIP<span class="text-accent">Karet</span>
                 </span>
-                <span class="text-[8px] sm:text-[9px] font-bold text-emerald-200/75 tracking-[0.1em] sm:tracking-[0.14em] uppercase whitespace-nowrap">
-                    Platform Petani &amp; Pengepul Karet
+                <span class="text-[8px] sm:text-[9px] font-bold text-emerald-200/75 tracking-[0.08em] sm:tracking-[0.14em] uppercase truncate">
+                    <span class="sm:hidden">Petani &amp; Pengepul</span>
+                    <span class="hidden sm:inline">Platform Petani &amp; Pengepul Karet</span>
                 </span>
             </div>
         </a>
 
         <!-- Desktop Navigation Links -->
-        <nav id="tour-public-nav" class="hidden md:flex items-center gap-1 lg:gap-2 text-xs sm:text-sm font-semibold">
+        <nav id="tour-public-nav" class="hidden md:flex items-center gap-1 lg:gap-2 text-xs sm:text-sm font-semibold shrink-0">
             <!-- 1. Beranda -->
-            <a href="{{ route('landing') }}" class="px-3.5 py-1.5 rounded-xl transition-all {{ request()->routeIs('landing') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
+            <a href="{{ route('landing') }}" class="px-3 lg:px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all {{ request()->routeIs('landing') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
                 Beranda
             </a>
 
             <!-- 2. Tentang Kami -->
-            <a href="{{ route('tentang') }}" class="px-3.5 py-1.5 rounded-xl transition-all {{ request()->routeIs('tentang*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
+            <a href="{{ route('tentang') }}" class="px-3 lg:px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all {{ request()->routeIs('tentang*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
                 Tentang Kami
             </a>
 
             <!-- 3. Panduan Penggunaan -->
-            <a href="{{ route('panduan') }}" class="px-3.5 py-1.5 rounded-xl transition-all {{ request()->routeIs('panduan*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
+            <a href="{{ route('panduan') }}" class="px-3 lg:px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all {{ request()->routeIs('panduan*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
                 Panduan
             </a>
 
             <!-- 4. Kontak Kami -->
-            <a href="{{ route('kontak') }}" class="px-3.5 py-1.5 rounded-xl transition-all {{ request()->routeIs('kontak*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
+            <a href="{{ route('kontak') }}" class="px-3 lg:px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all {{ request()->routeIs('kontak*') ? 'text-[#D9EF1A] bg-white/12 font-bold border border-accent/35 shadow-2xs' : 'text-emerald-100/85 hover:text-white hover:bg-white/10' }}">
                 Kontak
             </a>
         </nav>
 
         <!-- Auth CTA Actions & Mobile Menu Button -->
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
             @auth
                 @php
                     $dashboardUrl = match (true) {
@@ -54,21 +55,21 @@
                         default => route('beranda'),
                     };
                 @endphp
-                <a href="{{ $dashboardUrl }}" class="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all">
+                <a href="{{ $dashboardUrl }}" class="inline-flex items-center gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap">
                     <i class="fa-solid fa-house text-xs"></i>
                     <span>Dashboard</span>
                 </a>
             @else
-                <a href="{{ route('login') }}" id="tour-btn-masuk" class="text-xs font-bold text-emerald-100 hover:text-white px-3 sm:px-4 py-2 rounded-xl border border-white/15 hover:bg-white/10 transition-colors">
+                <a href="{{ route('login') }}" id="tour-btn-masuk" class="text-xs font-bold text-emerald-100 hover:text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-white/15 hover:bg-white/10 transition-colors whitespace-nowrap">
                     Masuk
                 </a>
-                <a href="{{ route('register') }}" id="tour-btn-daftar" class="inline-flex items-center justify-center px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all">
+                <a href="{{ route('register') }}" id="tour-btn-daftar" class="inline-flex items-center justify-center px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl bg-gradient-to-r from-accent to-[#b5c70b] hover:from-[#8c9c06] hover:to-accent text-slate-950 text-xs font-black shadow-md shadow-accent/25 hover:shadow-accent/40 hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap">
                     <span>Daftar</span>
                 </a>
             @endauth
 
             <!-- Tombol Hamburger Mobile Menu -->
-            <button type="button" onclick="togglePublicMobileMenu()" class="md:hidden p-2 rounded-xl text-emerald-100 hover:text-white hover:bg-white/10 transition-colors" aria-label="Buka Menu Halaman">
+            <button type="button" onclick="togglePublicMobileMenu()" class="md:hidden w-9 h-9 flex items-center justify-center rounded-xl text-emerald-100 hover:text-white hover:bg-white/10 transition-colors shrink-0" aria-label="Buka Menu Halaman">
                 <i id="public-menu-icon" class="fa-solid fa-bars text-base"></i>
             </button>
         </div>
