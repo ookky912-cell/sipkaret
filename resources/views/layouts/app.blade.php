@@ -159,6 +159,25 @@
             display: inline-block;
             will-change: transform, opacity;
         }
+        .sip-text-reveal {
+            opacity: 0;
+            transform: translate3d(0, 22px, 0);
+            transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1), transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition-delay: var(--td, 0ms);
+            will-change: opacity, transform;
+        }
+        .sip-text-reveal.is-inview {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+            will-change: auto;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sip-text-reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+        }
         html.lenis, html.lenis body {
             height: auto;
         }
@@ -507,14 +526,50 @@
         </script>
     @endif
 
-    <!-- ===== Animasi adaptif: otomatis dilewati di HP low-end / jaringan lambat (lite-mode) ===== -->
+    <!-- ===== Animasi adaptif: scroll-reveal teks & kartu 60fps ===== -->
     <script>
     document.addEventListener('DOMContentLoaded', () => {
-        if (document.documentElement.classList.contains('lite-mode')) {
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isLiteMode = document.documentElement.classList.contains('lite-mode');
+        const isChatPage = window.location.pathname.startsWith('/chat');
+
+        // 0) Motion Teks Muncul Saat Scroll (ringan 60fps untuk semua perangkat, desktop & mobile)
+        if (!reducedMotion && !isChatPage && 'IntersectionObserver' in window) {
+            const textNodes = document.querySelectorAll('main h2, main h3, main section p, main blockquote, main section ul > li, [data-scroll-text]');
+            const textIo = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add('is-inview');
+                    textIo.unobserve(entry.target);
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+
+            const vh = window.innerHeight || 800;
+            textNodes.forEach((el) => {
+                if (
+                    el.closest('[x-cloak], [x-show], [role="dialog"], form, table, #mobile-catat-dropup, #chat-messages-box, .hidden') ||
+                    el.hasAttribute('data-static-card') ||
+                    el.classList.contains('sip-text-reveal')
+                ) {
+                    return;
+                }
+                const rect = el.getBoundingClientRect();
+                if (rect.height === 0 || rect.top < vh * 0.92) {
+                    return;
+                }
+                const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+                const idx = Math.max(0, siblings.indexOf(el));
+                el.style.setProperty('--td', Math.min(idx * 55, 220) + 'ms');
+                el.classList.add('sip-text-reveal');
+                textIo.observe(el);
+            });
+        }
+
+        if (isLiteMode || reducedMotion) {
             return;
         }
 
-        // 1) Muncul bertahap minimalis saat masuk layar (kecuali modal, x-cloak, atau menu drop-up)
+        // 1) Muncul bertahap saat masuk layar (khusus elemen di bawah fold, tanpa auto-reveal 700ms yang merusak scroll motion)
         const targets = document.querySelectorAll('main .rounded-2xl.border, main .rounded-2xl.shadow-lg, form.space-y-5 > div');
         const io = new IntersectionObserver((entries) => {
             entries.forEach(e => {
@@ -522,13 +577,15 @@
                 e.target.classList.add('is-visible');
                 io.unobserve(e.target);
             });
-        }, { threshold: 0.05 });
+        }, { threshold: 0.06, rootMargin: '0px 0px -28px 0px' });
 
         targets.forEach(el => {
-            if (el.closest('[x-cloak], [role="dialog"], #mobile-catat-dropup, #chat-messages-box, .hidden') || el.hasAttribute('data-static-card') || el.hasAttribute('data-chat-bubble') || el.hasAttribute('data-msg-menu') || el.querySelector('.fixed')) return;
+            if (el.closest('[x-cloak], [x-show], [role="dialog"], #mobile-catat-dropup, #chat-messages-box, .hidden') || el.hasAttribute('data-static-card') || el.hasAttribute('data-chat-bubble') || el.hasAttribute('data-msg-menu') || el.querySelector('.fixed')) return;
             if (el.parentElement && el.parentElement.closest('.reveal')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.height === 0 || rect.top < (window.innerHeight || 800) * 0.92) return;
             const idx = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
-            el.style.setProperty('--d', Math.min(idx * 45, 200) + 'ms');
+            el.style.setProperty('--d', Math.min(idx * 55, 220) + 'ms');
             el.classList.add('reveal');
             el.addEventListener('animationend', () => {
                 el.classList.remove('is-visible');
@@ -536,14 +593,6 @@
             }, { once: true });
             io.observe(el);
         });
-
-        // Pengaman: pastikan semua elemen tetap tampil meski observer tidak terpicu
-        setTimeout(() => {
-            document.querySelectorAll('.reveal:not(.revealed)').forEach(el => {
-                el.classList.add('revealed');
-                el.classList.remove('is-visible');
-            });
-        }, 700);
 
         // 2) Angka berhitung naik halus (Rp 12.500, 31,5, dst.)
         document.querySelectorAll('.text-2xl.font-extrabold, .text-3xl.font-extrabold').forEach(el => {
