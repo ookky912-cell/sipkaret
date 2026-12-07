@@ -41,7 +41,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -101,6 +101,44 @@
     </script>
 
     <style>
+        /* Hallmark · v2.0.0 · redesign: full · theme: custom-agricultural-editorial · genre: editorial */
+        :root {
+            --bg-paper: #F5F2EB;
+            --bg-surface: #FFFFFF;
+            --bg-forest: #0F2B24;
+            --bg-forest-deep: #0A1E19;
+            --ink-primary: #102822;
+            --ink-muted: #4D625C;
+            --ink-on-dark: #F5F2EB;
+            --ink-on-dark-muted: rgba(245, 242, 235, 0.72);
+            --rule-hairline: rgba(16, 40, 34, 0.13);
+            --rule-dark: rgba(245, 242, 235, 0.14);
+            --accent-forest: #174B41;
+            --accent-harvest: #A1B307;
+            --accent-harvest-bright: #C6D918;
+            --font-display: 'Fraunces', Georgia, serif;
+            --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+        .font-editorial {
+            font-family: var(--font-display);
+            font-optical-sizing: auto;
+            overflow-wrap: break-word;
+            min-width: 0;
+        }
+        .font-tabular {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent-forest);
+            outline-offset: 2px;
+            transition: none;
+        }
         @view-transition {
             navigation: auto;
         }

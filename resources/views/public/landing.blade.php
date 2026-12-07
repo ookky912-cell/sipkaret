@@ -3,117 +3,107 @@
 @section('title', 'Beranda')
 
 @section('subcontent')
-<!-- Hero Section -->
-<section class="relative text-white pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 overflow-hidden">
-    <!-- Background photo kebun karet (GSAP Scrub Parallax) -->
+<!-- Editorial Hero: Full-Bleed Rubber Plantation + Flat Field Ledger -->
+<section class="relative bg-[#0F2B24] text-[#F5F2EB] pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20 overflow-hidden">
     <div class="absolute inset-0 z-0 overflow-hidden">
-        <img data-gsap-parallax src="{{ asset('images/kebun-karet.jpg') }}?v=2" alt="Kebun Karet" class="w-full h-full object-cover object-center will-change-transform">
-        <!-- Dark overlay with radial depth so text stays ultra-readable -->
-        <div class="absolute inset-0 bg-gradient-to-br from-primary-dark/90 via-primary/80 to-[#0A2421]/92"></div>
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(161,179,7,0.14),transparent_65%)] pointer-events-none"></div>
+        <img data-gsap-parallax src="{{ asset('images/kebun-karet.jpg') }}?v=2" alt="Kebun karet di Riau" class="w-full h-full object-cover object-center will-change-transform">
+        <div class="absolute inset-0 bg-gradient-to-r from-[#0A1E19]/95 via-[#0F2B24]/84 to-[#0A1E19]/75"></div>
     </div>
-    <!-- Decorative background elements -->
-    <div class="absolute -top-32 -right-32 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none z-10"></div>
-    <div class="absolute top-1/3 -left-20 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none z-10"></div>
 
     <div class="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <!-- Left Hero Content -->
-            <div class="lg:col-span-7 space-y-6 sip-enter">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-accent text-xs font-bold tracking-wide shadow-xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
-                    <span>Platform Digital Petani &amp; Pengepul Karet</span>
-                </div>
-
-                <h1 data-gsap-words="hero" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-                    Pantau Cuaca &amp; Harga, <br/>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-accent via-[#d4e815] to-emerald-300 font-black">Catat Hasil &amp; Chat Pengepul</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+            <!-- Left Editorial Headline & Primary Action -->
+            <div class="lg:col-span-7 space-y-5">
+                <h1 data-gsap-words="hero" class="font-editorial text-4xl sm:text-5xl lg:text-[56px] font-semibold tracking-tight leading-[1.08] text-[#F5F2EB]">
+                    Pantau cuaca kebun, catat timbangan, bandingkan harga pengepul.
                 </h1>
 
-                <p class="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xl font-normal">
-                    Aplikasi web praktis untuk petani karet dan pengepul getah. Cek prakiraan cuaca, catat timbangan harian, bandingkan harga beli per daerah, dan terhubung langsung lewat chat.
+                <p class="text-base text-[#F5F2EB]/80 leading-relaxed max-w-xl">
+                    Aplikasi web ringan untuk petani karet dan pengepul getah mencatat hasil sadapan harian dan terhubung langsung tanpa perantara.
                 </p>
+
+                <div class="pt-1 flex flex-wrap items-center gap-3">
+                    @auth
+                        <a href="{{ route('beranda') }}" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#C6D918] hover:bg-[#b5c70b] text-[#0F2B24] text-sm font-bold transition-colors">
+                            <span>Buka Dashboard</span>
+                        </a>
+                    @else
+                        <a href="{{ route('register') }}" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#C6D918] hover:bg-[#b5c70b] text-[#0F2B24] text-sm font-bold transition-colors">
+                            <span>Mulai Gratis</span>
+                        </a>
+                    @endauth
+                    <a href="{{ route('panduan') }}" class="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-white/25 hover:bg-white/10 text-[#F5F2EB] text-sm font-semibold transition-colors">
+                        <span>Pelajari Alurnya</span>
+                    </a>
+                </div>
             </div>
 
-            <!-- Right Hero Card: Ringkasan Hari Ini -->
+            <!-- Right Signature: Flat Field Ledger (Harga Beli & Saran Sadap Hari Ini) -->
             <div id="tour-hero-info-card" data-gsap-hero-card class="lg:col-span-5">
-                <div data-sip-tilt class="bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-7 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] text-slate-800 border border-white/60 relative sip-float-soft">
-                    <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Informasi Harian</span>
-                        </div>
-                        <span class="text-xs font-bold text-primary bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
-                            <i class="fa-regular fa-calendar text-[10px] mr-1"></i> {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y') }}
+                <div class="bg-[#FAF8F3] text-[#102822] rounded-xl border border-[#102822]/15 p-5 sm:p-6 shadow-[0_24px_50px_-20px_rgba(0,0,0,0.45)]">
+                    <div class="flex items-baseline justify-between gap-2 pb-3.5 border-b border-[#102822]/12">
+                        <span class="text-sm font-bold text-[#102822]">Ringkasan hari ini</span>
+                        <span class="text-xs font-tabular text-[#4D625C]">
+                            {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->isoFormat('D MMM Y') }}
                         </span>
                     </div>
 
-                    <!-- Highlight Harga Beli dari Pengepul Aktif per Daerah -->
-                    <div class="my-4 p-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-teal-50/50 to-white border border-emerald-100/90 shadow-2xs">
+                    <!-- Harga Beli Pengepul -->
+                    <div class="py-4 border-b border-[#102822]/12">
                         @if(! empty($pembeliTerbaik))
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Beli Pengepul</span>
-                                <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                                    <i class="fa-solid fa-store text-[9px] text-emerald-600"></i> {{ $jumlahPembeliAktif ?? 1 }} Pengepul Aktif
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-xs text-[#4D625C]">Harga beli pengepul tertinggi</span>
+                                <span class="text-xs font-medium text-[#174B41]">{{ $jumlahPembeliAktif ?? 1 }} lapak aktif</span>
+                            </div>
+                            <div class="mt-1.5 flex items-baseline gap-1.5">
+                                <span class="font-tabular text-3xl sm:text-4xl font-semibold text-[#0F2B24] tracking-tight">
+                                    Rp {{ number_format((float) $pembeliTerbaik->harga_beli_per_kg, 0, ',', '.') }}
                                 </span>
+                                <span class="text-xs text-[#4D625C]">/ kg</span>
                             </div>
-                            <div class="text-2xl sm:text-3xl font-black text-primary mt-1 tracking-tight">
-                                Rp {{ number_format((float) $pembeliTerbaik->harga_beli_per_kg, 0, ',', '.') }}
-                                <span class="text-xs font-bold text-slate-500">/ Kg</span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1.5 flex items-center gap-1.5">
-                                <i class="fa-solid fa-location-dot text-primary text-[10px]"></i>
-                                <span>Lapak: <strong>{{ $pembeliTerbaik->displayName() }}</strong> &bull; {{ $pembeliTerbaik->kabupaten ?: 'Riau' }}</span>
+                            <p class="text-xs text-[#4D625C] mt-2">
+                                Lapak <strong class="text-[#102822] font-semibold">{{ $pembeliTerbaik->displayName() }}</strong>, {{ $pembeliTerbaik->kabupaten ?: 'Riau' }}
                             </p>
                         @elseif(! empty($ringkasanHargaDaerah))
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Tengah Petani</span>
-                                <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                                    <i class="fa-solid fa-users text-[9px] text-emerald-600"></i> {{ $ringkasanHargaDaerah['jumlah_laporan'] }} Laporan
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-xs text-[#4D625C]">Harga tengah laporan petani</span>
+                                <span class="text-xs font-medium text-[#174B41]">{{ $ringkasanHargaDaerah['jumlah_laporan'] }} laporan</span>
+                            </div>
+                            <div class="mt-1.5 flex items-baseline gap-1.5">
+                                <span class="font-tabular text-3xl sm:text-4xl font-semibold text-[#0F2B24] tracking-tight">
+                                    Rp {{ number_format($ringkasanHargaDaerah['median'], 0, ',', '.') }}
                                 </span>
+                                <span class="text-xs text-[#4D625C]">/ kg</span>
                             </div>
-                            <div class="text-2xl sm:text-3xl font-black text-primary mt-1 tracking-tight">
-                                Rp {{ number_format($ringkasanHargaDaerah['median'], 0, ',', '.') }}
-                                <span class="text-xs font-bold text-slate-500">/ Kg</span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1.5 flex items-center gap-1.5">
-                                <i class="fa-solid fa-location-dot text-primary text-[10px]"></i>
-                                <span>Daerah: <strong>{{ $ringkasanHargaDaerah['kabupaten'] }}, {{ $ringkasanHargaDaerah['provinsi'] }}</strong> ({{ \Carbon\Carbon::parse($ringkasanHargaDaerah['tanggal_terakhir'])->locale('id')->isoFormat('D MMM Y') }})</span>
+                            <p class="text-xs text-[#4D625C] mt-2">
+                                {{ $ringkasanHargaDaerah['kabupaten'] }}, {{ $ringkasanHargaDaerah['provinsi'] }} ({{ \Carbon\Carbon::parse($ringkasanHargaDaerah['tanggal_terakhir'])->locale('id')->isoFormat('D MMM Y') }})
                             </p>
                         @else
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] text-slate-600 font-bold uppercase tracking-wider">Harga Beli per Daerah</span>
-                                <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-                                    Harga Pengepul
-                                </span>
-                            </div>
-                            <div class="text-lg font-extrabold text-slate-800 mt-1">
-                                Dipasang Langsung Pengepul
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1">
+                            <span class="text-xs text-[#4D625C]">Harga beli per daerah</span>
+                            <p class="font-editorial text-xl font-semibold text-[#0F2B24] mt-1">
+                                Dipasang langsung oleh pengepul
+                            </p>
+                            <p class="text-xs text-[#4D625C] mt-1.5 leading-relaxed">
                                 Setiap pengepul terdaftar dapat memasang harga beli getah harian sesuai daerah masing-masing.
                             </p>
                         @endif
                     </div>
 
-                    <!-- Rekomendasi Cuaca Singkat -->
-                    <div class="space-y-2.5">
-                        <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-100 flex items-center justify-between">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl {{ ($cuacaHariIni?->rekomendasiNgaret?->rekomendasi ?? 'sadap') === 'sadap' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }} flex items-center justify-center font-bold text-lg shadow-2xs">
-                                    <i class="fa-solid {{ ($cuacaHariIni?->rekomendasiNgaret?->rekomendasi ?? 'sadap') === 'sadap' ? 'fa-cloud-sun' : 'fa-cloud-showers-heavy' }}"></i>
-                                </div>
-                                <div>
-                                    <div class="text-xs font-extrabold text-slate-900">Saran Sadap Hari Ini</div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">
-                                        Cuaca {{ ucfirst($cuacaHariIni->kondisi_cuaca ?? 'Cerah Berawan') }} &bull; Hujan {{ $cuacaHariIni->prakiraan_hujan ?? 15 }}%
-                                    </div>
-                                </div>
-                            </div>
-                            <span class="text-xs font-black px-3 py-1 rounded-xl uppercase tracking-wider {{ ($cuacaHariIni?->rekomendasiNgaret?->rekomendasi ?? 'sadap') === 'sadap' ? 'text-emerald-800 bg-emerald-100 border border-emerald-200' : 'text-rose-800 bg-rose-100 border border-rose-200' }}">
-                                {{ ucfirst($cuacaHariIni?->rekomendasiNgaret?->rekomendasi ?? 'Sadap') }}
-                            </span>
+                    <!-- Saran Sadap Hari Ini -->
+                    @php
+                        $rek = $cuacaHariIni?->rekomendasiNgaret?->rekomendasi ?? 'sadap';
+                        $isSadap = $rek === 'sadap';
+                    @endphp
+                    <div class="pt-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs text-[#4D625C]">Saran sadap hari ini</p>
+                            <p class="text-sm font-semibold text-[#102822] mt-0.5">
+                                {{ ucfirst($cuacaHariIni->kondisi_cuaca ?? 'Cerah Berawan') }}, peluang hujan {{ $cuacaHariIni->prakiraan_hujan ?? 15 }}%
+                            </p>
                         </div>
+                        <span class="px-3 py-1 rounded-md text-xs font-bold shrink-0 {{ $isSadap ? 'bg-[#174B41] text-[#F5F2EB]' : 'bg-[#8F2433] text-[#F5F2EB]' }}">
+                            {{ ucfirst($rek) }}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -121,199 +111,130 @@
     </div>
 </section>
 
-<!-- Executive Trust & Quick Stats Strip -->
-<div id="tour-trust-strip" class="relative z-20 -mt-8 sm:-mt-10 max-w-6xl mx-auto px-4 sm:px-6">
-    <div class="bg-white rounded-2xl sm:rounded-3xl shadow-[0_10px_35px_-5px_rgba(0,0,0,0.08)] border border-slate-200/80 p-5 sm:p-6 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 md:divide-x divide-slate-100">
-        <!-- Stat 1 -->
-        <div class="flex items-center gap-3.5 pt-2 sm:pt-0 sm:px-2">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg shrink-0">
-                <i class="fa-solid fa-cloud-sun-rain"></i>
+<!-- Hairline Fact Ledger Strip -->
+<section id="tour-trust-strip" class="border-b border-[#102822]/12 bg-[#F5F2EB]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#102822]/12">
+            <div class="py-6 lg:pr-6">
+                <p class="text-sm font-bold text-[#102822]">Sensor Cuaca Wilayah</p>
+                <p class="text-xs text-[#4D625C] mt-1">10 sentra kebun karet Riau</p>
             </div>
-            <div>
-                <span class="text-xs font-black text-slate-900 block leading-tight">Sensor Cuaca</span>
-                <span class="text-[11px] text-slate-500 leading-tight">10 Sentra Kebun Riau</span>
+            <div class="py-6 lg:px-6">
+                <p class="text-sm font-bold text-[#102822]">Harga per Daerah</p>
+                <p class="text-xs text-[#4D625C] mt-1">Dipasang langsung pengepul aktif</p>
             </div>
-        </div>
-        <!-- Stat 2 -->
-        <div class="flex items-center gap-3.5 pt-2 sm:pt-0 sm:px-2">
-            <div class="w-10 h-10 rounded-xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg shrink-0">
-                <i class="fa-solid fa-tags"></i>
+            <div class="py-6 lg:px-6">
+                <p class="text-sm font-bold text-[#102822]">Chat Terenkripsi E2EE</p>
+                <p class="text-xs text-[#4D625C] mt-1">Tawaran, pesan suara, dan foto nota</p>
             </div>
-            <div>
-                <span class="text-xs font-black text-slate-900 block leading-tight">Harga per Daerah</span>
-                <span class="text-[11px] text-slate-500 leading-tight">Dipasang Langsung Pengepul</span>
-            </div>
-        </div>
-        <!-- Stat 3 -->
-        <div class="flex items-center gap-3.5 pt-2 sm:pt-0 sm:px-2">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg shrink-0">
-                <i class="fa-solid fa-comments"></i>
-            </div>
-            <div>
-                <span class="text-xs font-black text-slate-900 block leading-tight">Chat Terhubung</span>
-                <span class="text-[11px] text-slate-500 leading-tight">Tawaran, Foto &amp; File</span>
-            </div>
-        </div>
-        <!-- Stat 4 -->
-        <div class="flex items-center gap-3.5 pt-2 sm:pt-0 sm:px-2">
-            <div class="w-10 h-10 rounded-xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg shrink-0">
-                <i class="fa-solid fa-mobile-screen-button"></i>
-            </div>
-            <div>
-                <span class="text-xs font-black text-slate-900 block leading-tight">100% Web Ringan</span>
-                <span class="text-[11px] text-slate-500 leading-tight">Tanpa Unduh Aplikasi</span>
+            <div class="py-6 lg:pl-6">
+                <p class="text-sm font-bold text-[#102822]">Web Ringan di Ponsel</p>
+                <p class="text-xs text-[#4D625C] mt-1">Langsung pakai tanpa unduh aplikasi</p>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- Fitur Utama SIPKaret -->
-<section id="fitur" class="py-10 sm:py-16 lg:py-20 bg-slate-50/50">
+<!-- Numbered Editorial Feature Index -->
+<section id="fitur" class="py-16 sm:py-24 bg-[#F5F2EB]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-14 space-y-2.5 sm:space-y-3">
-            <span class="text-xs font-black uppercase tracking-widest text-primary bg-emerald-50 border border-emerald-200/70 px-3.5 py-1 rounded-full inline-block">
-                Fitur Lengkap Platform
-            </span>
-            <h2 data-gsap-words="scroll" class="text-xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Fitur Utama untuk Petani &amp; Pengepul Karet
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Dirancang praktis untuk memantau cuaca kebun, mencatat hasil sadapan, membandingkan harga beli pengepul per daerah, hingga bertransaksi lewat chat langsung.
-            </p>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-10 border-b border-[#102822]/15">
+            <div class="lg:col-span-7">
+                <h2 data-gsap-words="scroll" class="font-editorial text-3xl sm:text-4xl font-semibold text-[#102822] tracking-tight leading-tight">
+                    Enam alat kerja harian untuk petani dan pengepul karet.
+                </h2>
+            </div>
+            <div class="lg:col-span-5">
+                <p class="text-sm sm:text-base text-[#4D625C] leading-relaxed">
+                    Dari membaca prakiraan hujan sebelum berangkat menyadap hingga menyepakati harga jual langsung dengan lapak sekitar.
+                </p>
+            </div>
         </div>
 
-        <div id="tour-4-fitur" data-gsap-stagger-group class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            <!-- Fitur 1: Cuaca & Rekomendasi Ngaret -->
-            <div id="fitur-cuaca" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+        <div id="tour-4-fitur" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-b border-[#102822]/12">
+            <!-- 01 -->
+            <article id="fitur-cuaca" class="py-8 md:pr-8 lg:pr-8 border-b md:border-r border-[#102822]/12 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-cloud-sun-rain"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-primary bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                            Sensor Realtime
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Cuaca &amp; Waktu Sadap</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Prakiraan cuaca wilayah dan saran awal (Sadap / Tunda) sebagai referensi tambahan sebelum ke kebun (tetap sesuaikan kondisi lapangan).
+                    <span class="font-tabular text-xs text-[#4D625C]">01</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Cuaca &amp; Waktu Sadap</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Prakiraan cuaca wilayah dan saran awal (Sadap atau Tunda) sebagai referensi tambahan sebelum ke kebun.
                     </p>
                 </div>
-                <a href="{{ route('cuaca') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Buka Prakiraan Cuaca</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('cuaca') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Buka Prakiraan Cuaca
                 </a>
-            </div>
+            </article>
 
-            <!-- Fitur 2: Catat Hasil Sadapan -->
-            <div id="fitur-sadapan" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-emerald-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <!-- 02 -->
+            <article id="fitur-sadapan" class="py-8 md:pl-8 lg:px-8 border-b lg:border-r border-[#102822]/12 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-scale-balanced"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                            Kalkulator Instan
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Catat Hasil Sadapan</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Formulir pencatatan minimal: tanggal, timbangan getah (kg), harga beli pengepul, serta kalkulator estimasi pendapatan otomatis.
+                    <span class="font-tabular text-xs text-[#4D625C]">02</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Catat Hasil Sadapan</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Formulir pencatatan ringkas untuk tanggal, timbangan getah (kg), harga beli pengepul, dan estimasi pendapatan.
                     </p>
                 </div>
-                <a href="{{ route('catat-hasil') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Buka Catat Hasil</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('catat-hasil') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Buka Catat Hasil
                 </a>
-            </div>
+            </article>
 
-            <!-- Fitur 3: Harga Beli per Daerah -->
-            <div id="fitur-harga" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-[#A1B307]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <!-- 03 -->
+            <article id="fitur-harga" class="py-8 md:pr-8 lg:pr-0 lg:pl-8 border-b md:border-r lg:border-r-0 border-[#102822]/12 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#A1B307]/15 text-[#647004] border border-[#A1B307]/30 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-tags"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-[#5D6803] bg-[#A1B307]/15 border border-[#A1B307]/30 px-2 py-0.5 rounded-full">
-                            Harga Pengepul
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Harga Beli per Daerah</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Bandingkan harga beli getah yang dipasang langsung oleh masing-masing pengepul aktif di setiap daerah serta catatan penjualan petani.
+                    <span class="font-tabular text-xs text-[#4D625C]">03</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Harga Beli per Daerah</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Bandingkan harga beli getah yang dipasang langsung oleh pengepul aktif di tiap daerah beserta catatan penjualan.
                     </p>
                 </div>
-                <a href="{{ route('harga-getah') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Buka Info Harga</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('harga-getah') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Buka Info Harga
                 </a>
-            </div>
+            </article>
 
-            <!-- Fitur 4: Riwayat & Evaluasi Penjualan -->
-            <div id="fitur-riwayat" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-teal-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <!-- 04 -->
+            <article id="fitur-riwayat" class="py-8 md:pl-8 lg:pl-0 lg:pr-8 border-b lg:border-b-0 lg:border-r border-[#102822]/12 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-full">
-                            Arsip Digital
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Riwayat &amp; Pembukuan</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Arsip lengkap seluruh catatan hasil timbangan getah harian dan transaksi penjualan ke pengepul untuk memantau pendapatan.
+                    <span class="font-tabular text-xs text-[#4D625C]">04</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Riwayat &amp; Pembukuan</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Arsip seluruh catatan timbangan getah harian dan transaksi penjualan ke pengepul untuk mengevaluasi pendapatan.
                     </p>
                 </div>
-                <a href="{{ route('riwayat') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Buka Riwayat Arsip</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('riwayat') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Buka Riwayat Arsip
                 </a>
-            </div>
+            </article>
 
-            <!-- Fitur 5: Daftar Pengepul Getah -->
-            <div id="fitur-pembeli" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-amber-300 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <!-- 05 -->
+            <article id="fitur-pembeli" class="py-8 md:pr-8 lg:px-8 border-b md:border-b-0 md:border-r border-[#102822]/12 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-store"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">
-                            Lapak Daerah
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Daftar Pengepul Getah</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Temukan pengepul getah aktif di sekitar kabupaten Anda lengkap dengan harga beli harian, alamat lapak, dan syarat pembelian.
+                    <span class="font-tabular text-xs text-[#4D625C]">05</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Daftar Pengepul Getah</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Temukan pengepul getah aktif di sekitar kabupaten Anda lengkap dengan harga beli harian, alamat lapak, dan syarat.
                     </p>
                 </div>
-                <a href="{{ route('petani.pengepul') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Lihat Daftar Pengepul</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('petani.pengepul') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Lihat Daftar Pengepul
                 </a>
-            </div>
+            </article>
 
-            <!-- Fitur 6: Pesan Chat Langsung -->
-            <div id="fitur-chat" data-gsap-stagger-item data-sip-tilt class="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+            <!-- 06 -->
+            <article id="fitur-chat" class="py-8 md:pl-8 flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between mb-3 sm:mb-4">
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-primary border border-emerald-200/70 flex items-center justify-center text-lg sm:text-xl shadow-2xs group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-comments"></i>
-                        </div>
-                        <span class="text-[10px] font-bold text-primary bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                            Chat Real-Time
-                        </span>
-                    </div>
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5 sm:mb-2 group-hover:text-primary transition-colors">Pesan Chat Langsung</h3>
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pengepul untuk kirim pesan suara, rincian tawaran getah, foto panen, hingga dokumen nota.
+                    <span class="font-tabular text-xs text-[#4D625C]">06</span>
+                    <h3 class="font-editorial text-xl font-semibold text-[#102822] mt-2">Pesan Chat Langsung</h3>
+                    <p class="text-sm text-[#4D625C] leading-relaxed mt-2.5">
+                        Komunikasi langsung terenkripsi (E2EE) antara petani dan pengepul untuk mengirim pesan suara, rincian tawaran, foto panen, dan nota.
                     </p>
                 </div>
-                <a href="{{ route('chat.index') }}" class="mt-3.5 sm:mt-5 pt-2.5 sm:pt-3.5 border-t border-slate-100 text-xs text-primary font-bold flex items-center justify-between group-hover:text-primary-dark">
-                    <span>Buka Pesan Chat</span>
-                    <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition-transform text-accent"></i>
+                <a href="{{ route('chat.index') }}" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#174B41] hover:text-[#0F2B24] underline underline-offset-4 decoration-[#174B41]/40 hover:decoration-[#174B41] transition-colors">
+                    Buka Pesan Chat
                 </a>
-            </div>
+            </article>
         </div>
     </div>
 </section>
