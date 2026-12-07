@@ -41,7 +41,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -101,44 +101,6 @@
     </script>
 
     <style>
-        /* Hallmark · v2.0.0 · redesign: full · theme: custom-agricultural-editorial · genre: editorial */
-        :root {
-            --bg-paper: #F5F2EB;
-            --bg-surface: #FFFFFF;
-            --bg-forest: #0F2B24;
-            --bg-forest-deep: #0A1E19;
-            --ink-primary: #102822;
-            --ink-muted: #4D625C;
-            --ink-on-dark: #F5F2EB;
-            --ink-on-dark-muted: rgba(245, 242, 235, 0.72);
-            --rule-hairline: rgba(16, 40, 34, 0.13);
-            --rule-dark: rgba(245, 242, 235, 0.14);
-            --accent-forest: #174B41;
-            --accent-harvest: #A1B307;
-            --accent-harvest-bright: #C6D918;
-            --font-display: 'Fraunces', Georgia, serif;
-            --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-        }
-        .font-editorial {
-            font-family: var(--font-display);
-            font-optical-sizing: auto;
-            overflow-wrap: break-word;
-            min-width: 0;
-        }
-        .font-tabular {
-            font-family: var(--font-mono);
-            font-variant-numeric: tabular-nums;
-        }
-        a:focus-visible,
-        button:focus-visible,
-        input:focus-visible,
-        select:focus-visible,
-        textarea:focus-visible {
-            outline: 2px solid var(--accent-forest);
-            outline-offset: 2px;
-            transition: none;
-        }
         @view-transition {
             navigation: auto;
         }
@@ -197,11 +159,28 @@
             transform: translate3d(0, 0, 0);
             will-change: auto;
         }
+        @keyframes sipCursorBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .sip-type-cursor {
+            display: inline-block;
+            width: 3px;
+            height: 0.88em;
+            margin-left: 3px;
+            vertical-align: -0.08em;
+            border-radius: 2px;
+            background: #D9EF1A;
+            animation: sipCursorBlink 1.05s steps(1) infinite;
+        }
         @media (prefers-reduced-motion: reduce) {
             .sip-text-reveal {
                 opacity: 1 !important;
                 transform: none !important;
                 transition: none !important;
+            }
+            .sip-type-cursor {
+                display: none !important;
             }
         }
         html.lenis, html.lenis body {
@@ -591,6 +570,49 @@
             });
         }
 
+        // 0b) Universal Real Typewriter (Ketik & Hapus Berulang Halus)
+        if (!reducedMotion && !isChatPage) {
+            document.querySelectorAll('[data-typewriter]').forEach((el) => {
+                const phrases = (el.getAttribute('data-typewriter') || '')
+                    .split('|')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                if (phrases.length < 2) return;
+
+                let pIdx = 0;
+                let charIdx = phrases[0].length;
+                let deleting = true;
+                el.textContent = phrases[0];
+
+                function loop() {
+                    const current = phrases[pIdx];
+                    if (deleting) {
+                        charIdx = Math.max(0, charIdx - 1);
+                        el.textContent = current.slice(0, charIdx);
+                        if (charIdx === 0) {
+                            deleting = false;
+                            pIdx = (pIdx + 1) % phrases.length;
+                            setTimeout(loop, 320);
+                        } else {
+                            setTimeout(loop, 36);
+                        }
+                    } else {
+                        const nextText = phrases[pIdx];
+                        charIdx = Math.min(nextText.length, charIdx + 1);
+                        el.textContent = nextText.slice(0, charIdx);
+                        if (charIdx === nextText.length) {
+                            deleting = true;
+                            setTimeout(loop, 2200);
+                        } else {
+                            setTimeout(loop, 68);
+                        }
+                    }
+                }
+
+                setTimeout(loop, 2200);
+            });
+        }
+
         if (isLiteMode || reducedMotion) {
             return;
         }
@@ -751,7 +773,7 @@
                 ...(!isChatPage ? document.querySelectorAll('main h1, main section > div > h2, main section > div > div > h2') : [])
             ]);
             autoHeadings.forEach((heading) => {
-                if (heading.closest('[x-cloak], [role="dialog"], .hidden') || heading.dataset.gsapSplitDone) return;
+                if (heading.closest('[x-cloak], [role="dialog"], .hidden') || heading.dataset.gsapSplitDone || heading.querySelector('[data-typewriter]')) return;
                 heading.dataset.gsapSplitDone = '1';
 
                 const isHero = heading.getAttribute('data-gsap-words') === 'hero' || heading.tagName === 'H1';
