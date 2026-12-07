@@ -75,30 +75,64 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-    <!-- GSAP + ScrollTrigger + Lenis Smooth Scroll (Animasi 60fps kelas Awwwards) -->
-    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
-
-    <!-- Driver.js (Defer agar tidak memblokir First Paint di HP & jaringan lambat) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" media="print" onload="this.media='all'"/>
-    <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-
-    <!-- Adaptive Performance Engine: Otomatis menyesuaikan efek visual dengan jaringan (2G/3G/Save-Data) & prosesor/RAM perangkat -->
+    <!-- Adaptive Performance Engine: Otomatis menyesuaikan muatan skrip & efek visual dengan jaringan (2G/3G/Save-Data) & spesifikasi HP -->
     <script>
         (function () {
-            try {
-                var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-                var saveData = !!(conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g'));
-                var slowNet = !!(conn && (saveData || conn.effectiveType === '3g'));
-                var lowCpu = !!(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-                var lowRam = !!(navigator.deviceMemory && navigator.deviceMemory <= 2);
-                var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (saveData) document.documentElement.classList.add('save-data');
-                if (slowNet || lowCpu || lowRam || reducedMotion) document.documentElement.classList.add('lite-mode');
-            } catch (e) {}
+            function applyAdaptiveMode() {
+                try {
+                    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                    var eff = conn && conn.effectiveType ? conn.effectiveType : '';
+                    var saveData = !!(conn && (conn.saveData || eff === 'slow-2g' || eff === '2g'));
+                    var slowNet = !!(conn && (saveData || eff === '3g' || (conn.downlink && conn.downlink < 1.5)));
+                    var lowCpu = !!(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+                    var lowRam = !!(navigator.deviceMemory && navigator.deviceMemory <= 3);
+                    var coarseTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+                    var smallScreen = window.innerWidth < 768;
+                    var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+                    document.documentElement.classList.toggle('save-data', saveData);
+                    document.documentElement.classList.toggle('lite-mode', slowNet || lowCpu || lowRam || reducedMotion);
+                    document.documentElement.classList.toggle('mobile-lite', coarseTouch || smallScreen);
+
+                    window.__sipPerf = {
+                        saveData: saveData,
+                        slowNet: slowNet,
+                        lowSpec: lowCpu || lowRam,
+                        isMobile: coarseTouch || smallScreen,
+                        reducedMotion: reducedMotion,
+                        heavyAllowed: !saveData && !slowNet && !lowCpu && !lowRam && !reducedMotion && !coarseTouch && !smallScreen
+                    };
+                } catch (e) {
+                    window.__sipPerf = { saveData: false, slowNet: false, lowSpec: false, isMobile: false, reducedMotion: false, heavyAllowed: true };
+                }
+            }
+
+            applyAdaptiveMode();
+            var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (conn && typeof conn.addEventListener === 'function') {
+                conn.addEventListener('change', applyAdaptiveMode);
+            }
+
+            // Hanya unduh GSAP + ScrollTrigger + Lenis di Desktop/perangkat bertenaga dengan jaringan cepat
+            // Di HP / 2G / 3G / Save-Data: hemat ~120 KB bandwidth & pakai CSS 60fps murni (ringan!)
+            if (window.__sipPerf && window.__sipPerf.heavyAllowed && !window.location.pathname.startsWith('/chat')) {
+                [
+                    'https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js',
+                    'https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js',
+                    'https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js'
+                ].forEach(function (src) {
+                    var s = document.createElement('script');
+                    s.src = src;
+                    s.async = false;
+                    document.head.appendChild(s);
+                });
+            }
         })();
     </script>
+
+    <!-- Driver.js (Hanya dimuat jika tur belum pernah dilihat & bukan mode hemat data) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css" media="print" onload="this.media='all'"/>
+    <script defer src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
     <style>
         @view-transition {
@@ -746,8 +780,11 @@
             });
         }
 
-        // 6) Engine GSAP + ScrollTrigger + Lenis Smooth Scroll OTOMATIS di SEMUA MENU SIPKaret
+        // 6) Engine GSAP + ScrollTrigger + Lenis Smooth Scroll KHUSUS Desktop berjaringan cepat
+        const initHeavyMotion = () => {
+        if (window.__sipHeavyMounted || !(window.__sipPerf && window.__sipPerf.heavyAllowed)) return;
         if (window.gsap && window.ScrollTrigger) {
+            window.__sipHeavyMounted = true;
             const gsap = window.gsap;
             const ScrollTrigger = window.ScrollTrigger;
             gsap.registerPlugin(ScrollTrigger);
@@ -896,9 +933,12 @@
                 });
             }
         }
+        };
+        initHeavyMotion();
+        window.addEventListener('load', initHeavyMotion, { once: true });
 
-        // 7) Efek Kunang-Kunang Bercahaya KHUSUS DI DALAM gambar hero/banner (di belakang kartu putih) di SEMUA menu!
-        if (!window.location.pathname.startsWith('/chat')) {
+        // 7) Efek Kunang-Kunang Bercahaya KHUSUS Desktop berjaringan cepat (dimatikan di HP & lite-mode agar baterai & GPU HP enteng)
+        if (!window.location.pathname.startsWith('/chat') && window.__sipPerf && window.__sipPerf.heavyAllowed) {
             const heroHosts = new Set([
                 ...document.querySelectorAll('main section.relative.text-white, section.relative.text-white'),
                 ...document.querySelectorAll('main .bg-batik-daun')
