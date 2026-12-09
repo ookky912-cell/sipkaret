@@ -8,7 +8,7 @@
     $userAvatarUrl = $user->avatarUrl();
     $defaultAvatarIcon = $user->isAdmin() ? 'fa-shield-halved' : ($user->isPengepul() ? 'fa-store' : 'fa-user');
     $initialEditField = null;
-    foreach (['nama_lengkap', 'luas_lahan', 'kabupaten', 'nama_usaha', 'harga_beli_per_kg', 'alamat_lapak', 'catatan_pembelian'] as $errField) {
+    foreach (['nama_lengkap', 'luas_lahan', 'kabupaten'] as $errField) {
         if ($errors->has($errField)) {
             $initialEditField = $errField;
             break;
@@ -153,72 +153,6 @@
         </div>
     </div>
 
-    @if($user->isPengepul())
-        <!-- Bagian Khusus Lapak Pengepul -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-            <div class="px-4 pt-3.5 pb-1.5">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Informasi Lapak</p>
-            </div>
-
-            <div class="divide-y divide-slate-100">
-                <button type="button" @click="openField('nama_usaha')"
-                    class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 text-left transition-colors">
-                    <span class="text-xs sm:text-sm font-bold text-slate-800 shrink-0">Nama Lapak</span>
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="text-xs sm:text-sm truncate {{ $user->nama_usaha ? 'font-medium text-slate-600' : 'text-slate-400 italic' }}">
-                            {{ $user->nama_usaha ?: 'Tambahkan nama lapak' }}
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 shrink-0"></i>
-                    </span>
-                </button>
-
-                <button type="button" @click="openField('harga_beli_per_kg')"
-                    class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 text-left transition-colors">
-                    <span class="text-xs sm:text-sm font-bold text-slate-800 shrink-0">Harga Beli Hari Ini</span>
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="text-xs sm:text-sm truncate {{ $user->harga_beli_per_kg ? 'font-bold text-primary' : 'text-slate-400 italic' }}">
-                            {{ $user->harga_beli_per_kg ? 'Rp '.number_format((float) $user->harga_beli_per_kg, 0, ',', '.').'/Kg' : 'Atur harga beli' }}
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 shrink-0"></i>
-                    </span>
-                </button>
-
-                <button type="button" @click="openField('alamat_lapak')"
-                    class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 text-left transition-colors">
-                    <span class="text-xs sm:text-sm font-bold text-slate-800 shrink-0">Alamat Lapak</span>
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="text-xs sm:text-sm truncate {{ $user->alamat_lapak ? 'font-medium text-slate-600' : 'text-slate-400 italic' }}">
-                            {{ $user->alamat_lapak ?: 'Tambahkan alamat' }}
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 shrink-0"></i>
-                    </span>
-                </button>
-
-                <button type="button" @click="openField('catatan_pembelian')"
-                    class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 text-left transition-colors">
-                    <span class="text-xs sm:text-sm font-bold text-slate-800 shrink-0">Syarat Pembelian</span>
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="text-xs sm:text-sm truncate {{ $user->catatan_pembelian ? 'font-medium text-slate-600' : 'text-slate-400 italic' }}">
-                            {{ $user->catatan_pembelian ?: 'Tambahkan catatan' }}
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 shrink-0"></i>
-                    </span>
-                </button>
-
-                <button type="button" @click="openField('status_beli_aktif')"
-                    class="w-full px-4 py-3.5 hover:bg-slate-50/90 flex items-center justify-between gap-4 text-left transition-colors">
-                    <span class="text-xs sm:text-sm font-bold text-slate-800 shrink-0">Status Lapak</span>
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ ($user->status_beli_aktif ?? true) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
-                            {{ ($user->status_beli_aktif ?? true) ? 'Buka Pembelian' : 'Tutup Sementara' }}
-                        </span>
-                        <i class="fa-solid fa-chevron-right text-[11px] text-slate-400 shrink-0"></i>
-                    </span>
-                </button>
-            </div>
-        </div>
-    @endif
-
     <!-- Modal / Bottom Sheet Edit Field Fokus ala TikTok -->
     <div x-show="activeField !== null" x-cloak
          class="fixed inset-0 z-[60] bg-slate-900/55 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -243,23 +177,6 @@
                         <input type="hidden" name="luas_lahan" value="{{ $user->luas_lahan ?? '' }}">
                     </template>
                 @endif
-                @if($user->isPengepul())
-                    <template x-if="activeField !== 'nama_usaha'">
-                        <input type="hidden" name="nama_usaha" value="{{ $user->nama_usaha ?? '' }}">
-                    </template>
-                    <template x-if="activeField !== 'harga_beli_per_kg'">
-                        <input type="hidden" name="harga_beli_per_kg" value="{{ $user->harga_beli_per_kg ?? '' }}">
-                    </template>
-                    <template x-if="activeField !== 'alamat_lapak'">
-                        <input type="hidden" name="alamat_lapak" value="{{ $user->alamat_lapak ?? '' }}">
-                    </template>
-                    <template x-if="activeField !== 'catatan_pembelian'">
-                        <input type="hidden" name="catatan_pembelian" value="{{ $user->catatan_pembelian ?? '' }}">
-                    </template>
-                    <template x-if="activeField !== 'status_beli_aktif'">
-                        <input type="hidden" name="status_beli_aktif" value="{{ ($user->status_beli_aktif ?? true) ? '1' : '0' }}">
-                    </template>
-                @endif
 
                 <!-- Header Sheet ala TikTok: Batal | Judul Field | Simpan -->
                 <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -274,13 +191,6 @@
                             @endif
                             @if(! $user->isAdmin() && ! $user->isPengepul())
                             , luas_lahan: 'Luas Kebun (Ha)'
-                            @endif
-                            @if($user->isPengepul())
-                            , nama_usaha: 'Nama Lapak / Usaha'
-                            , harga_beli_per_kg: 'Harga Beli Hari Ini'
-                            , alamat_lapak: 'Alamat Lapak'
-                            , catatan_pembelian: 'Syarat & Catatan Pembelian'
-                            , status_beli_aktif: 'Status Lapak'
                             @endif
                         }[activeField] || 'Edit Profil'">
                     </h3>
@@ -336,60 +246,6 @@
                                            class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
                                     <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-bold text-slate-400">Ha</span>
                                 </div>
-                            </div>
-                        </template>
-                    @endif
-
-                    @if($user->isPengepul())
-                        <template x-if="activeField === 'nama_usaha'">
-                            <div>
-                                <label for="edit_nama_usaha" class="block text-xs font-bold text-slate-600 mb-1.5">Nama Lapak / Usaha</label>
-                                <input x-ref="input_nama_usaha" type="text" id="edit_nama_usaha" name="nama_usaha"
-                                       value="{{ old('nama_usaha', $user->nama_usaha) }}" maxlength="120"
-                                       placeholder="Contoh: Lapak Karet Sumber Makmur"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
-                            </div>
-                        </template>
-
-                        <template x-if="activeField === 'harga_beli_per_kg'">
-                            <div>
-                                <label for="edit_harga_beli_per_kg" class="block text-xs font-bold text-slate-600 mb-1.5">Harga Beli Hari Ini (Rp/Kg)</label>
-                                <input x-ref="input_harga_beli_per_kg" type="number" step="100" min="1000" max="100000" id="edit_harga_beli_per_kg" name="harga_beli_per_kg"
-                                       value="{{ old('harga_beli_per_kg', $user->harga_beli_per_kg) }}" placeholder="13000"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
-                                <p class="text-[11px] text-slate-400 mt-1.5">Harga yang disimpan otomatis tampil di halaman Harga Getah petani.</p>
-                            </div>
-                        </template>
-
-                        <template x-if="activeField === 'alamat_lapak'">
-                            <div>
-                                <label for="edit_alamat_lapak" class="block text-xs font-bold text-slate-600 mb-1.5">Alamat / Lokasi Lapak</label>
-                                <input x-ref="input_alamat_lapak" type="text" id="edit_alamat_lapak" name="alamat_lapak"
-                                       value="{{ old('alamat_lapak', $user->alamat_lapak) }}" maxlength="200"
-                                       placeholder="Contoh: Jl. Lintas Bantan, Bengkalis"
-                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">
-                            </div>
-                        </template>
-
-                        <template x-if="activeField === 'catatan_pembelian'">
-                            <div>
-                                <label for="edit_catatan_pembelian" class="block text-xs font-bold text-slate-600 mb-1.5">Syarat &amp; Catatan Pembelian</label>
-                                <textarea x-ref="input_catatan_pembelian" id="edit_catatan_pembelian" name="catatan_pembelian" rows="3" maxlength="255"
-                                          placeholder="Contoh: Terima getah bersih, bisa jemput ke kebun"
-                                          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary">{{ old('catatan_pembelian', $user->catatan_pembelian) }}</textarea>
-                            </div>
-                        </template>
-
-                        <template x-if="activeField === 'status_beli_aktif'">
-                            <div class="space-y-2.5">
-                                <p class="text-xs text-slate-600">Atur apakah lapak Anda sedang menerima pembelian getah hari ini.</p>
-                                <input type="hidden" name="status_beli_aktif" value="0">
-                                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
-                                    <span class="text-xs sm:text-sm font-bold text-slate-800">Lapak sedang buka pembelian</span>
-                                    <input type="checkbox" name="status_beli_aktif" value="1"
-                                           {{ old('status_beli_aktif', $user->status_beli_aktif ?? true) ? 'checked' : '' }}
-                                           class="w-5 h-5 rounded text-primary focus:ring-primary border-slate-300">
-                                </label>
                             </div>
                         </template>
                     @endif

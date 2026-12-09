@@ -755,28 +755,28 @@ test('end-to-end kompatibilitas akun legacy user, lupa sandi auth vs guest, sink
         ->assertDontSee('id="tab-lupa-otp"', false)
         ->assertSee('Kembali ke Pengaturan Akun');
 
-    // 3. Pengepul yang mengubah harga beli melalui halaman Akun otomatis menyinkronkan tabel harga_getah
+    // 3. Pengepul yang mengubah profil akun tidak menimpa data lapak & harga beli miliknya
     $pembeli = createUserWithRole('pengepul', [
         'nama_lengkap' => 'Pengepul Akun Sync',
         'nama_usaha' => 'Lapak Sync Riau',
+        'harga_beli_per_kg' => 14200,
         'kabupaten' => 'Siak',
     ]);
 
     $this->actingAs($pembeli)
         ->post(route('akun.profil'), [
-            'nama_lengkap' => 'Pengepul Akun Sync',
-            'nama_usaha' => 'Lapak Sync Riau',
-            'harga_beli_per_kg' => 14200,
-            'kabupaten' => 'Siak',
-            'status_beli_aktif' => '1',
+            'nama_lengkap' => 'Pengepul Akun Diubah',
+            'nama_usaha' => 'Lapak Palsu',
+            'harga_beli_per_kg' => 99999,
+            'kabupaten' => 'Bengkalis',
         ])
         ->assertRedirect(route('akun'));
 
-    $this->assertDatabaseHas('harga_getah', [
-        'id_user' => $pembeli->id_user,
-        'wilayah' => 'Siak',
-        'harga_per_kg' => 14200,
-    ]);
+    $pembeli->refresh();
+    expect($pembeli->nama_lengkap)->toBe('Pengepul Akun Diubah')
+        ->and($pembeli->kabupaten)->toBe('Bengkalis')
+        ->and($pembeli->nama_usaha)->toBe('Lapak Sync Riau')
+        ->and((float) $pembeli->harga_beli_per_kg)->toBe(14200.0);
 
     // 4. Penghapusan akun membersihkan file lampiran chat di storage lokal
     $conversation = ChatConversation::create([
@@ -1425,8 +1425,9 @@ test('halaman edit profil tersendiri bergaya tiktok tampil sesuai peran dan meny
     $this->actingAs($pengepul)
         ->get(route('akun.edit-profil'))
         ->assertOk()
-        ->assertSee('Informasi Lapak')
-        ->assertSee('Harga Beli Hari Ini');
+        ->assertSee('Profil Pengepul')
+        ->assertDontSee('Informasi Lapak')
+        ->assertDontSee('Harga Beli Hari Ini');
 
     $this->actingAs($admin)
         ->get(route('akun.edit-profil'))

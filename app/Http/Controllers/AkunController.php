@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChatMessage;
-use App\Models\HargaGetah;
 use App\Models\User;
 use App\Models\UserDeviceSession;
 use App\Services\HargaDaerahService;
@@ -75,7 +74,8 @@ class AkunController extends Controller
     }
 
     /**
-     * Perbarui data profil pengguna (Petani: Nama, Luas Lahan, Kabupaten; Pengepul: Nama, Lapak, Harga Beli, Kabupaten).
+     * Perbarui data profil akun pengguna (Petani: Nama, Luas Lahan, Kabupaten; Pengepul: Nama, Kabupaten; Admin: Nama).
+     * Informasi lapak pengepul dikelola terpisah melalui menu Kelola Harga & Lapak.
      */
     public function updateProfile(Request $request, HargaDaerahService $hargaDaerahService): RedirectResponse
     {
@@ -86,17 +86,10 @@ class AkunController extends Controller
             'nama_lengkap' => 'required|string|max:100',
             'luas_lahan' => 'nullable|numeric|min:0|max:999.99',
             'kabupaten' => ['nullable', 'string', 'max:100', 'in:'.implode(',', $kabupatenValid)],
-            'nama_usaha' => 'nullable|string|max:120',
-            'harga_beli_per_kg' => 'nullable|numeric|min:1000|max:100000',
-            'alamat_lapak' => 'nullable|string|max:200',
-            'catatan_pembelian' => 'nullable|string|max:255',
-            'status_beli_aktif' => 'nullable|boolean',
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'luas_lahan.numeric' => 'Luas lahan harus berupa angka (hektar).',
             'kabupaten.in' => 'Pilihan kabupaten tidak valid.',
-            'harga_beli_per_kg.numeric' => 'Harga beli harus berupa angka (Rp/Kg).',
-            'harga_beli_per_kg.min' => 'Harga beli minimal Rp 1.000/Kg.',
         ]);
 
         $payload = [
@@ -113,31 +106,11 @@ class AkunController extends Controller
 
         $payload['kabupaten'] = ($data['kabupaten'] ?? null) ?: null;
 
-        if ($user->isPengepul()) {
-            $payload['nama_usaha'] = ($data['nama_usaha'] ?? null) ?: null;
-            $payload['harga_beli_per_kg'] = $data['harga_beli_per_kg'] ?? $user->harga_beli_per_kg;
-            $payload['alamat_lapak'] = ($data['alamat_lapak'] ?? null) ?: null;
-            $payload['catatan_pembelian'] = ($data['catatan_pembelian'] ?? null) ?: null;
-            $payload['status_beli_aktif'] = $request->boolean('status_beli_aktif', true);
-        } else {
+        if (! $user->isPengepul()) {
             $payload['luas_lahan'] = $data['luas_lahan'] ?? null;
         }
 
         $user->update($payload);
-
-        if ($user->isPengepul() && ! empty($user->harga_beli_per_kg) && Schema::hasTable('harga_getah')) {
-            HargaGetah::updateOrCreate(
-                [
-                    'tanggal' => now('Asia/Jakarta')->toDateString(),
-                    'wilayah' => $user->kabupaten ?: 'Riau',
-                    'sumber_harga' => $user->displayName(),
-                ],
-                [
-                    'id_user' => $user->id_user,
-                    'harga_per_kg' => $user->harga_beli_per_kg,
-                ]
-            );
-        }
 
         $targetRoute = $request->boolean('stay_on_edit') ? 'akun.edit-profil' : 'akun';
 
